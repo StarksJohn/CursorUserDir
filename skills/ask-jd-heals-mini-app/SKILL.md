@@ -33,12 +33,12 @@ JD Heals 的微信小程序。只编译到微信，使用 uni-app（Vue 3）+ Ty
 
 ### 命令
 
-| 命令 | 后端环境 | 产物 |
-| --- | --- | --- |
-| `pnpm dev` | development | `dist/dev/mp-weixin`，监听且不压缩 |
-| `pnpm dev:prod` | production | `dist/dev/mp-weixin` |
-| `pnpm build` | production | `dist/build/mp-weixin`，压缩 |
-| `pnpm build:dev` | development | `dist/build/mp-weixin`，压缩 |
+| 命令             | 后端环境    | 产物                               |
+| ---------------- | ----------- | ---------------------------------- |
+| `pnpm dev`       | development | `dist/dev/mp-weixin`，监听且不压缩 |
+| `pnpm dev:prod`  | production  | `dist/dev/mp-weixin`               |
+| `pnpm build`     | production  | `dist/build/mp-weixin`，压缩       |
+| `pnpm build:dev` | development | `dist/build/mp-weixin`，压缩       |
 
 用微信开发者工具导入对应的 `dist` 目录。`src/manifest.json` 里的 `mp-weixin.appid` 需要填微信公众平台的小程序 AppID。
 
@@ -156,3 +156,41 @@ Wot UI 组件以 `wd-` 开头，例如 `<wd-button>`，不用 import。
 - 不把医学建议写成确诊或处方替代，不混入其它项目假设，不创建无关文档或脚本。
 
 ## 当前活跃需求(不要修改这部分的子内容)
+<!-- - 解决当前正在 打开的 `微信开发者工具` 里的 模拟器里的 正在打开的 图1 页面的以下问题(结合 微信开发者工具 里的 Console里的 日志 和 /Users/stark/Desktop/work/RN/heals-app-rn 项目的 1.2.4 分支 ; 如果是小程序前端问题直接修正, 如果是 API 问题, 你把 API 请求的 url+header+参数, 以及返回的数据 等 完整信息 给我, 我反馈给 后端开发人员)  :  为什么 登录失败  -->
+
+- 把当前项目的 `dev` 环境 `debug` 包运行到当前 Mac 系统已安装的`微信开发者工具`里，直到开发者工具模拟器前台打开的是这个小程序，并且之后只改页面、组件、文案或接口代码时，模拟器能在 dev 产物更新后重新编译刷新。验收通过前不要自动停止。同一阻塞连续 3 次没有进展就停止并报告。本任务只走项目已有的 `pnpm dev`（`uni -p mp-weixin`，development mode，监听），并让微信开发者工具打开 dev 产物。禁止执行 `npm run android:dev`、Gradle、Metro、`adb reverse tcp:8081`，禁止使用 `heals-app-rn` 的包名，禁止 `cli upload`、`cli auto-preview`、`cli preview` 和发行上传。本任务不连接 Android 真机，不要求手机微信前台。禁止使用 HBuilderX 编译，禁止 `cli publish`，禁止改用 `dist/build/mp-weixin` 或 `unpackage/dist`。禁止新建 npm 或 pnpm 脚本。`pnpm dev` 是长期监听进程，必须放在后台，不要等它退出。
+  1. 定位工具：当场查找微信开发者工具，不查找、不启动 HBuilderX。macOS 命令行是 `<安装路径>/Contents/MacOS/cli`。先执行 `cli -h`，确认有 `open`。没有 `open` 就停止。找不到微信开发者工具就停止并报告查找范围，不要擅自安装。
+  2. 确认 dev 接口：本仓库没有 `apis/index.js`。dev 接口只来自 `env/.env.development` 的 `VITE_API_BASE_URL`，由 `pnpm dev` 按 development mode 打进产物，页面通过 `src/config/env.ts` 读取。读取这两个文件。`VITE_API_BASE_URL` 缺失就停止。文件里仍是占位域名时只在报告里写明，不要猜真实域名，不要把 `env/.env.production` 的地址写进 development，也不要在页面或接口代码里写死域名。secret、测试账号、AppSecret 和后台 URL 里的 token 不得写入 Skill、提交说明或回复。不要提交，不要 push。
+  3. 编译 debug 产物：在项目根执行 `pnpm dev`，放到后台。项目根是 `/Users/stark/Desktop/work/JD Heals Mini App`，路径含空格，命令和参数必须加引号。产物目录必须是项目根下的 `dist/dev/mp-weixin`。禁止改用 `dist/build/mp-weixin`。该目录的 `project.config.json` 必须含有 appid 和 projectname。AppID 以当前 `src/manifest.json` 的 `mp-weixin.appid` 为准。该值是空字符串、`null` 或 `touristappid` 时，只有 `git show HEAD:src/manifest.json` 里存在可用微信 AppID 才写回去；仓库还没有提交或 git 里也没有可用 AppID 就停止，不要新造 AppID，不要改顶层 DCloud `appid`。
+  4. 打开开发者工具：微信开发者工具必须打开上述 dev 目录。已经打开该目录时，不要再开第二个项目。尚未打开时执行 `cli open --project "<dev 产物绝对路径>"`。开发者工具「设置 -> 安全设置」的服务端口未开启时，只在本机开发者工具里打开该开关后再执行 `cli open`。不要猜端口，不要做 `adb reverse`，不要改微信公众平台配置。
+  5. 选择快路径或重新打开：`pnpm dev` 监听还在、开发者工具已经打开上述 dev 目录，并且这次只改了 `src/pages/`、`src/components/`、`src/api/`、`src/http/`、`src/store/`、`src/utils/`、`src/styles/` 时，走快路径。快路径不关闭微信开发者工具、不重新导入项目。等 `dist/dev/mp-weixin` 新于上次编译后，让开发者工具重新编译当前项目。改动涉及 `src/manifest.json`、`pages.config.ts`、`env/`、`vite.config.ts`、新增静态资源，或开发者工具没有打开 dev 目录时，确认 `pnpm dev` 已重新编译，并在需要时执行 `cli open --project "<dev 产物绝对路径>"`。
+  6. 代码更新后的刷新：保存上述源码后，正在运行的 `pnpm dev` 会更新 `dist/dev/mp-weixin`。产物变新就让微信开发者工具重新编译该 dev 目录。这是本任务在 Mac 模拟器上看到最新 UI 的路径。代码热重载只更新当前已打开的开发者工具模拟器，不能把它当成手机已经更新。用户本轮没有另行要求断点或真机时，不要启动真机调试，不要执行 `cli auto-preview`。
+  7. 验收：微信开发者工具当前打开的项目路径是项目根下的 `dist/dev/mp-weixin`，模拟器已经展示本小程序页面，而不是空白项目或 `dist/build/mp-weixin`。编译输出没有阻塞运行的红色报错。最终报告写明走的是快路径还是重新打开、dev 产物路径、`env/.env.development` 的 `VITE_API_BASE_URL` 是否被这次 dev 编译使用、开发者工具打开结果，以及没有上传、没有自动预览到手机、没有提交。编译失败或开发者工具未登录导致项目打不开时停止并说明，不要改微信公众平台配置。
+
+<!-- - 把当前项目的 dev 环境 debug 包运行到当前 adb 已连接的 Android 真机上，直到手机微信前台打开的是这个小程序，并且之后只改页面、组件、文案或接口代码时，真机能通过自动预览更新。验收通过前不要自动停止。同一阻塞连续 3 次没有进展就停止并报告。真机时区按东八区核对。本任务只走项目已有的 `pnpm dev` 和微信开发者工具自动预览。禁止执行 `npm run android:dev`、Gradle、Metro、`adb reverse tcp:8081`，禁止使用 `heals-app-rn` 的包名，禁止 `cli upload` 和发行上传。禁止使用 HBuilderX 编译，禁止 `cli publish`，禁止改用 `dist/build/mp-weixin` 或 `unpackage/dist`。禁止新建 npm 或 pnpm 脚本。
+  1. 锁定设备：`adb devices -l` 只接受状态为 `device` 的一台手机。没有手机就停止。多于一台时列出序列号和 model 后停止，不要猜。后续 adb 命令都带 `-s <serial>`。用 `adb shell getprop persist.sys.timezone` 核对是否为 `Asia/Shanghai`。不一致只写入报告，不因此重装微信。
+  2. 定位工具：当场查找微信开发者工具，不查找、不启动 HBuilderX。macOS 命令行是 `<安装路径>/Contents/MacOS/cli`，Windows 是 `<安装路径>/cli.bat`。先执行 `cli -h`，没有 `auto-preview` 就停止。找不到微信开发者工具就停止并报告查找范围，不要擅自安装。
+  3. 确认 dev 接口：本仓库没有 `apis/index.js`。dev 接口只来自 `env/.env.development` 的 `VITE_API_BASE_URL`，由 `pnpm dev` 打进产物。读取 `env/.env.development` 和 `src/config/env.ts`。键缺失就停止。仍是占位域名时只在报告里写明，不要猜真实域名，不要把 production 地址写进 development，不要在源码里写死域名。secret、测试账号、AppSecret 和后台 URL 里的 token 不得写入 Skill、提交说明或回复。不要提交，不要 push。
+  4. 编译 debug 产物：在项目根后台执行 `pnpm dev`。项目根路径含空格，必须加引号。产物目录必须是项目根下的 `dist/dev/mp-weixin`。禁止改用 `dist/build/mp-weixin`。微信开发者工具打开这个 dev 目录；该目录的 `project.config.json` 必须含有 appid 和 projectname。AppID 以当前 `src/manifest.json` 的 `mp-weixin.appid` 为准。该值不可用时按第 1 条任务的第 3 步处理，不要新造 AppID。已经打开该目录时，不要再开第二个项目。
+  5. 选择快路径或重新打开：`pnpm dev` 监听还在、开发者工具已经打开上述 dev 目录，并且这次只改了 `src/pages/`、`src/components/`、`src/api/`、`src/http/`、`src/store/`、`src/utils/`、`src/styles/` 时，走快路径。快路径不关闭微信、不重装微信、不重新导入项目。等 dev 产物新于上次预览后，直接做第 7 步。改动涉及 `src/manifest.json`、`pages.config.ts`、`env/`、`vite.config.ts`、新增静态资源，或开发者工具没有打开 dev 目录时，等 `pnpm dev` 重新编译后执行 `cli open --project "<dev 产物绝对路径>"`。
+  6. 准备手机微信：`adb shell monkey -p com.tencent.mm -c android.intent.category.LAUNCHER 1` 把微信拉到前台。自动预览要求手机微信与开发者工具是同一个登录账号，并且手机在线。adb 只负责锁定设备、拉起微信和截图，不负责传输小程序代码。`cli islogin` 未登录时执行 `cli login`，把二维码交给用户扫。扫码完成前不要反复重试。
+  7. 推到真机：开发者工具「设置 -> 安全设置」必须已开启服务端口。未开启时停止并说明这个设置，不要猜端口做 `adb reverse`。使用自动预览：`cli auto-preview --project "<dev 产物绝对路径>" --auto-preview-type mobile`。退出码 0 才算推送成功。同一错误连续 3 次没有进展就停止并保留命令原文。
+  8. 代码更新后的刷新：保存上述源码后，正在运行的 `pnpm dev` 会更新 `dist/dev/mp-weixin`。产物变新就再执行一次第 7 步。这是本项目让 Android 真机看到最新 UI 的路径。微信文档中的代码热重载只更新开发者工具模拟器，不能把它当成手机已经热重载。真机调试会另外上传一份调试包并提供断点，保存代码不会自动更新那次会话。用户本轮没有另行要求断点时，不要启动真机调试。
+  9. 验收：`adb exec-out screencap -p` 必须显示微信前台已经打开本小程序，而不是只停在微信聊天列表。`cli auto-preview` 退出码为 0。编译输出没有阻塞运行的红色报错。最终报告写明序列号、时区核对结果、走的是快路径还是重新打开、dev 产物路径、这次使用的是 development mode、自动预览结果，以及没有上传、没有提交。域名白名单或登录账号不一致时停止并说明，不要改微信公众平台配置。 -->
+
+<!-- - 把当前项目的 `dev` 环境 `release` 包上传到微信公众平台，并按 `src/manifest.json` 的 `versionName` 把这次上传设为体验版，让版本管理页上的体验版二维码对应该版本，供测试人员扫码。验收通过前不要自动停止。同一阻塞连续 3 次没有进展就停止并报告。本任务只走项目已有的 `pnpm build:dev`（`uni build -p mp-weixin --mode development`：接口使用 development，产物目录是 release 目录 `dist/build/mp-weixin`），再用本机微信开发者工具 `cli upload` 上传该产物，然后在版本管理页把本次上传选为体验版。用户执行本条即授权这一次开发版本上传，以及用本次上传替换当前体验版。`src/manifest.json` 有两个不同的 AppID：顶层 `appid` 是 DCloud 应用标识，`mp-weixin.appid` 是微信小程序 AppID。本仓库用 Vite CLI，不登录 DCloud，不新建 DCloud 应用，不修改顶层 `appid`，顶层 `appid` 为空时保持为空。不授权改 `mp-weixin.appid`、提交审核、发布上线、修改服务器域名、隐私权限或体验成员名单。禁止执行 `npm run android:dev`、Gradle、Metro、`adb reverse tcp:8081`，禁止使用 `heals-app-rn` 的包名，禁止 `cli auto-preview` 和 `cli preview` 代替体验版，禁止把 `dist/dev/mp-weixin` 或 `unpackage/dist` 当作上传目录，禁止 HBuilderX `cli publish`，禁止 `--upload true` 或 `--privatekey`。不要提交，不要 push。禁止新建 npm 或 pnpm 脚本。secret、测试账号、AppSecret、上传密钥和页面 URL 里的 token 不得写入 Skill、提交说明或回复。`pnpm build:dev` 必须看到构建成功并且产物 AppID 核对通过，才算编译成功；命令返回本身不等于已经上传。
+  1. 定位工具：当场查找微信开发者工具，不查找、不启动 HBuilderX。macOS 命令行是 `<安装路径>/Contents/MacOS/cli`。先执行 `cli -h`，确认有 `upload`；再执行 `cli upload -h`，确认必填 `-v` 和 `-d`。没有这些命令就停止。找不到微信开发者工具就停止并报告查找范围，不要擅自安装。
+  2. 确认 dev 接口：本仓库没有 `apis/index.js`。这次 release 包的接口必须来自 `env/.env.development` 的 `VITE_API_BASE_URL`，因为 `pnpm build:dev` 使用 development mode。读取 `env/.env.development` 和 `src/config/env.ts`。键缺失就停止。仍是占位域名时停止并报告，不要用占位域名上传给测试人员，也不要猜真实域名或把 production 地址写进 development。发行编译会把这个值打进产物，必须在编译前核对。不要提交，不要 push。
+  3. 核对微信 AppID：读取 `src/manifest.json`。`mp-weixin.appid` 是 `null`、空字符串或 `touristappid` 时，只用 `git show HEAD:src/manifest.json` 里的可用 `mp-weixin.appid` 写回去。仓库还没有提交，或 git 里也没有可用的微信 AppID，就停止，不要新造微信 AppID，不要改顶层 DCloud `appid`。不要打开 HBuilderX 的 manifest 可视化页，不要点「重新获取」。
+  4. 编译 dev 环境的 release 产物：在项目根执行 `pnpm build:dev`。项目根路径含空格，必须加引号。不得追加上传参数。产物目录必须是项目根下的 `dist/build/mp-weixin`。禁止改用 `dist/dev/mp-weixin`。编译是否成功只看该目录的 `project.config.json`：`appid` 必须等于 `src/manifest.json` 的 `mp-weixin.appid`，不能是 `touristappid`，并且要有 `projectname`。不符合就不要上传，也不要改写 `src/manifest.json` 来迁就错误产物。
+  5. 登录开发者工具：执行 `cli islogin`。未登录时执行 `cli login`，把二维码交给用户扫。扫码完成前不要反复重试。开发者工具「设置 -> 安全设置」的服务端口未开启时，只在本机开发者工具里打开该开关后再上传。不要猜端口，不要改微信公众平台配置。
+  6. 上传开发版本：只上传第 4 步已经核对通过的 `dist/build/mp-weixin`。版本号只使用当前 `src/manifest.json` 的 `versionName`，不要另造版本号。备注写 `dev环境release，供测试扫码`，并附上东八区的上传时间，便于在同为该版本号的记录里认出这次包。执行 `cli upload --project "<release 产物绝对路径>" -v "<versionName>" -d "<备注>"`。路径含空格，必须加引号。退出码 0 才算上传成功。同一错误连续 3 次没有进展就停止并保留命令原文。上传成功只表示开发版本已更新，体验版二维码要等第 7 步完成后才算更新。
+  7. 设为体验版：上传成功后，在已经登录的浏览器打开微信公众平台「管理 -> 版本管理」页，页面路径是 `https://mp.weixin.qq.com/wxamp/wacodepage/getcodepage`，并重新加载一次。不要把聊天记录、Skill 或旧链接里的 `token` 写进命令、Skill 或回复。页面跳到登录时停止并请用户登录；上传结果和页面结果分开报告。在开发版本列表里只选择版本号等于本次 `versionName` 且备注等于本次备注的那一条。同版本号有多条时，禁止改选其他开发者或其他备注的记录。这一条上的「选为体验版本」在「提交审核」旁边的下拉箭头里，先点该箭头，再点「选为体验版本」。弹出「体验版设置」并写明当前已有其他体验版时，页面路径留空，点「切换体验版」。随后出现带有效期的体验版二维码对话框，表示这次切换已经提交。重新加载版本管理页，确认带本次备注的那一条显示为体验版，另一条相同版本号不再是体验版。不要点击提交审核、删除、提交发布或发布。当前账号没有该操作权限时停止并报告，不要改成员权限。
+  8. 验收：release 产物路径是项目根下的 `dist/build/mp-weixin`，其中 `project.config.json` 的 appid 等于 `src/manifest.json` 的 `mp-weixin.appid` 且不是 `touristappid`，`cli upload` 退出码为 0。重新加载后的版本管理页里，体验版是本次 `versionName` 加本次备注的那一条。测试人员扫的是该页体验版二维码；这个码指向当前体验版，设为体验版后打开的就是这次包。开发版本二维码和开发者工具预览二维码不能当作体验版二维码。最终报告写明 release 产物路径、这次使用的是 `pnpm build:dev` 因而接口处于 development、`versionName`、备注、上传结果、体验版是否已替换，以及没有提交审核、没有发布上线、没有提交 git、没有改顶层 DCloud `appid`。页面未登录或没有权限完成设为体验版时，明确写成体验版未更新。 -->
+
+<!-- - 改动后刷新真机UI: 页面、组件、文案或接口代码已经改动并保存后，把最新 dev 产物再自动预览到当前 adb 已连接的 Android 真机，让手机微信前台打开的小程序显示最新 UI。验收通过前不要自动停止。同一阻塞连续 3 次没有进展就停止并报告。本条不重装微信开发者工具，不切换 `env/.env.development` 与 `env/.env.production`，不重新导入项目，不启动真机调试，不提交，不 push。禁止执行 `npm run android:dev`、Gradle、Metro、`adb reverse tcp:8081`，禁止使用 `heals-app-rn` 的包名，禁止 `cli upload` 和发行上传，禁止使用 HBuilderX，禁止改用 `dist/build/mp-weixin` 或 `unpackage/dist`。禁止新建 npm 或 pnpm 脚本。
+  1. 锁定设备：`adb devices -l` 只接受状态为 `device` 的一台手机。没有手机就停止。多于一台时列出序列号和 model 后停止，不要猜。后续 adb 命令都带 `-s <serial>`。用 `adb shell getprop persist.sys.timezone` 核对是否为 `Asia/Shanghai`。不一致只写入报告，不因此重装微信。
+  2. 确认产物：dev 产物目录必须是项目根下的 `dist/dev/mp-weixin`，且其中 `project.config.json` 含有 appid 和 projectname。AppID 以当前 `src/manifest.json` 的 `mp-weixin.appid` 为准，不能是空字符串或 `touristappid`。`pnpm dev` 监听还在、微信开发者工具已经打开该 dev 目录，并且这次只改了 `src/pages/`、`src/components/`、`src/api/`、`src/http/`、`src/store/`、`src/utils/`、`src/styles/` 时，走快路径。快路径不关闭微信、不重装微信、不重新导入项目。等该目录新于上次自动预览后再推送。监听不在、开发者工具没有打开该 dev 目录，或改动涉及 `src/manifest.json`、`pages.config.ts`、`env/`、`vite.config.ts`、新增静态资源时，在项目根后台执行 `pnpm dev`，等该目录更新后执行 `cli open --project "<dev 产物绝对路径>"`。项目路径含空格，必须加引号。该 dev 目录已经打开时，不要再开第二个项目。
+  3. 准备手机微信：`adb shell monkey -p com.tencent.mm -c android.intent.category.LAUNCHER 1` 把微信拉到前台。自动预览要求手机微信与开发者工具是同一个登录账号，并且手机在线。`cli islogin` 未登录时执行 `cli login`，把二维码交给用户扫。扫码完成前不要反复重试。开发者工具「设置 -> 安全设置」的服务端口未开启时停止并说明这个设置，不要猜端口做 `adb reverse`。
+  4. 推到真机：执行 `cli auto-preview --project "<dev 产物绝对路径>" --auto-preview-type mobile`。退出码 0 才算推送成功。同一错误连续 3 次没有进展就停止并保留命令原文。微信开发者工具的代码热重载只更新模拟器。真机要看到最新 UI，必须等这次自动预览成功。用户本轮没有另行要求断点时，不要启动真机调试。
+  5. 验收：`adb exec-out screencap -p` 必须显示微信前台已经打开本小程序的最新界面，而不是只停在微信聊天列表或仍停留在改动前的旧界面。`cli auto-preview` 退出码为 0。编译输出没有阻塞运行的红色报错。最终报告写明序列号、时区核对结果、走的是快路径还是重新打开、dev 产物路径、自动预览结果，以及没有上传、没有提交。域名白名单或登录账号不一致时停止并说明，不要改微信公众平台配置。 -->

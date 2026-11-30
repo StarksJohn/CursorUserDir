@@ -128,20 +128,20 @@ description: >-
 
 ### 当前阶段
 
-- 分支 `1.1.9-stark`，HEAD `fdcb856c`，与 `origin/1.1.9-stark` 对齐。工作树只有未提交的 `android/app/build.gradle`：`versionCode` 从 `1793791520` 改为秒级时间戳 `1794219054`，`versionName` 保持 `1.1.9`。`global.env` 仍是 `poc`，本轮没有改它。`newArchEnabled=true`、`hermesEnabled=true`，没有改。不要 reset 这处版本号。
-- 2026-11-09 18:10 执行 `assembleRelease`，约 4 分 4 秒，`BUILD SUCCESSFUL`。产物 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk`，包名 `com.csx.mobile.app`，`1.1.9` / `1794219054`，仅 `arm64-v8a`，v2 签名通过，132763899 字节，SHA-256 `23d909a1dc8529da4ad1b9d6768d7f578404cd8d8744c1c7621634eae79f6983`。未安装到设备。
-- 2026-11-09 14:45 在 `4ae24c72`（OPPO Reno11 Pro 5G，`model:PJJ110`，时区 `Asia/Shanghai`）走快路径重新打开 debug 包，没有重跑 Gradle。已装包仍是 `1.1.9` / `1793791520`，`pkgFlags` 含 `DEBUGGABLE`，`lastUpdateTime` 仍为 2026-11-09 11:07:44。`android/`、`package.json`、`yarn.lock`、`patches`、`app.json` 都不新于该时间，`node_modules/.yarn-integrity` 修改时间是 2026-05-13。Metro 在 8081，已连上这台设备。
-- 前台是 `com.csx.mobile.app/.MainActivity`，进程存在。画面是已登录的 CSM 工作台，请求打到 `https://api-cs-mobile-dev.heals.asia`，没有 LogBox 红条。`ReactNativeJS:E` / `AndroidRuntime:E` 为空。这次 debug 启动本身没有上传。
-- 蒲公英 CS Mobile Android（包名 `com.csx.mobile.app`）最新一条是 2026-11-09 18:18 的 `v1.1.9`，蒲公英 Build `387`，126.6 MB，更新说明 `poc`。发布确认页显示 Android Build `1794219054`。上一包 Build `386` 已变成历史版本。未上传 Google Play，未提交，未 push。没有执行 prod `assembleRelease` / `bundleRelease`；这两项之后会读到同一组 `1.1.9` / `1794219054`。
+- 分支 `1.1.9-stark`，HEAD `78669733`，与 `origin/1.1.9-stark` 对齐。跟踪文件工作树干净。`android/app/build.gradle` 的 `versionName` 是 `1.1.9`，`versionCode` 是 `1794298892`。`global.env` 仍是 `poc`。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
+- 2026-11-30 设备 `4ae24c72`（OPPO Reno11 Pro 5G，`model:PJJ110`，Android 16 / API 36，时区 `Asia/Shanghai`）上原来没有 `com.csx.mobile.app`，所以走了 Gradle，不是快路径。`GRADLE_USER_HOME` 用的是 `$HOME/.gradle`（本机已有 Gradle 8.13）。第一次 `:app:packageDebug` 因 `IncrementalSplitterRunnable` 失败，同一任务重试后成功，随后 `npm run android -- --active-arch-only` 安装到这台设备。已装包 `1.1.9` / `1794298892`，`pkgFlags` 含 `DEBUGGABLE`，`lastUpdateTime` 为 2026-11-30 17:05:25。
+- 首次打包红屏是 `react-native-toast-notifications` 未装进 `node_modules`，虽然 `package.json` 已声明 `^3.4.0`。已执行 `yarn install`，装上 `3.4.0`。该包没有 Android/iOS 目录，没有再编原生。`yarn.lock` 被仓库忽略，本地已写入这条依赖。`node_modules/.yarn-integrity` 修改时间是 2026-11-30 17:10，晚于上面的 `lastUpdateTime`。
+- Metro 在 8081，已连上这台设备。前台是 `com.csx.mobile.app/.MainActivity`，进程存在。画面是登录页，没有 LogBox 红条。`ReactNativeJS:E` / `AndroidRuntime:E` 为空。没有登录，没有上传，没有提交，没有 push。
+- 本轮没有执行 Release APK / AAB，也没有核验蒲公英或 TestFlight。
 
 ### 外部阻塞与证据缺口
 
-- 2026-11-09 没有正在连接的有线 iPhone / iPad。彭燕的 iPad（iPad Air 3rd，iOS 18.7.8，UDID `00008020-000208CC2E23002E`）在 `devicectl` 为 unavailable，`xctrace` 列为 Devices Offline。没有做 iOS 归档或安装。
-- TestFlight build 当前是否仍为 processing / valid 未在本轮核验；只有任务依赖该状态时才访问 App Store Connect 实时确认。
+- 本轮没有连接有线 iPhone / iPad，没有做 iOS 归档或安装。
+- 登录页能打开，但没有继续登录，也没有在本轮抓到打到 `api-cs-mobile-dev` 的请求。
 
 ### 最小下一步
 
-1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释任务，做完即停。这台 `4ae24c72` 上已是 `1.1.9` / `1793791520` 的 debuggable 包，`lastUpdateTime` 为 2026-11-09 11:07:44。2026-11-09 14:45 快路径打开后，工作台可以显示且没有 LogBox 红条。原生文件不新于该时间时走快路径，不要再完整跑 Gradle。
+1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释任务，做完即停。这台 `4ae24c72` 上已是 `1.1.9` / `1794298892` 的 debuggable 包，`lastUpdateTime` 为 2026-11-30 17:05:25。登录页可以显示且没有 LogBox 红条。`node_modules/.yarn-integrity` 在 17:10，晚于该时间，原因是补装纯 JS 包；按任务条文这会触发重跑 Gradle。原生源码本身没有新的改动。
 2. 已注释的 iOS / Release 任务保持不动；只有用户取消注释或点名后才做。
 
 ## 输出与边界
