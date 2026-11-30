@@ -11,7 +11,10 @@ export type SourceJson = string | number | boolean | null | readonly SourceJson[
  * What `useSource` returns: the current value and where it came from.
  * `fresh` is false while the page shows the authoring snapshot and true once
  * a refresh replaced it; `asOf` stamps the value either way; `error` is a
- * short reason when the last refresh failed and the snapshot stayed;
+ * short reason the snapshot stayed: the last refresh failed, or the host
+ * does not refresh this source and nothing failed. `SourceStamp` adds no
+ * note for that second case, but `error` is set in both, so a page cannot
+ * tell the two apart from `error` alone;
  * `updating` is true while the shell is reading a newer value, so the page
  * can show that beside the value it still has.
  *

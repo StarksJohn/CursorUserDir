@@ -1,0 +1,1611 @@
+=================== manifest.config.ts
+import path from 'node:path'
+import process from 'node:process'
+// manifest.config.ts
+import { defineManifestConfig } from '@uni-helper/vite-plugin-uni-manifest'
+import { loadEnv } from 'vite'
+
+// 手动解析命令行参数获取 mode
+function getMode() {
+  const args = process.argv.slice(2)
+  const modeFlagIndex = args.findIndex(arg => arg === '--mode')
+  return modeFlagIndex !== -1 ? args[modeFlagIndex + 1] : args[0] === 'build' ? 'production' : 'development' // 默认 development
+}
+// 获取环境变量的范例
+const env = loadEnv(getMode(), path.resolve(process.cwd(), 'env'))
+const {
+  VITE_APP_TITLE,
+  VITE_UNI_APPID,
+  VITE_WX_APPID,
+  VITE_APP_PUBLIC_BASE,
+  VITE_APP_ROUTER_MODE,
+  VITE_FALLBACK_LOCALE,
+} = env
+// console.log('manifest.config.ts env:', env)
+
+export default defineManifestConfig({
+  'name': VITE_APP_TITLE,
+  'appid': VITE_UNI_APPID,
+  'description': '',
+  'versionName': '1.0.0',
+  'versionCode': '100',
+  'transformPx': false,
+  'locale': VITE_FALLBACK_LOCALE, // 'zh-Hans'
+  'h5': {
+    router: {
+      mode: VITE_APP_ROUTER_MODE as 'history' | 'hash',
+      base: VITE_APP_PUBLIC_BASE,
+    },
+  },
+  /* 5+App特有相关 */
+  'app-plus': {
+    usingComponents: true,
+    nvueStyleCompiler: 'uni-app',
+    compilerVersion: 3,
+    compatible: {
+      ignoreVersion: true,
+    },
+    splashscreen: {
+      alwaysShowBeforeRender: true,
+      waiting: true,
+      autoclose: true,
+      delay: 0,
+    },
+    /* 模块配置 */
+    modules: {},
+    /* 应用发布信息 */
+    distribute: {
+      /* android打包配置 */
+      android: {
+        minSdkVersion: 21,
+        targetSdkVersion: 30,
+        abiFilters: ['armeabi-v7a', 'arm64-v8a'],
+        permissions: [
+          '<uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>',
+          '<uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS"/>',
+          '<uses-permission android:name="android.permission.VIBRATE"/>',
+          '<uses-permission android:name="android.permission.READ_LOGS"/>',
+          '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>',
+          '<uses-feature android:name="android.hardware.camera.autofocus"/>',
+          '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>',
+          '<uses-permission android:name="android.permission.CAMERA"/>',
+          '<uses-permission android:name="android.permission.GET_ACCOUNTS"/>',
+          '<uses-permission android:name="android.permission.READ_PHONE_STATE"/>',
+          '<uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>',
+          '<uses-permission android:name="android.permission.WAKE_LOCK"/>',
+          '<uses-permission android:name="android.permission.FLASHLIGHT"/>',
+          '<uses-feature android:name="android.hardware.camera"/>',
+          '<uses-permission android:name="android.permission.WRITE_SETTINGS"/>',
+        ],
+      },
+      /* ios打包配置 */
+      ios: {},
+      /* SDK配置 */
+      sdkConfigs: {},
+      /* 图标配置 */
+      icons: {
+        android: {
+          hdpi: 'static/app/icons/72x72.png',
+          xhdpi: 'static/app/icons/96x96.png',
+          xxhdpi: 'static/app/icons/144x144.png',
+          xxxhdpi: 'static/app/icons/192x192.png',
+        },
+        ios: {
+          appstore: 'static/app/icons/1024x1024.png',
+          ipad: {
+            'app': 'static/app/icons/76x76.png',
+            'app@2x': 'static/app/icons/152x152.png',
+            'notification': 'static/app/icons/20x20.png',
+            'notification@2x': 'static/app/icons/40x40.png',
+            'proapp@2x': 'static/app/icons/167x167.png',
+            'settings': 'static/app/icons/29x29.png',
+            'settings@2x': 'static/app/icons/58x58.png',
+            'spotlight': 'static/app/icons/40x40.png',
+            'spotlight@2x': 'static/app/icons/80x80.png',
+          },
+          iphone: {
+            'app@2x': 'static/app/icons/120x120.png',
+            'app@3x': 'static/app/icons/180x180.png',
+            'notification@2x': 'static/app/icons/40x40.png',
+            'notification@3x': 'static/app/icons/60x60.png',
+            'settings@2x': 'static/app/icons/58x58.png',
+            'settings@3x': 'static/app/icons/87x87.png',
+            'spotlight@2x': 'static/app/icons/80x80.png',
+            'spotlight@3x': 'static/app/icons/120x120.png',
+          },
+        },
+      },
+    },
+  },
+  /* 快应用特有相关 */
+  'quickapp': {},
+  /* 小程序特有相关 */
+  'mp-weixin': {
+    appid: VITE_WX_APPID,
+    setting: {
+      urlCheck: false,
+      // 是否启用 ES6 转 ES5
+      es6: true,
+      minified: true,
+    },
+    optimization: {
+      subPackages: true,
+    },
+    // 是否合并组件虚拟节点外层属性，uni-app 3.5.1+ 开始支持。目前仅支持 style、class 属性。
+    // 默认不开启（undefined），这里设置为开启。
+    mergeVirtualHostAttributes: true,
+    // styleIsolation: 'shared',
+    usingComponents: true,
+    // __usePrivacyCheck__: true,
+  },
+  'mp-alipay': {
+    usingComponents: true,
+    styleIsolation: 'shared',
+    optimization: {
+      subPackages: true,
+    },
+    // 解决支付宝小程序开发工具报错 【globalThis is not defined】
+    compileOptions: {
+      globalObjectMode: 'enable',
+      transpile: {
+        script: {
+          ignore: ['node_modules/**'],
+        },
+      },
+    },
+  },
+  'mp-baidu': {
+    usingComponents: true,
+  },
+  'mp-toutiao': {
+    usingComponents: true,
+  },
+  'uniStatistics': {
+    enable: false,
+  },
+  'vueVersion': '3',
+})
+
+=================== uno.config.ts
+import type { Preset } from 'unocss'
+import { FileSystemIconLoader } from '@iconify/utils/lib/loader/node-loaders'
+
+// https://www.npmjs.com/package/@uni-helper/unocss-preset-uni
+import { presetUni } from '@uni-helper/unocss-preset-uni'
+// @see https://unocss.dev/presets/legacy-compat
+import { presetLegacyCompat } from '@unocss/preset-legacy-compat'
+import {
+  defineConfig,
+  presetIcons,
+  transformerDirectives,
+  transformerVariantGroup,
+} from 'unocss'
+
+export default defineConfig({
+  presets: [
+    presetUni({
+      attributify: false,
+    }),
+    presetIcons({
+      scale: 1.2,
+      warn: true,
+      extraProperties: {
+        'display': 'inline-block',
+        'vertical-align': 'middle',
+      },
+      collections: {
+        // 注册本地 SVG 图标集合, 从本地文件系统加载图标
+        // 在 './src/static/my-icons' 目录下的所有 svg 文件将被注册为图标，
+        // my-icons 是图标集合名称，使用 `i-my-icons-图标名` 调用
+        'my-icons': FileSystemIconLoader(
+          './src/static/my-icons',
+          // 可选的，你可以提供一个 transform 回调来更改每个图标
+          (svg) => {
+            let svgStr = svg
+
+            // 如果 SVG 文件未定义 `fill` 属性，则默认填充 `currentColor`, 这样图标颜色会继承文本颜色，方便在不同场景下适配
+            svgStr = svgStr.includes('fill="')
+              ? svgStr
+              : svgStr.replace(/^<svg /, '<svg fill="currentColor" ')
+
+            // 如果 svg 有 width, 和 height 属性，将这些属性改为 1em，否则无法显示图标
+            svgStr = svgStr
+              .replace(/(<svg.*?width=)"(.*?)"/, '$1"1em"')
+              .replace(/(<svg.*?height=)"(.*?)"/, '$1"1em"')
+
+            return svgStr
+          },
+        ),
+      },
+    }),
+    // TODO: check 是否会有别的影响
+    // 处理低端安卓机的样式问题
+    // 将颜色函数 (rgb()和hsl()) 从空格分隔转换为逗号分隔，更好的兼容性app端，example：
+    // `rgb(255 0 0)` -> `rgb(255, 0, 0)`
+    // `rgba(255 0 0 / 0.5)` -> `rgba(255, 0, 0, 0.5)`
+    presetLegacyCompat({
+      commaStyleColorFunction: true,
+      legacyColorSpace: true, // by QQ4群-量子蔷薇
+      // @菲鸽 unocss 配置中，建议在 presetLegacyCompat 中添加 legacyColorSpace: true，以去除生成的颜色样式中的 in oklch 关键字，现在发现有些渐变色生成不符合预期
+    }) as Preset,
+  ],
+  transformers: [
+    // 启用指令功能：主要用于支持 @apply、@screen 和 theme() 等 CSS 指令
+    transformerDirectives(),
+    // 启用 () 分组功能
+    // 支持css class组合，eg: `<div class="hover:(bg-gray-400 font-medium) font-(light mono)">测试 unocss</div>`
+    transformerVariantGroup(),
+  ],
+  shortcuts: [
+    {
+      center: 'flex justify-center items-center',
+    },
+  ],
+  // 动态图标需要在这里配置，或者写在vue页面中注释掉
+  safelist: [
+    'i-carbon-code',
+    'i-carbon-home',
+    'i-carbon-user',
+    'i-carbon-ibm-watson-language-translator',
+    'i-carbon-menu',
+  ],
+  rules: [
+    [
+      'p-safe',
+      {
+        padding:
+          'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)',
+      },
+    ],
+    ['pt-safe', { 'padding-top': 'env(safe-area-inset-top)' }],
+    ['pb-safe', { 'padding-bottom': 'env(safe-area-inset-bottom)' }],
+  ],
+  theme: {
+    colors: {
+      /** 主题色，用法如: text-primary */
+      primary: 'var(--wot-color-theme,#0957DE)',
+    },
+    fontSize: {
+      /** 提供更小号的字体，用法如：text-2xs */
+      '2xs': ['20rpx', '28rpx'],
+      '3xs': ['18rpx', '26rpx'],
+    },
+  },
+  // windows 系统会报错：[plugin:unocss:transformers:pre] Cannot overwrite a zero-length range - use append Left or prependRight instead.
+  // 去掉下面的就正常了
+  // content: {
+  //   /**
+  //    * 解决小程序报错 `./app.wxss(78:2814): unexpected unexpected at pos 5198`
+  //    * 为什么同时使用include和exclude？虽然看起来多余，但同时配置两者是一种常见的 `防御性编程` 做法。
+  //      1. 结构变化保障 : 如果未来项目结构发生变化，某些排除目录可能被移动到包含路径下，exclude配置可以确保它们仍被排除
+  //      2. 明确性 : 明确列出要排除的目录使配置意图更加清晰
+  //      3. 性能优化 : 避免处理不必要的文件，提高构建性能
+  //      4. 防止冲突 : 排除第三方库和构建输出目录，避免潜在的CSS冲突
+  //    */
+  //   pipeline: {
+  //     exclude: [
+  //       'node_modules/**/*',
+  //       'public/**/*',
+  //       'dist/**/*',
+  //     ],
+  //     include: [
+  //       './src/**/*',
+  //     ],
+  //   },
+  // },
+})
+
+=================== eslint.config.mjs
+import uniHelper from '@uni-helper/eslint-config'
+
+export default uniHelper({
+  unocss: true,
+  vue: true,
+  markdown: false,
+  ignores: [
+    // 忽略uni_modules目录
+    '**/uni_modules/',
+    // 忽略原生插件目录
+    '**/nativeplugins/',
+    'dist',
+    // unplugin-auto-import 生成的类型文件，每次提交都改变，所以加入这里吧，与 .gitignore 配合使用
+    'auto-import.d.ts',
+    // vite-plugin-uni-pages 生成的类型文件，每次切换分支都一堆不同的，所以直接 .gitignore
+    'uni-pages.d.ts',
+    // 插件生成的文件
+    'src/pages.json',
+    'src/manifest.json',
+    // 忽略自动生成文件
+    'src/service/**',
+    '.agents/skills',
+  ],
+  // https://eslint-config.antfu.me/rules
+  rules: {
+    'no-useless-return': 'off',
+    'no-console': 'off',
+    'no-unused-vars': 'off',
+    'vue/no-unused-refs': 'off',
+    'unused-imports/no-unused-vars': 'off',
+    'eslint-comments/no-unlimited-disable': 'off',
+    'jsdoc/check-param-names': 'off',
+    'jsdoc/require-returns-description': 'off',
+    'ts/no-empty-object-type': 'off',
+    'no-extend-native': 'off',
+    // uni 条件编译注释可能包裹 import，自动排序会破坏平台条件边界
+    'perfectionist/sort-imports': 'off',
+    'vue/singleline-html-element-content-newline': [
+      'error',
+      {
+        externalIgnores: ['text'],
+      },
+    ],
+    // vue SFC 调换顺序改这里
+    'vue/block-order': ['error', {
+      order: [['script', 'template'], 'style'],
+    }],
+  },
+  formatters: {
+    /**
+     * Format CSS, LESS, SCSS files, also the `<style>` blocks in Vue
+     * By default uses Prettier
+     */
+    css: true,
+    /**
+     * Format HTML files
+     * By default uses Prettier
+     */
+    html: true,
+  },
+})
+
+=================== vitest.config.ts
+import path from 'node:path'
+import process from 'node:process'
+import { parseJson } from '@dcloudio/uni-cli-shared'
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vitest/config'
+
+/**
+ * 生成后的 src/pages.json 带 `// GENERATED BY UNI-PAGES` 注释，是 JSONC 而不是严格 JSON，
+ * vite 内置的 json 插件解析不了（`pnpm dev`/`build` 跑过之后，任何 import 到
+ * `@/pages.json` 的测试都会报 "Failed to parse JSON file"）。
+ * 这里用项目构建时同一个解析器把注释去掉，保证测试和构建对 pages.json 的理解一致。
+ */
+function stripPagesJsonComments() {
+  return {
+    name: 'test-strip-pages-json-comments',
+    enforce: 'pre' as const,
+    transform(code: string, id: string) {
+      if (!id.endsWith('pages.json')) {
+        return
+      }
+      return { code: JSON.stringify(parseJson(code, true, 'pages.json')), map: null }
+    },
+  }
+}
+
+export default defineConfig({
+  plugins: [stripPagesJsonComments(), vue()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['src/test-setup.ts'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['node_modules', 'src/uni_modules/**'],
+  },
+  resolve: {
+    alias: {
+      '@': path.resolve(process.cwd(), 'src'),
+      '@img': path.resolve(process.cwd(), 'src/static/images'),
+    },
+  },
+})
+
+=================== src/test-setup.ts
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, vi } from 'vitest'
+
+// 每个测试前重置 Pinia 实例，避免状态在测试间泄漏
+beforeEach(() => {
+  // 不注册 pinia-plugin-persistedstate，测试只验证 store 逻辑，不验证持久化行为
+  setActivePinia(createPinia())
+  // 重置所有 mock 的调用记录（保留实现，仅清空 .mock.calls 等）
+  vi.clearAllMocks()
+})
+
+// 全局 mock uni 对象（jsdom 中无此全局，uni-app 特有）
+const uniMock = {
+  showToast: vi.fn(),
+  hideToast: vi.fn(),
+  showLoading: vi.fn(),
+  hideLoading: vi.fn(),
+  showModal: vi.fn(),
+  navigateTo: vi.fn(),
+  redirectTo: vi.fn(),
+  navigateBack: vi.fn(),
+  switchTab: vi.fn(),
+  reLaunch: vi.fn(),
+  // tabbar/store.ts 在模块初始化时调用 getStorageSync，返回 null 确保不影响初始状态
+  getStorageSync: vi.fn().mockReturnValue(null),
+  setStorageSync: vi.fn(),
+  removeStorageSync: vi.fn(),
+  getStorage: vi.fn(),
+  setStorage: vi.fn(),
+  removeStorage: vi.fn(),
+  request: vi.fn(),
+  uploadFile: vi.fn(),
+  chooseImage: vi.fn(),
+  getSystemInfoSync: vi.fn().mockReturnValue({ platform: 'devtools' }),
+  getSystemInfo: vi.fn(),
+  onNetworkStatusChange: vi.fn(),
+  getNetworkType: vi.fn(),
+}
+
+Object.defineProperty(globalThis, 'uni', {
+  value: uniMock,
+  writable: true,
+  configurable: true,
+})
+
+// getCurrentPages 是 uni-app 的全局函数（不在 uni 对象上）
+Object.defineProperty(globalThis, 'getCurrentPages', {
+  value: vi.fn().mockReturnValue([{ route: '/pages/index/index' }]),
+  writable: true,
+  configurable: true,
+})
+
+=================== src/style/index.scss
+// 测试用的 iconfont，可生效
+// @import './iconfont.css';
+
+.test {
+  // 可以通过 @apply 多个样式封装整体样式
+  @apply mt-4 ml-4;
+
+  padding-top: 4px;
+  color: red;
+}
+
+:root,
+page {
+  // 修改按主题色
+  // --wot-color-theme: #37c2bc;
+
+  // 修改按钮背景色
+  // --wot-button-primary-bg-color: green;
+}
+
+/*
+border-t-1
+由于uniapp中无法使用*选择器，使用魔法代替*，加上此规则可以简化border与divide的使用，并提升布局的兼容性
+1. 防止padding和border影响元素宽度。 (https://github.com/mozdevs/cssremedy/issues/4)
+2. 允许仅通过添加边框宽度来向元素添加边框。 (https://github.com/tailwindcss/tailwindcss/pull/116)
+3. [UnoCSS]: 允许使用css变量'--un-default-border-color'覆盖默认边框颜色
+*/
+// 这个样式有重大BUG，先去掉！！(2025-08-15)
+// :not(not),
+// ::before,
+// ::after {
+//   box-sizing: border-box; /* 1 */
+//   border-width: 0; /* 2 */
+//   border-style: solid; /* 2 */
+//   border-color: var(--un-default-border-color, #e5e7eb); /* 3 */
+// }
+
+=================== src/uni.scss
+/* stylelint-disable comment-empty-line-before */
+/**
+ * 这里是uni-app内置的常用样式变量
+ *
+ * uni-app 官方扩展插件及插件市场（https://ext.dcloud.net.cn）上很多三方插件均使用了这些样式变量
+ * 如果你是插件开发者，建议你使用scss预处理，并在插件代码中直接使用这些变量（无需 import 这个文件），方便用户通过搭积木的方式开发整体风格一致的App
+ *
+ */
+
+/**
+ * 如果你是App开发者（插件使用者），你可以通过修改这些变量来定制自己的插件主题，实现自定义主题功能
+ *
+ * 如果你的项目同样使用了scss预处理，你也可以直接在你的 scss 代码中使用如下变量，同时无需 import 这个文件
+ */
+
+/* 颜色变量 */
+
+/* 行为相关颜色 */
+$uni-color-primary: #007aff;
+$uni-color-success: #4cd964;
+$uni-color-warning: #f0ad4e;
+$uni-color-error: #dd524d;
+
+/* 文字基本颜色 */
+$uni-text-color: #333; // 基本色
+$uni-text-color-inverse: #fff; // 反色
+$uni-text-color-grey: #999; // 辅助灰色，如加载更多的提示信息
+$uni-text-color-placeholder: #808080;
+$uni-text-color-disable: #c0c0c0;
+
+/* 背景颜色 */
+$uni-bg-color: #fff;
+$uni-bg-color-grey: #f8f8f8;
+$uni-bg-color-hover: #f1f1f1; // 点击状态颜色
+$uni-bg-color-mask: rgb(0 0 0 / 40%); // 遮罩颜色
+
+/* 边框颜色 */
+$uni-border-color: #c8c7cc;
+
+/* 尺寸变量 */
+
+/* 文字尺寸 */
+$uni-font-size-sm: 12px;
+$uni-font-size-base: 14px;
+$uni-font-size-lg: 16;
+
+/* 图片尺寸 */
+$uni-img-size-sm: 20px;
+$uni-img-size-base: 26px;
+$uni-img-size-lg: 40px;
+
+/* Border Radius */
+$uni-border-radius-sm: 2px;
+$uni-border-radius-base: 3px;
+$uni-border-radius-lg: 6px;
+$uni-border-radius-circle: 50%;
+
+/* 水平间距 */
+$uni-spacing-row-sm: 5px;
+$uni-spacing-row-base: 10px;
+$uni-spacing-row-lg: 15px;
+
+/* 垂直间距 */
+$uni-spacing-col-sm: 4px;
+$uni-spacing-col-base: 8px;
+$uni-spacing-col-lg: 12px;
+
+/* 透明度 */
+$uni-opacity-disabled: 0.3; // 组件禁用态的透明度
+
+/* 文章场景相关 */
+$uni-color-title: #2c405a; // 文章标题颜色
+$uni-font-size-title: 20px;
+$uni-color-subtitle: #555; // 二级标题颜色
+$uni-font-size-subtitle: 18px;
+$uni-color-paragraph: #3f536e; // 文章段落颜色
+$uni-font-size-paragraph: 15px;
+
+=================== .husky/commit-msg
+npx --no-install commitlint --edit "$1"
+=================== .husky/pre-commit
+npx lint-staged --allow-empty
+=================== .commitlintrc.cjs
+module.exports = {
+  extends: ['@commitlint/config-conventional'],
+}
+
+=================== .editorconfig
+root = true
+
+[*] # 表示所有文件适用
+charset = utf-8 # 设置文件字符集为 utf-8
+indent_style = space # 缩进风格（tab | space）
+indent_size = 2 # 缩进大小
+end_of_line = lf # 控制换行类型(lf | cr | crlf)
+trim_trailing_whitespace = true # 去除行首的任意空白字符
+insert_final_newline = true # 始终在文件末尾插入一个新行
+
+[*.md] # 表示仅 md 文件适用以下规则
+max_line_length = off # 关闭最大行长度限制
+trim_trailing_whitespace = false # 关闭末尾空格修剪
+
+=================== .vscode/extensions.json
+{
+  "recommendations": [
+    "vue.volar",
+    "dbaeumer.vscode-eslint",
+    "antfu.unocss",
+    "antfu.iconify",
+    "evils.uniapp-vscode",
+    "uni-helper.uni-helper-vscode",
+    "uni-helper.uni-app-schemas-vscode",
+    "uni-helper.uni-highlight-vscode",
+    "uni-helper.uni-ui-snippets-vscode",
+    "uni-helper.uni-app-snippets-vscode",
+    "streetsidesoftware.code-spell-checker"
+  ]
+}
+
+=================== .vscode/settings.json
+{
+  // 配置语言的文件关联
+  "files.associations": {
+    "pages.json": "jsonc", // pages.json 可以写注释
+    "manifest.json": "jsonc" // manifest.json 可以写注释
+  },
+
+  "stylelint.enable": false, // 禁用 stylelint
+  "css.validate": false, // 禁用 CSS 内置验证
+  "scss.validate": false, // 禁用 SCSS 内置验证
+  "less.validate": false, // 禁用 LESS 内置验证
+
+  // 新版本 VsCode 中这个配置已失效
+  "typescript.tsdk": "node_modules/typescript/lib",
+
+  // 配置新版本 VsCode 工作区的 TypeScript 的版本
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "README.md": "index.html,favicon.ico,robots.txt,CHANGELOG.md",
+    "docker.md": "Dockerfile,docker*.md,nginx*,.dockerignore",
+    "pages.config.ts": "manifest.config.ts,openapi-ts-request.config.ts",
+    "package.json": "tsconfig.json,pnpm-lock.yaml,pnpm-workspace.yaml,LICENSE,.gitattributes,.gitignore,.gitpod.yml,CNAME,.npmrc,.browserslistrc",
+    "eslint.config.mjs": ".commitlintrc.*,.prettier*,.editorconfig,.commitlint.cjs,.eslint*"
+  },
+
+  // Disable the default formatter, use eslint instead
+  "prettier.enable": false,
+  "editor.formatOnSave": false,
+
+  // Auto fix
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit",
+    "source.organizeImports": "never"
+  },
+
+  // Silent the stylistic rules in you IDE, but still auto fix them
+  "eslint.rules.customizations": [
+    { "rule": "style/*", "severity": "off", "fixable": true },
+    { "rule": "format/*", "severity": "off", "fixable": true },
+    { "rule": "*-indent", "severity": "off", "fixable": true },
+    { "rule": "*-spacing", "severity": "off", "fixable": true },
+    { "rule": "*-spaces", "severity": "off", "fixable": true },
+    { "rule": "*-order", "severity": "off", "fixable": true },
+    { "rule": "*-dangle", "severity": "off", "fixable": true },
+    { "rule": "*-newline", "severity": "off", "fixable": true },
+    { "rule": "*quotes", "severity": "off", "fixable": true },
+    { "rule": "*semi", "severity": "off", "fixable": true }
+  ],
+
+  // Enable eslint for all supported languages
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+    "vue",
+    "html",
+    "markdown",
+    "json",
+    "jsonc",
+    "yaml",
+    "toml",
+    "xml",
+    "gql",
+    "graphql",
+    "astro",
+    "svelte",
+    "css",
+    "less",
+    "scss",
+    "pcss",
+    "postcss"
+  ],
+  "cSpell.words": [
+    "alova",
+    "Aplipay",
+    "attributify",
+    "chooseavatar",
+    "climblee",
+    "commitlint",
+    "dcloudio",
+    "iconfont",
+    "oxlint",
+    "qrcode",
+    "refresherrefresh",
+    "scrolltolower",
+    "tabbar",
+    "Toutiao",
+    "uniapp",
+    "unibest",
+    "unocss",
+    "uview",
+    "uvui",
+    "Wechat",
+    "WechatMiniprogram",
+    "Weixin"
+  ]
+}
+
+=================== index.html
+<!doctype html>
+<html build-time="%BUILD_TIME%">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+    <script>
+      var coverSupport =
+        'CSS' in window &&
+        typeof CSS.supports === 'function' &&
+        (CSS.supports('top: env(a)') || CSS.supports('top: constant(a)'))
+      document.write(
+        '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
+          (coverSupport ? ', viewport-fit=cover' : '') +
+          '" />',
+      )
+    </script>
+    <title>%VITE_APP_TITLE%</title>
+    <!--preload-links-->
+    <!--app-context-->
+  </head>
+
+  <body>
+    <div id="app"><!--app-html--></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+
+=================== openapi-ts-request.config.ts
+import { defineConfig } from 'openapi-ts-request'
+
+export default defineConfig([
+  {
+    describe: 'unibest-openapi-test',
+    schemaPath: 'https://ukw0y1.laf.run/unibest-opapi-test.json',
+    serversPath: './src/service',
+    requestLibPath: `import request from '@/http/vue-query';\n import { CustomRequestOptions_ } from '@/http/types';`,
+    requestOptionsType: 'CustomRequestOptions_',
+    isGenReactQuery: false,
+    reactQueryMode: 'vue',
+    isGenJavaScript: false,
+  },
+])
+
+=================== scripts/create-base-files.js
+// 基础配置文件生成脚本
+// 此脚本用于生成 src/manifest.json 和 src/pages.json 基础文件
+// 由于这两个配置文件会被添加到 .gitignore 中，因此需要通过此脚本确保项目能正常运行
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { loadEnv } from 'vite'
+
+// 获取当前文件的目录路径（替代 CommonJS 中的 __dirname）
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+const envDir = path.resolve(__dirname, '../env')
+const env = loadEnv('production', envDir)
+
+const VITE_APP_PUBLIC_BASE = env.VITE_APP_PUBLIC_BASE || '/'
+const VITE_APP_ROUTER_MODE = env.VITE_APP_ROUTER_MODE || 'hash'
+
+// 最简可运行配置
+// 注意（针对H5服务器自动部署场景）：
+// 1. pages 数组必须包含至少 2 个页面，否则 @dcloudio 会将 __UNI_FEATURE_PAGES__ 设为 false，
+//    导致 vue-router 和 initRouter 被 tree-shake 移除，运行时路由跳转报错：
+//    "Cannot read properties of undefined (reading 'push')"
+// 2. easycom 配置必须包含，否则相关组件库不会被打包
+// 3. globalStyle 配置必须包含，否则导航栏等样式异常
+// 4. h5.router.mode 需要同步设置为 history 或 hash，否则路由模式默认为 hash，可能导致部署后路由异常
+const manifest = {
+  h5: {
+    router: {
+      mode: VITE_APP_ROUTER_MODE,
+      base: VITE_APP_PUBLIC_BASE,
+    },
+  },
+}
+const pages = {
+  globalStyle: {
+    navigationStyle: 'default',
+    navigationBarTitleText: 'unibest',
+    navigationBarBackgroundColor: '#f8f8f8',
+    navigationBarTextStyle: 'black',
+    backgroundColor: '#FFFFFF',
+  },
+  easycom: {
+    autoscan: true,
+    custom: {
+      '^fg-(.*)': '@/components/fg-$1/fg-$1.vue',
+      '^(?!z-paging-refresh|z-paging-load-more)z-paging(.*)':
+        'z-paging/components/z-paging$1/z-paging$1.vue',
+    },
+  },
+  pages: [
+    {
+      path: 'pages/index/index',
+      type: 'home',
+      style: {
+        navigationStyle: 'custom',
+        navigationBarTitleText: '首页',
+      },
+    },
+    {
+      path: 'pages/me/me',
+      type: 'page',
+      style: {
+        navigationBarTitleText: '我的',
+      },
+    },
+  ],
+  subPackages: [],
+}
+
+// 使用修复后的 __dirname 来解析文件路径
+const manifestPath = path.resolve(__dirname, '../src/manifest.json')
+const pagesPath = path.resolve(__dirname, '../src/pages.json')
+
+// 确保 src 目录存在
+const srcDir = path.resolve(__dirname, '../src')
+if (!fs.existsSync(srcDir)) {
+  fs.mkdirSync(srcDir, { recursive: true })
+}
+
+const MIN_SIZE = `{ }`.length // 如果只有一个空对象，必定是不对的，需要重新生成
+
+// 如果 src/manifest.json 不存在，就创建它；或者如果文件大小小于等于 MIN_SIZE，也重新创建
+if (!fs.existsSync(manifestPath) || fs.statSync(manifestPath).size <= MIN_SIZE) {
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+}
+
+// 如果 src/pages.json 不存在，就创建它；或者如果文件大小小于等于 MIN_SIZE，也重新创建
+if (!fs.existsSync(pagesPath) || fs.statSync(pagesPath).size <= MIN_SIZE) {
+  fs.writeFileSync(pagesPath, JSON.stringify(pages, null, 2))
+}
+
+=================== scripts/open-dev-tools.js
+import { exec } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+/**
+ * 打开开发者工具
+ * @param {string} env - 环境，'dev' 或 'build'
+ * @param {object} options - 配置选项
+ * @param {string} options.wechatDevtoolsCliPath - 微信开发者工具 CLI 路径
+ */
+function _openDevTools(env = 'dev', options = {}) {
+  const { wechatDevtoolsCliPath } = options
+  const platform = process.platform // darwin, win32, linux
+  const { UNI_PLATFORM } = process.env //  mp-weixin, mp-alipay, mp-lark
+
+  const uniPlatformText = UNI_PLATFORM === 'mp-weixin' ? '微信小程序' : UNI_PLATFORM === 'mp-alipay' ? '支付宝小程序' : UNI_PLATFORM === 'mp-lark' ? '抖音小程序' : '小程序'
+
+  // 项目路径（构建输出目录），根据环境选择不同目录
+  const outputDir = env === 'build' ? `dist/build/${UNI_PLATFORM}` : `dist/dev/${UNI_PLATFORM}`
+  const projectPath = path.resolve(process.cwd(), outputDir)
+
+  // 检查构建输出目录是否存在
+  if (!fs.existsSync(projectPath)) {
+    console.log(`❌ ${uniPlatformText}构建目录不存在:`, projectPath)
+    return
+  }
+
+  console.log(`🚀 正在打开${uniPlatformText}开发者工具...`)
+
+  // 根据不同操作系统执行不同命令
+  let command = ''
+
+  if (platform === 'darwin') {
+    // macOS
+    if (UNI_PLATFORM === 'mp-weixin') {
+      const cliPath = wechatDevtoolsCliPath || '/Applications/wechatwebdevtools.app/Contents/MacOS/cli'
+      command = `"${cliPath}" open --project "${projectPath}"`
+    }
+    else if (UNI_PLATFORM === 'mp-alipay') {
+      command = `/Applications/小程序开发者工具.app/Contents/MacOS/小程序开发者工具 --p "${projectPath}"`
+    }
+    else if (UNI_PLATFORM === 'mp-lark') {
+      command = `/Applications/抖音开发者工具.app/Contents/MacOS/抖音开发者工具 --p "${projectPath}"`
+    }
+  }
+  else if (platform === 'win32' || platform === 'win64') {
+    // Windows
+    if (UNI_PLATFORM === 'mp-weixin') {
+      const cliPath = wechatDevtoolsCliPath || 'C:\\Program Files (x86)\\Tencent\\微信web开发者工具\\cli.bat'
+      command = `"${cliPath}" open --project "${projectPath}"`
+    }
+  }
+  else {
+    // Linux 或其他系统
+    console.log('❌ 当前系统不支持自动打开微信开发者工具')
+    return
+  }
+
+  exec(command, (error, stdout, stderr) => {
+    if (error) {
+      console.log(`❌ 打开${uniPlatformText}开发者工具失败:`, error.message)
+      if (UNI_PLATFORM === 'mp-weixin') {
+        console.log('💡 当前使用的微信开发者工具 CLI 命令:', command)
+        console.log('💡 如果安装位置不同，可以在 env/.env 配置 WECHAT_DEVTOOLS_CLI_PATH 为本机实际 CLI 路径')
+      }
+      console.log(`💡 请确保${uniPlatformText}开发者工具服务端口已启用`)
+      console.log(`💡 可以手动打开${uniPlatformText}开发者工具并导入项目:`, projectPath)
+      return
+    }
+
+    if (stderr) {
+      console.log('⚠️ 警告:', stderr)
+    }
+
+    console.log(`✅ ${uniPlatformText}开发者工具已打开`)
+
+    if (stdout) {
+      console.log(stdout)
+    }
+  })
+}
+
+/**
+ * 创建 Vite 插件，用于自动打开开发者工具
+ * @param {object} options - 配置选项
+ * @param {string} options.mode - 构建模式，'development' 或 'production'
+ * @param {string} options.wechatDevtoolsCliPath - 微信开发者工具 CLI 路径
+ */
+export default function openDevTools(options = {}) {
+  const { mode = 'development', wechatDevtoolsCliPath } = options
+  // 根据 mode 确定环境：development -> dev, production -> build
+  const env = mode === 'production' ? 'build' : 'dev'
+
+  // 首次构建标记
+  let isFirstBuild = true
+
+  return {
+    name: 'uni-devtools',
+    writeBundle() {
+      if (isFirstBuild && process.env.UNI_PLATFORM?.includes('mp')) {
+        isFirstBuild = false
+        _openDevTools(env, { wechatDevtoolsCliPath })
+      }
+    },
+  }
+}
+
+=================== scripts/upload-weixin.js
+/**
+ * 微信小程序 CLI 上传脚本
+ *
+ * 使用方法:
+ *   pnpm upload:mp                                    # 版本号读取 package.json，描述使用最新 Git commit
+ *   pnpm upload:mp --version=1.0.1                    # 指定版本号（覆盖 package.json）
+ *   pnpm upload:mp --desc="修复bug"                   # 指定版本描述（覆盖 Git commit）
+ *   pnpm upload:mp --robot=2                          # 指定机器人编号（1-30）
+ *   pnpm upload:mp --version=2.0.0 --desc="重大更新"  # 组合使用多个参数
+ *
+ * 版本号策略: 命令行参数 > package.json version
+ * 描述策略:   命令行参数 > Git 最新 commit > 默认时间戳
+ *
+ * 注意事项:
+ *   1. 确保已在微信公众平台开通 "小程序代码上传" 权限
+ *   2. 确保私钥文件存在（private.${appid}.key），并且配置了上传IP白名单
+ *   3. 上传前会自动执行 build:mp:prod 构建 并跳过打开开发者工具
+ *   4. 秘钥文件的appid(VITE_WX_APPID)需要与微信公众平台的小程序appid一致
+ */
+
+import { execSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import ci from 'miniprogram-ci'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const ROOT_DIR = path.resolve(__dirname, '..')
+
+// 从 package.json 读取版本号
+function getPackageVersion() {
+  try {
+    const pkgPath = path.resolve(ROOT_DIR, 'package.json')
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'))
+    return pkg.version || '1.0.0'
+  }
+  catch {
+    return '1.0.0'
+  }
+}
+
+// 获取最新的 Git commit 信息
+function getGitCommitMessage() {
+  try {
+    // 获取最新 commit 的作者和标题
+    const message = execSync('git log -1 --pretty="%an: %s"', {
+      cwd: ROOT_DIR,
+      encoding: 'utf-8',
+    }).trim()
+    return message || null
+  }
+  catch {
+    return null
+  }
+}
+
+// 生成默认描述
+function getDefaultDesc() {
+  // 优先使用 Git commit 信息
+  const gitMessage = getGitCommitMessage()
+  if (gitMessage) {
+    return gitMessage
+  }
+  // 回退到时间戳
+  return `上传于 ${new Date().toLocaleString('zh-CN')}`
+}
+
+// 解析命令行参数
+function parseArgs() {
+  const args = process.argv.slice(2)
+  const params = {
+    version: null, // 稍后设置，优先级：命令行 > package.json
+    desc: null, // 稍后设置，优先级：命令行 > Git commit > 默认
+    robot: 1, // 机器人编号 1-30
+  }
+
+  args.forEach((arg) => {
+    if (arg.startsWith('--version=')) {
+      params.version = arg.split('=')[1]
+    }
+    else if (arg.startsWith('--desc=')) {
+      params.desc = arg.split('=')[1]
+    }
+    else if (arg.startsWith('--robot=')) {
+      params.robot = Number.parseInt(arg.split('=')[1], 10)
+    }
+  })
+
+  // 如果命令行没有指定版本号，则读取 package.json
+  if (!params.version) {
+    params.version = getPackageVersion()
+  }
+
+  // 如果命令行没有指定描述，则读取 Git commit 或使用默认
+  if (!params.desc) {
+    params.desc = getDefaultDesc()
+  }
+
+  return params
+}
+
+// 读取环境变量
+function loadEnvFile(mode = 'production') {
+  const envPath = path.resolve(ROOT_DIR, 'env', `.env.${mode}`)
+  const defaultEnvPath = path.resolve(ROOT_DIR, 'env', '.env')
+
+  const envContent = {}
+
+  // 先读取默认 .env
+  if (fs.existsSync(defaultEnvPath)) {
+    const content = fs.readFileSync(defaultEnvPath, 'utf-8')
+    content.split('\n').forEach((line) => {
+      const trimmed = line.trim()
+      if (trimmed && !trimmed.startsWith('#')) {
+        const [key, ...valueParts] = trimmed.split('=')
+        if (key) {
+          envContent[key.trim()] = valueParts.join('=').trim().replace(/^['"]|['"]$/g, '')
+        }
+      }
+    })
+  }
+
+  // 再读取对应模式的 .env 文件（会覆盖默认值）
+  if (fs.existsSync(envPath)) {
+    const content = fs.readFileSync(envPath, 'utf-8')
+    content.split('\n').forEach((line) => {
+      const trimmed = line.trim()
+      if (trimmed && !trimmed.startsWith('#')) {
+        const [key, ...valueParts] = trimmed.split('=')
+        if (key) {
+          envContent[key.trim()] = valueParts.join('=').trim().replace(/^['"]|['"]$/g, '')
+        }
+      }
+    })
+  }
+
+  return envContent
+}
+
+// 获取私钥路径
+function getPrivateKeyPath(appid) {
+  // 查找私钥文件
+  const keyPatterns = [
+    `private.${appid}.key`,
+    'private.key',
+  ]
+
+  for (const pattern of keyPatterns) {
+    const keyPath = path.resolve(ROOT_DIR, pattern)
+    if (fs.existsSync(keyPath)) {
+      return keyPath
+    }
+  }
+
+  throw new Error(`未找到私钥文件，请确保项目根目录存在 private.${appid}.key 文件`)
+}
+
+// 主函数
+async function main() {
+  console.log('\n🚀 开始微信小程序上传流程...\n')
+
+  const params = parseArgs()
+  const env = loadEnvFile('production')
+  const appid = env.VITE_WX_APPID
+
+  if (!appid) {
+    throw new Error('未找到 VITE_WX_APPID 环境变量，请检查 env/.env 文件')
+  }
+
+  console.log(`📱 AppID: ${appid}`)
+  console.log(`📌 版本号: ${params.version}`)
+  console.log(`📝 版本描述: ${params.desc}`)
+  console.log(`🤖 机器人编号: ${params.robot}`)
+
+  // 获取私钥路径
+  const privateKeyPath = getPrivateKeyPath(appid)
+  console.log(`🔑 私钥路径: ${privateKeyPath}`)
+
+  // 构建小程序（跳过自动打开开发者工具）
+  console.log('\n📦 正在构建小程序...（跳过自动打开开发者工具）\n')
+  try {
+    execSync('pnpm build:mp:prod', {
+      cwd: ROOT_DIR,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        SKIP_OPEN_DEVTOOLS: 'true', // 上传时跳过打开开发者工具
+      },
+    })
+  }
+  catch (error) {
+    console.error('❌ 构建失败:', error.message)
+    process.exit(1)
+  }
+
+  // 小程序代码目录
+  const projectPath = path.resolve(ROOT_DIR, 'dist', 'build', 'mp-weixin')
+
+  if (!fs.existsSync(projectPath)) {
+    throw new Error(`构建产物不存在: ${projectPath}`)
+  }
+
+  console.log(`📂 项目路径: ${projectPath}`)
+  console.log('\n⬆️ 正在上传到微信服务器...\n')
+
+  // 创建项目实例
+  const project = new ci.Project({
+    appid,
+    type: 'miniProgram',
+    projectPath,
+    privateKeyPath,
+    ignores: ['node_modules/**/*'],
+  })
+
+  try {
+    // 上传代码
+    const uploadResult = await ci.upload({
+      project,
+      version: params.version,
+      desc: params.desc,
+      robot: params.robot,
+      setting: {
+        es6: true,
+        es7: true,
+        minify: true,
+        autoPrefixWXSS: true,
+        minifyWXML: true,
+        minifyWXSS: true,
+        minifyJS: true,
+      },
+      onProgressUpdate: (task) => {
+        if (task._status === 'done') {
+          console.log(`  ✅ ${task._msg}`)
+        }
+      },
+    })
+
+    console.log('\n✅ 上传成功!')
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+    console.log(`  📌 版本号: ${params.version}`)
+    console.log(`  📝 描述: ${params.desc}`)
+    console.log(`  🤖 机器人: ${params.robot}`)
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+    console.log('\n📋 下一步操作:')
+    console.log('  1. 登录微信公众平台: https://mp.weixin.qq.com')
+    console.log('  2. 进入 "管理 -> 版本管理"')
+    console.log('  3. 在 "开发版本" 中找到刚上传的版本')
+    console.log('  4. 点击 "选为体验版" 按钮\n')
+
+    return uploadResult
+  }
+  catch (error) {
+    console.error('\n❌ 上传失败:', error.message)
+    if (error.message.includes('privateKeyPath')) {
+      console.log('\n💡 提示: 请确保已在微信公众平台配置代码上传密钥')
+      console.log('   1. 登录微信公众平台')
+      console.log('   2. 进入 "开发 -> 开发设置"')
+      console.log('   3. 在 "小程序代码上传" 区域生成并下载密钥')
+      console.log('   4. 在 "小程序代码上传" 区域配置上传IP白名单')
+    }
+    process.exit(1)
+  }
+}
+
+main().catch((error) => {
+  console.error('❌ 执行出错:', error)
+  process.exit(1)
+})
+
+=================== vite-plugins/sync-manifest-plugins.ts
+import type { Plugin } from 'vite'
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+interface ManifestType {
+  'plus'?: {
+    distribute?: {
+      plugins?: Record<string, any>
+    }
+  }
+  'app-plus'?: {
+    distribute?: {
+      plugins?: Record<string, any>
+    }
+  }
+}
+
+export default function syncManifestPlugin(): Plugin {
+  return {
+    name: 'sync-manifest',
+    apply: 'build',
+    enforce: 'post',
+    writeBundle: {
+      order: 'post',
+      handler() {
+        const srcManifestPath = path.resolve(process.cwd(), './src/manifest.json')
+        const distAppPath = path.resolve(process.cwd(), './dist/dev/app/manifest.json')
+
+        try {
+          // 读取源文件
+          const srcManifest = JSON.parse(fs.readFileSync(srcManifestPath, 'utf8')) as ManifestType
+
+          // 确保目标目录存在
+          const distAppDir = path.dirname(distAppPath)
+          if (!fs.existsSync(distAppDir)) {
+            fs.mkdirSync(distAppDir, { recursive: true })
+          }
+
+          // 读取目标文件（如果存在）
+          let distManifest: ManifestType = {}
+          if (fs.existsSync(distAppPath)) {
+            distManifest = JSON.parse(fs.readFileSync(distAppPath, 'utf8'))
+          }
+
+          // 如果源文件存在 plugins
+          if (srcManifest['app-plus']?.distribute?.plugins) {
+            // 确保目标文件中有必要的对象结构
+            if (!distManifest.plus)
+              distManifest.plus = {}
+            if (!distManifest.plus.distribute)
+              distManifest.plus.distribute = {}
+
+            // 复制 plugins 内容
+            distManifest.plus.distribute.plugins = srcManifest['app-plus'].distribute.plugins
+
+            // 写入更新后的内容
+            fs.writeFileSync(distAppPath, JSON.stringify(distManifest, null, 2))
+            console.log('✅ Manifest plugins 同步成功')
+          }
+        }
+        catch (error) {
+          console.error('❌ 同步 manifest plugins 失败:', error)
+        }
+      },
+    },
+  }
+}
+
+=================== src/hooks/useRequest.ts
+import type { Ref } from 'vue'
+import { ref } from 'vue'
+
+interface IUseRequestOptions<T> {
+  /** 是否立即执行 */
+  immediate?: boolean
+  /** 初始化数据 */
+  initialData?: T
+}
+
+interface IUseRequestReturn<T, P = undefined> {
+  loading: Ref<boolean>
+  error: Ref<boolean | Error>
+  data: Ref<T | undefined>
+  run: (args?: P) => Promise<T | undefined>
+}
+
+/**
+ * useRequest是一个定制化的请求钩子，用于处理异步请求和响应。
+ * @param func 一个执行异步请求的函数，返回一个包含响应数据的Promise。
+ * @param options 包含请求选项的对象 {immediate, initialData}。
+ * @param options.immediate 是否立即执行请求，默认为false。
+ * @param options.initialData 初始化数据，默认为undefined。
+ * @returns 返回一个对象{loading, error, data, run}，包含请求的加载状态、错误信息、响应数据和手动触发请求的函数。
+ */
+export default function useRequest<T, P = undefined>(
+  func: (args?: P) => Promise<T>,
+  options: IUseRequestOptions<T> = { immediate: false },
+): IUseRequestReturn<T, P> {
+  const loading = ref(false)
+  const error = ref(false)
+  const data = ref<T | undefined>(options.initialData) as Ref<T | undefined>
+  const run = async (args?: P) => {
+    loading.value = true
+    return func(args)
+      .then((res) => {
+        data.value = res
+        error.value = false
+        return data.value
+      })
+      .catch((err) => {
+        error.value = err
+        throw err
+      })
+      .finally(() => {
+        loading.value = false
+      })
+  }
+
+  if (options.immediate) {
+    (run as (args: P) => Promise<T | undefined>)({} as P)
+  }
+  return { loading, error, data, run }
+}
+
+=================== src/hooks/useScroll.ts
+import type { Ref } from 'vue'
+import { onMounted, ref } from 'vue'
+
+interface UseScrollOptions<T> {
+  fetchData: (page: number, pageSize: number) => Promise<T[]>
+  pageSize?: number
+}
+
+interface UseScrollReturn<T> {
+  list: Ref<T[]>
+  loading: Ref<boolean>
+  finished: Ref<boolean>
+  error: Ref<any>
+  refresh: () => Promise<void>
+  loadMore: () => Promise<void>
+}
+
+export function useScroll<T>({
+  fetchData,
+  pageSize = 10,
+}: UseScrollOptions<T>): UseScrollReturn<T> {
+  const list = ref<T[]>([]) as Ref<T[]>
+  const loading = ref(false)
+  const finished = ref(false)
+  const error = ref<any>(null)
+  const page = ref(1)
+
+  const loadData = async () => {
+    if (loading.value || finished.value)
+      return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const data = await fetchData(page.value, pageSize)
+      if (data.length < pageSize) {
+        finished.value = true
+      }
+      list.value.push(...data)
+      page.value++
+    }
+    catch (err) {
+      error.value = err
+    }
+    finally {
+      loading.value = false
+    }
+  }
+
+  const refresh = async () => {
+    page.value = 1
+    finished.value = false
+    list.value = []
+    await loadData()
+  }
+
+  const loadMore = async () => {
+    await loadData()
+  }
+
+  onMounted(() => {
+    refresh()
+  })
+
+  return {
+    list,
+    loading,
+    finished,
+    error,
+    refresh,
+    loadMore,
+  }
+}
+
+=================== src/hooks/useUpload.ts
+import { ref } from 'vue'
+import { getEnvBaseUrl } from '@/utils/index'
+
+const VITE_UPLOAD_BASEURL = `${getEnvBaseUrl()}/upload`
+
+type TfileType = 'image' | 'file'
+type TImage = 'png' | 'jpg' | 'jpeg' | 'webp' | '*'
+type TFile = 'doc' | 'docx' | 'ppt' | 'zip' | 'xls' | 'xlsx' | 'txt' | TImage
+
+interface TOptions<T extends TfileType> {
+  formData?: Record<string, any>
+  maxSize?: number
+  accept?: T extends 'image' ? TImage[] : TFile[]
+  fileType?: T
+  success?: (params: any) => void
+  error?: (err: any) => void
+}
+
+export default function useUpload<T extends TfileType>(options: TOptions<T> = {} as TOptions<T>) {
+  const {
+    formData = {},
+    maxSize = 5 * 1024 * 1024,
+    accept = ['*'],
+    fileType = 'image',
+    success,
+    error: onError,
+  } = options
+
+  const loading = ref(false)
+  const error = ref<Error | null>(null)
+  const data = ref<any>(null)
+
+  const handleFileChoose = ({ tempFilePath, size }: { tempFilePath: string, size: number }) => {
+    if (size > maxSize) {
+      uni.showToast({
+        title: `文件大小不能超过 ${maxSize / 1024 / 1024}MB`,
+        icon: 'none',
+      })
+      return
+    }
+
+    // const fileExtension = file?.tempFiles?.name?.split('.').pop()?.toLowerCase()
+    // const isTypeValid = accept.some((type) => type === '*' || type.toLowerCase() === fileExtension)
+
+    // if (!isTypeValid) {
+    //   uni.showToast({
+    //     title: `仅支持 ${accept.join(', ')} 格式的文件`,
+    //     icon: 'none',
+    //   })
+    //   return
+    // }
+
+    loading.value = true
+    uploadFile({
+      tempFilePath,
+      formData,
+      onSuccess: (res) => {
+        // 修改这里的解析逻辑，适应不同平台的返回格式
+        let parsedData = res
+        try {
+          // 尝试解析为JSON
+          const jsonData = JSON.parse(res)
+          // 检查是否包含data字段
+          parsedData = jsonData.data || jsonData
+        }
+        catch (e) {
+          // 如果解析失败，使用原始数据
+          console.log('Response is not JSON, using raw data:', res)
+        }
+        data.value = parsedData
+        // console.log('上传成功', res)
+        success?.(parsedData)
+      },
+      onError: (err) => {
+        error.value = err
+        onError?.(err)
+      },
+      onComplete: () => {
+        loading.value = false
+      },
+    })
+  }
+
+  const run = () => {
+    // 微信小程序从基础库 2.21.0 开始， wx.chooseImage 停止维护，请使用 uni.chooseMedia 代替。
+    // 微信小程序在2023年10月17日之后，使用本API需要配置隐私协议
+    const chooseFileOptions = {
+      count: 1,
+      success: (res: any) => {
+        console.log('File selected successfully:', res)
+        // 小程序中res:{errMsg: "chooseImage:ok", tempFiles: [{fileType: "image", size: 48976, tempFilePath: "http://tmp/5iG1WpIxTaJf3ece38692a337dc06df7eb69ecb49c6b.jpeg"}]}
+        // h5中res:{errMsg: "chooseImage:ok", tempFilePaths: "blob:http://localhost:9000/f74ab6b8-a14d-4cb6-a10d-fcf4511a0de5", tempFiles: [File]}
+        // h5的File有以下字段：{name: "girl.jpeg", size: 48976, type: "image/jpeg"}
+        // App中res:{errMsg: "chooseImage:ok", tempFilePaths: "file:///Users/feige/xxx/gallery/1522437259-compressed-IMG_0006.jpg", tempFiles: [File]}
+        // App的File有以下字段：{path: "file:///Users/feige/xxx/gallery/1522437259-compressed-IMG_0006.jpg", size: 48976}
+        let tempFilePath = ''
+        let size = 0
+        // #ifdef MP-WEIXIN
+        tempFilePath = res.tempFiles[0].tempFilePath
+        size = res.tempFiles[0].size
+        // #endif
+        // #ifndef MP-WEIXIN
+        tempFilePath = res.tempFilePaths[0]
+        size = res.tempFiles[0].size
+        // #endif
+        handleFileChoose({ tempFilePath, size })
+      },
+      fail: (err: any) => {
+        console.error('File selection failed:', err)
+        error.value = err
+        onError?.(err)
+      },
+    }
+
+    if (fileType === 'image') {
+      // #ifdef MP-WEIXIN
+      uni.chooseMedia({
+        ...chooseFileOptions,
+        mediaType: ['image'],
+      })
+      // #endif
+
+      // #ifndef MP-WEIXIN
+      uni.chooseImage(chooseFileOptions)
+      // #endif
+    }
+    else {
+      uni.chooseFile({
+        ...chooseFileOptions,
+        type: 'all',
+      })
+    }
+  }
+
+  return { loading, error, data, run }
+}
+
+async function uploadFile({
+  tempFilePath,
+  formData,
+  onSuccess,
+  onError,
+  onComplete,
+}: {
+  tempFilePath: string
+  formData: Record<string, any>
+  onSuccess: (data: any) => void
+  onError: (err: any) => void
+  onComplete: () => void
+}) {
+  uni.uploadFile({
+    url: VITE_UPLOAD_BASEURL,
+    filePath: tempFilePath,
+    name: 'file',
+    formData,
+    success: (uploadFileRes) => {
+      try {
+        const data = uploadFileRes.data
+        onSuccess(data)
+      }
+      catch (err) {
+        onError(err)
+      }
+    },
+    fail: (err) => {
+      console.error('Upload failed:', err)
+      onError(err)
+    },
+    complete: onComplete,
+  })
+}
+

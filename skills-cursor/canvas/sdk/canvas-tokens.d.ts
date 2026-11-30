@@ -9,7 +9,7 @@
  * they do not update automatically.
  *
  * Mapping (dark base #F0F0F0, light base #141414):
- * - foreground*        → text-primary/secondary/tertiary/quaternary (100/74/60/36%)
+ * - foreground*        → text-primary/secondary/tertiary/quaternary (100/74/62/36%)
  * - editor/chrome/sidebar/elevated → the core surface hexes (elevated = editor)
  * - fill*              → bg-primary/secondary/tertiary/quaternary (20/14/8/6%)
  * - stroke*            → stroke-primary/secondary/tertiary (20/12/8%)
@@ -126,7 +126,7 @@ export declare const chartPalette: {
  * (`Swatch`, `UsageBar` segments, etc.). Hexes mirror the cursor core hues
  * from `packages/ui/src/tokens/themes/cursor-core/{dark,light}.ts` (via the
  * `text-{hue}-primary` semantic tokens); `gray` reuses the palette's
- * `foregroundTertiary` (= `text-tertiary`, `mixTransparent base 60%`).
+ * `foregroundTertiary` (= `text-tertiary`).
  * `orange` is mixed 70/30 with red to keep
  * Conversation distinct from Skills' yellow in light mode while staying warm.
  *

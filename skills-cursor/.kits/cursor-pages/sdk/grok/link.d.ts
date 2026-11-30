@@ -1,4 +1,5 @@
-import type { JSX } from "react";
+import type { CSSProperties, JSX } from "react";
+import { type GrokTheme } from "./hooks.js";
 /** @kitUnlisted Only a host whose prompt lays out consumer pages teaches it. */
 export type LinkButtonVariant = "button" | "text";
 export interface LinkButtonProps {
@@ -13,11 +14,14 @@ export interface LinkButtonProps {
      * section's foot.
      */
     variant?: LinkButtonVariant;
+    /** The site's own small mark (its favicon) before the words, as `asset:<name>`. */
+    mark?: string;
 }
 /**
  * A link to the store's, the site's or the booking's own page, its words
- * ending in an arrow: a quiet pill, or the words alone in the link color.
- * Opens in a new tab. No label or no address draws nothing.
+ * ending in an arrow, after the site's mark when it has one: a quiet pill,
+ * or the words alone in the link color. Opens in a new tab. No label or no
+ * address draws nothing.
  *
  * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
  */
@@ -27,6 +31,8 @@ export interface TextLinkProps {
     children: string;
     /** Where it goes; it opens in a new tab. */
     href: string;
+    /** The site's own small mark (its favicon) before the words, as `asset:<name>`. */
+    mark?: string;
 }
 /**
  * Linked words inside a line, in the link color and ending in an arrow,
@@ -35,4 +41,4 @@ export interface TextLinkProps {
  *
  * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
  */
-export declare function TextLink({ children, href }: TextLinkProps): JSX.Element;
+export declare function TextLink({ children, href, mark }: TextLinkProps): JSX.Element;

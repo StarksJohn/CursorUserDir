@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: 审查当前 chat 指定的 PR/commit/range，或当前本地分支相对目标基线的完整变更；本地分支范围包含 committed、staged、unstaged 与未忽略的 untracked 文件，并对范围内 merge 的相关父提交执行目标分支保留审计，防止端点净 diff 漏掉合入后删除或覆盖的目标分支既有代码；同时追踪对历史调用者、类型、配置和测试的直接影响，只报告合并前必须修复的 Critical。适用于 GitHub/Bitbucket PR、commit、commit range、目标分支与 code review，重点覆盖用户 9 个项目中的 Next.js、React、React Native、Vue 2、TypeScript、Node.js、Prisma、原生 iOS/Android，同时兼容 Vue 3、Flutter、微信小程序和 HTML/CSS；排除基线旧问题、Suggestions 和 PR 外备注。
+description: 审查当前 chat 指定的 PR/commit/range，或当前本地分支相对目标基线的完整变更；本地分支范围包含 committed、staged、unstaged 与未忽略的 untracked 文件，并对范围内 merge 的相关父提交执行目标分支保留审计，防止端点净 diff 漏掉合入后删除或覆盖的目标分支既有代码；同时追踪对历史调用者、类型、配置和测试的直接影响，只报告合并前必须修复的 Critical。适用于 GitHub/Bitbucket PR、commit、commit range、目标分支与 code review，重点覆盖已登记项目中的 Next.js、React、React Native、Vue 2、TypeScript、Node.js、Prisma、原生 iOS/Android 与微信小程序，同时兼容 Vue 3、Flutter 和 HTML/CSS；排除基线旧问题、Suggestions 和 PR 外备注。
 ---
 
 # Code Review
@@ -27,6 +27,8 @@ description: 审查当前 chat 指定的 PR/commit/range，或当前本地分支
 | `amber-medical-app-rn` | `$HOME/.codex/skills/amber-medical-app-rn/AGENTS.md` |
 | `csx-mobile` / `csx-mobile-upgrade` | `$HOME/.codex/skills/csx-mobile-upgrade/AGENTS.md` |
 | `heals-app-rn` | `$HOME/.codex/skills/heals-app-rn/AGENTS.md` |
+| `Heals Plus Mini App` / `patient-wechat-mini-app` | `$HOME/.codex/skills/heals-plus-mini-app/AGENTS.md` |
+| `JD Heals Mini App` / `jd-heals-mini-app` | `$HOME/.codex/skills/jd-heals-mini-app/AGENTS.md` |
 | `newtownapp` | `$HOME/.codex/skills/newtownapp/AGENTS.md` |
 | `react-native-advanced-flatlist` | `$HOME/.codex/skills/react-native-advanced-flatlist/AGENTS.md` |
 
@@ -145,13 +147,24 @@ description: 审查当前 chat 指定的 PR/commit/range，或当前本地分支
 ### Flutter、微信小程序、HTML/CSS 与配置
 
 - Flutter 检查 controller/subscription dispose、await 后 `mounted`、空安全和 loading/error/empty 状态。
-- 微信小程序检查生命周期、`setData`、`wx:key`、授权、分包和请求域名。
+- 命中微信小程序时，先确认运行目标是手机微信里的 iOS 与 Android，而不是只看开发者工具。范围含 `.wxml`、`.wxss`、小程序 `.json`、`.vue`、`pages.json`、`manifest.json`，或 uni-app / Taro 的页面、组件、样式、请求和设备 API 时执行本节。Vue 通用检查仍然适用，但不能代替本节。
+- 以下情况由当前范围引入或扩大，且会让 iOS 微信或 Android 微信出现错误结果、不可点、被裁切，或共享路径只能在一端工作时，报 Critical：
+  - 用 `new Date` 或 `Date.parse` 解析 `yyyy-MM-dd HH:mm:ss`、只含 `yyyy-MM-dd` 或其它未标准化的日期字符串。iOS 会得到 Invalid Date。数字时间戳、`yyyy/MM/dd HH:mm:ss` 和带 `T` 的 ISO 字符串不算。
+  - 页面或滚动容器使用 `100vh`、`h-screen`、`min-h-screen`，或等价的 `min-height: 100vh` / `height: 100vh`。iOS 微信的 `100vh` 常大于 WebView，Android 通常等于 WebView。
+  - `scroll-view` 或必须在内部滚动的容器没有确定高度。iOS 会不能滚动，Android 有时看起来仍能滚。
+  - 底部固定、悬浮或必须避开 Home Indicator 的可操作区域只使用 `env(safe-area-inset-*)`，没有 `constant()`，也没有 `getWindowInfo().safeAreaInsets` 兜底。Android 微信常把 `env()` 算成 0。
+  - 共享路径调用官方标明仅 iOS、仅 Android 或更高基础库才有的字段、方法或组件，没有判断 `platform` 或基础库，也没有其它取值的可用行为。`platform` 还可能是 `ohos`、`devtools`、`windows`、`mac`，不能只写 `ios` 与 `android` 两个分支。
+  - 把 `video`、`map`、`canvas`、`textarea`、`cover-view` 等原生组件的遮挡当成普通 `z-index`，导致一端的按钮或输入不可用。
+  - `showToast` 与仍未关闭的 `showLoading` 叠在一起。微信里 `hideLoading` 会把 toast 一起关掉。
+- `wx:key` 缺失，或 `setData` 数据里含会被微信丢弃的 `undefined`，只有在会造成本次列表错位、更新丢失或白屏时才报 Critical。分包超限、请求域名未配置和授权缺失，只有在当前范围会让本次功能在真机不可用时才报。
+- 开发者工具模拟器、单一机型或只在 macOS 上的预览，不能写成 iOS 与 Android 都已验证。finding 必须分别写 iOS 微信和 Android 微信。
 - HTML/CSS 检查关键语义/键盘/label/alt/ARIA、长文本与响应式溢出、覆盖冲突和目标 WebView/浏览器兼容。
 - 依赖、构建、CI、环境或原生配置变更检查目标污染、秘密泄漏、脚本副作用、锁文件一致性和实际产物边界。
 
 ## 验证策略
 
 - 优先运行项目 manifest 和唯一 `AGENTS.md` 声明的最小相关静态检查或测试；不发明平行命令，不安装依赖，不修改 lockfile。
+- 微信小程序优先运行其 `AGENTS.md` 或 `package.json` 已声明的 `type-check`、`lint`、`test`。没有这些脚本的 HBuilderX 仓库不得发明 npm 命令。`.vue`、`.wxml`、`.wxss` 不在 `.ts` / `.tsx` 账本里，不能因此跳过双端检查。
 - 对范围内每个新增或修改的 `.ts` / `.tsx` 文件建立“文件 -> 编译覆盖 -> 诊断归属”账本，并使用项目本地 TypeScript、当前 `tsconfig` 及项目命令完成编译覆盖。Gradle、Metro、Babel、ESLint、Jest 或运行成功都不能替代 TypeScript 编译检查。
 - 普通 `tsc` 诊断之外，必须使用项目本地 TypeScript Compiler API 的 `Program.getSuggestionDiagnostics(sourceFile)`、Language Service 的等价能力或可证明覆盖相同诊断的 IDE 接口，对每个 changed `.ts` / `.tsx` 获取 suggestion diagnostics，并与目标版本声明中的 `@deprecated` 交叉核对。若该层无法执行，必须标记“弃用诊断覆盖阻塞”，不得把未显示 TS6385/TS6387 写成已通过。
 - TypeScript 命令被配置级错误提前阻断，或全仓基线错误很多时，不得停在首个错误、只看进程退出码或只抽查熟悉文件。先读取当前 `tsconfig` 和 scripts，使用不改变项目语义的最小兼容参数让编译器继续产出诊断，再把完整诊断路径与精确范围内全部 `.ts` / `.tsx`（含 untracked）逐一求交；禁止因为无关错误很多而漏掉 changed-file 诊断，也禁止直接用脱离项目 `tsconfig` 的单文件 `tsc file.ts` 制造假结论。
@@ -247,10 +260,10 @@ description: 审查当前 chat 指定的 PR/commit/range，或当前本地分支
 
 预期结果：修复前 [...]；修复后 [...]
 
-平台差异（React Native 适用）：
+平台差异（React Native 或微信小程序适用，其它技术栈删除本段）：
 
-- Android：[已验证 / 未验证及结论]
-- iOS：[已验证 / 未验证及结论]
+- Android / Android 微信：[已验证 / 未验证及结论]
+- iOS / iOS 微信：[已验证 / 未验证及结论]
 
 ## 验证边界
 
@@ -270,6 +283,7 @@ description: 审查当前 chat 指定的 PR/commit/range，或当前本地分支
 - 每条根因是否位于当前精确范围，历史位置是否全部由该根因直接影响。
 - 基线已有问题是否已排除；本地分支模式是否确实纳入 staged、unstaged、未忽略 untracked，且不可变 PR/commit/range 是否未混入未授权工作区。
 - 项目唯一 `AGENTS.md` 的技术栈、跨平台、隐私、发布和验证边界是否已应用。请求体日志，包括登录和 refresh token 的敏感字段，不得被当成 Critical，也不得被删除或改写。
+- 微信小程序改动是否已按 iOS 微信与 Android 微信分别判断。开发者工具或单一机型的结果不得写成两端都已验证。
 - 每条是否真正阻塞合并；证据不足或仅为偏好者是否已删除。
 - 是否只输出 Critical、摘要与验证边界，没有 Suggestions 或 PR 外备注。
 - 每条 Critical 是否用 `###` 标题而不是 `-` 列表项；`本次修改位置：`、`受影响历史代码：`（含值为「无」）、`问题：`、`证据：`、`修改建议：`、`手动自测：` 是否都从新行开始且标签前有空行；Chat 预览是否仍把 finding 挤成一段。

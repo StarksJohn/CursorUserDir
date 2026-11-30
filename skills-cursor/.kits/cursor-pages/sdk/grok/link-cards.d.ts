@@ -5,6 +5,8 @@ export interface Link {
     site?: string;
     date?: string;
     href: string;
+    /** The site's own small mark (its favicon), as `asset:<name>`; the tile shows it in place of the link glyph. */
+    mark?: string;
 }
 export interface LinkCardsProps {
     links: readonly Link[];
@@ -14,8 +16,8 @@ export interface LinkCardsProps {
 /**
  * References to documents and pages, which leave the page: one bordered
  * card, and a group of links is one card with a divider between its rows.
- * Each row leads with a tile for the cited app's mark; with no logo library
- * in the kit the tile shows the `link` glyph, or the row's number when
+ * Each row leads with a tile for the cited site's mark: its `mark` when the
+ * link has one, the `link` glyph otherwise, or the row's number when
  * `numbered`. No links draws nothing, not an empty card.
  */
 export declare function LinkCards(props: LinkCardsProps): JSX.Element | null;

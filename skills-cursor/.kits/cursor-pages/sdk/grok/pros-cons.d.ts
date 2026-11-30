@@ -12,8 +12,8 @@ export interface ProsConsProps {
 }
 /**
  * A pros and cons pair: two cards side by side, `Pros` with a green plus
- * before each item and `Cons` with a red minus, each card as tall as its
- * own list. The cards are tighter than a `Grid` cell (a 12 px radius,
+ * before each item and `Cons` with a red minus, side by side as tall as the
+ * longer list. The cards are tighter than a `Grid` cell (a 12 px radius,
  * 12/16/16 of padding, the list 8 px under the title) and 16 px apart; on
  * the phone column they stack. A side with no items draws no card, and a
  * pair with neither draws nothing.

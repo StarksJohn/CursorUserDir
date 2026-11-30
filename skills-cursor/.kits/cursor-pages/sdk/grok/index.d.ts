@@ -92,6 +92,9 @@ export type { QuoteProps } from "./quote.js";
 export { Quote } from "./quote.js";
 export type { DividerProps } from "./divider.js";
 export { Divider } from "./divider.js";
+/** A snippet the reader takes away (code, a command, a config, a prompt), with a Copy button. */
+export type { CodeBlockProps } from "./code-block.js";
+export { CodeBlock } from "./code-block.js";
 /** A picture uploaded beside the page (`asset:<name>`), with an optional caption; never a web address. */
 export type { ImageProps } from "./image.js";
 export { Image } from "./image.js";
@@ -102,8 +105,14 @@ export { Audio, Video } from "./media.js";
 export type { GridColumns, GridProps, Metric, MetricsProps, SegmentedOption, SegmentedProps, } from "./layout.js";
 export { Grid, Metrics, Segmented } from "./layout.js";
 /** A field and a pressable for a tool page (the pressable is `quiet` (tinted) or `primary` (filled), one `primary` per row), the pick and switch of a filter row, and the tick, which shows a recorded status and is read-only on the page. */
-export type { ButtonProps, ButtonVariant, CheckboxProps, InputProps, SelectOption, SelectProps, ToggleProps, } from "./controls.js";
-export { Button, Checkbox, Input, Select, Toggle } from "./controls.js";
+export type { ButtonProps, ButtonVariant, CheckboxProps, InputProps, SelectOption, SelectProps, StepperProps, ToggleProps, } from "./controls.js";
+export { Button, Checkbox, Input, Select, Stepper, Toggle } from "./controls.js";
+/** A question before an action, inline or as a dialog: a button that asks, or one the page opens. */
+export type { ConfirmButtonProps, ConfirmDetail, ConfirmDontAskAgain, ConfirmIntent, ConfirmPresentation, ConfirmProps, ConfirmSecondary, ConfirmStatus, } from "./confirm.js";
+export { Confirm, ConfirmButton } from "./confirm.js";
+/** An arrow inside a drawing of your own, from the point that moves to where it lands. */
+export type { SvgArrowProps } from "./svg-arrow.js";
+export { SvgArrow } from "./svg-arrow.js";
 /** Controls that stay on screen while the page scrolls, on every surface: a row pinned to the top or bottom edge, and the button that returns to the top. */
 export type { BackToTopProps, FloatingAlign, FloatingEdge, FloatingProps } from "./floating.js";
 export { BackToTop, Floating } from "./floating.js";
@@ -133,6 +142,9 @@ export { RatingSummary } from "./rating.js";
 /** NOT AVAILABLE unless your instructions name it: a consumer page's offer to watch something, answered through a reply, so it renders disabled on the desktop and phone apps and `WriteCanvas` refuses it there. Make the offer in a `Callout` instead. */
 export type { WatchCardProps } from "./watch-card.js";
 export { WatchCard } from "./watch-card.js";
+/** NOT AVAILABLE unless your instructions name it: a consumer page's closing next steps, each answered through a reply, so it renders disabled on the desktop and phone apps and `WriteCanvas` refuses it there. */
+export type { Suggestion, SuggestionIcon, SuggestionsProps } from "./suggestions.js";
+export { Suggestions } from "./suggestions.js";
 /** A consumer page's card layouts: a handful of rich cards to swipe through, or many compact ones in a grid. */
 export type { CardCarouselProps, CardGridProps } from "./card-layout.js";
 export { CardCarousel, CardGrid } from "./card-layout.js";

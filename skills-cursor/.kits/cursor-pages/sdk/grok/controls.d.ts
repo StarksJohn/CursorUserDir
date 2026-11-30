@@ -1,4 +1,5 @@
-import { type JSX } from "react";
+import { type CSSProperties, type FocusEvent, type JSX } from "react";
+import { type GrokTheme } from "./hooks.js";
 export interface InputProps {
     /** Quiet label over the field. */
     label?: string;
@@ -32,6 +33,10 @@ export interface ButtonProps {
 /**
  * A pressable as wide as its label. On a heading line, pass it as the
  * `Section`'s `actions`. One with no words draws nothing.
+ *
+ * A press whose `onClick` runs a routine holds the button down, busy and
+ * refusing presses, until a slot that press named updates or the hold times
+ * out, so a second press cannot start a second run.
  *
  * @kitNote `variant="primary"` fills the one action a row leads with; the rest stay on the quiet default.
  */
@@ -119,3 +124,24 @@ export interface CheckboxProps {
  * @kitNote Shows recorded status; the viewer cannot tick it. Phrase copy as status ("as of…"), and edit the page when it changes.
  */
 export declare function Checkbox({ label, value, disabled }: CheckboxProps): JSX.Element;
+export interface StepperProps {
+    /** The step in view, counting from 1. */
+    step: number;
+    /** How many steps there are. */
+    count: number;
+    /** Called with the step to show next: one back or one on. */
+    onChange: (step: number) => void;
+    /** What each step is called in the count, `Step` by default: "Step 3 of 12". */
+    noun?: string;
+}
+/**
+ * Moves through a sequence one step at a time: the count ("Step 3 of 12")
+ * at the start of the row, and the back and next chevrons side by side at
+ * its end, the back one inert on the first step and the next one on the
+ * last. The inert end keeps focus, so a keyboard stays in the row. Holds no
+ * state: keep the step in `useState`.
+ *
+ * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
+ */
+export declare function Stepper({ step, count, onChange, noun, }: StepperProps): JSX.Element | null;
+export {};

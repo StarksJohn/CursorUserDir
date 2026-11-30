@@ -15,7 +15,7 @@
 
 ## 2. 项目入口与唯一项目规则
 
-- 已登记的 9 个业务项目，每个新 Chat 第一条消息优先同时写 Cursor 入口和具体任务，例如第一行 `/ask-csx-web-react`，随后直接写任务。只有需要跨 Chat、跨设备或长期恢复时，才把任务写入入口 Skill 的“最新待继续问题 / 当前活跃需求”受保护区。
+- 下表登记的业务项目，每个新 Chat 第一条消息优先同时写 Cursor 入口和具体任务，例如第一行 `/ask-csx-web-react`，随后直接写任务。只有需要跨 Chat、跨设备或长期恢复时，才把任务写入入口 Skill 的“最新待继续问题 / 当前活跃需求”受保护区。
 - Cursor 项目入口位于 `$HOME/.cursor/skills/<cursor-entry>/SKILL.md`；入口必须完整读取配对 Codex 项目 Skill 同目录的 `AGENTS.md`。该文件是 Codex/Cursor 唯一项目规则源。
 - 已登记项目不得在仓库根创建 `AGENTS.md`，也不得创建 `.cursor/rules/project-context.mdc` 副本。未登记仓库仍读取实际存在且可同步的仓库级 `AGENTS.md`。
 
@@ -28,6 +28,7 @@
 | `amber-medical-app-rn` | `ask-amber-medical-app-rn` |
 | `csx-mobile-upgrade` | `ask-csx-mobile-upgrade` |
 | `heals-app-rn` | `ask-heals-app-rn` |
+| `jd-heals-mini-app` | `ask-jd-heals-mini-app` |
 | `newtownapp` | `ask-newtownapp` |
 | `react-native-advanced-flatlist` | `ask-react-native-advanced-flatlist` |
 
@@ -106,6 +107,8 @@
 - React Native 双端实现门禁：修改 React Native 项目的 JS/TS、组件、样式、资源、依赖或原生配置前，必须分别检查 iOS 与 Android 的 API / 字段支持、权限、生命周期、布局 / 安全区 / 键盘、文件格式及构建配置差异。共享改动默认同时提供双端可运行路径；平台专属能力必须用 `Platform.OS`、`.ios.*` / `.android.*` 或 `ios/` / `android/` 原生边界隔离，并为另一端保留等价实现或明确的安全 fallback。不得让单平台字段、方法、资源或配置进入另一端运行 / 构建路径，也不得仅因 TypeScript 类型存在就假定双端均支持。当前只在一端复现或跑通，不表示共享改动已适配另一端。
 - React Native Android 改动的 iOS 逻辑门禁：修改 Android 原生代码、Android 配置，或在 Android 上复现并修复的共享 JS/TS 逻辑后，必须静态核对 iOS 仍能走通同一业务逻辑。核对共享代码、`Platform.OS` 分支、`.ios.*` 对应实现、iOS 权限、生命周期、安全区、键盘和官方平台声明。Android 专属改动不得进入 iOS 运行路径；共享逻辑不得只按 Android 字段或行为编写。此核对只读源码和类型，不授权打开 iOS 模拟器，也不得为此执行 `simctl`、`xcodebuild`、`run-ios`、Pods 安装或 iOS 真机安装。iOS 逻辑结论来自这次静态核对；最终仍标记“iOS 按用户默认未执行”，不得把静态核对写成模拟器已测。
 - React Native 多环境实现门禁：修改 React Native 项目前，先从当前仓库确认实际存在的 API 环境划分，例如 `.env.*`、`react-native-config`、Android productFlavor、iOS scheme / configuration 和 BuildConfig。共享 JS/TS、组件、样式、资源和业务逻辑会被这些环境共同打进包。无论当前修复的是 dev、prod 还是其它已声明环境，同一改动必须让该项目其余全部环境仍然正确：修 prod 时 dev 和其它环境必须正确，修 dev 时 prod 和其它环境也必须正确。host、路径、开关、mock、客户端标识和响应假设走项目已有的环境读取，不把某一个环境的值写进共享源码。不得用 `__DEV__`、flavor 名、包名后缀或写死的某一环境 host 把问题只藏在当前环境，除非用户本轮明确要求只改该环境。环境之间合法不同的值只改对应环境配置；改了其中一个 env、flavor 或 scheme 时，核对其它环境的同名键和读取点仍然成对存在。原生配置若由多个环境共用（例如同一 `defaultConfig` 或同一 Info.plist），改动前说明会同时作用到哪些 flavor / scheme；只应作用于一个环境的值放进该环境自己的配置。
+- 微信小程序 iOS / Android 双端实现门禁：修改原生小程序、uni-app、Taro 或其它会编译到微信小程序的页面、组件、样式、脚本和配置前，必须同时按 iOS 微信与 Android 微信检查。同一份代码会进两端手机微信；开发者工具模拟器、只在一端真机或只在 macOS 上跑通，都不能当成另一端已经正确。共享路径默认写两端都能运行的实现。只有官方文档标明 iOS、Android 或基础库差异时，才用 `wx.getDeviceInfo()` / `uni.getDeviceInfo()` 的 `platform`（`ios`、`android`，还可能是 `ohos`、`devtools`、`windows`、`mac`）分支，并为其它取值保留可用行为。不得使用 React Native 的 `Platform.OS`。具体禁止：用 `new Date` 或 `Date.parse` 解析 `yyyy-MM-dd HH:mm:ss`、只含 `yyyy-MM-dd` 或其它未标准化的日期字符串（iOS 会得到 Invalid Date；数字时间戳、`yyyy/MM/dd HH:mm:ss` 和带 `T` 的 ISO 字符串可用）；用 `100vh`、`h-screen`、`min-h-screen` 当作页面或滚动容器高度（iOS 微信的 `100vh` 常大于 WebView，Android 通常等于 WebView）；`scroll-view` 不给确定高度；底部固定或必须避开 Home Indicator 的可操作区域只写 `env(safe-area-inset-*)`，没有 `constant()` 或 `getWindowInfo().safeAreaInsets` 兜底（Android 微信常把 `env()` 算成 0）；把 `video`、`map`、`canvas`、`textarea`、`cover-view` 等原生组件的遮挡当成普通 `z-index`。`showToast` 前必须先 `hideLoading`，否则微信会把 toast 一起关掉。收尾必须分别说明 iOS 微信与 Android 微信是已运行、静态核对，还是未验证。
+- 微信小程序双端验证门禁：最终按实际 diff 分别判断 iOS 微信与 Android 微信。开发者工具里切换机型只算模拟，不算该手机系统已测。未在某一端真机运行时，必须根据官方文档和源码做静态核对，并写成该端未运行。静态核对发现共享代码只符合一端时，先改成两端可用，不得留到以后。本门禁不授权上传、改公众平台域名或发布。
 - Vue 遵循项目实际版本：Vue 3 优先 Composition API；Vue 2 保持既有风格；`v-for` 提供稳定 `key`。Node 服务统一输入校验、错误处理和中间件顺序。
 - 新功能补行为测试，Bug 修复补回归测试；优先确定性、局部、直接相关的测试。开发中运行定向用例，完整套件只在收尾、高风险公共逻辑变更、提交前或用户明确要求时运行一次。
 - 完成任何 React Native 实现或修复后、最终回复前，必须读取并执行 `$HOME/.cursor/skills/react-native-ui-verification/SKILL.md` 的风险分层验证门禁；该门禁是 React Native 代码、资源和原生配置修改的默认主动验证授权，除非用户明确禁止运行。它不授权新增第三方依赖、清空 App 数据、停止无关进程、提交 / push、上传或发布。

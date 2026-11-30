@@ -33,7 +33,7 @@ export interface ProductItem {
     href?: string;
 }
 export interface ProductCardProps extends ProductItem {
-    /** The photo's height in px: give every card in a row the same one so their crops match. 240 by default. */
+    /** The photo's height in px: give every card in a row the same one so their photos match. 240 by default; on a phone page a lone photo with none takes its own shape. */
     imageHeight?: number;
     /**
      * Several photos of the item, swiped through in the card in place of

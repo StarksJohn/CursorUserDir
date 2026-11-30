@@ -11,11 +11,12 @@ export interface PropertiesProps {
 }
 /**
  * The facts about a thing as key–value rows: a quiet label column of one
- * width, the value beside it, no rules and no box. Each row is 20 px of
- * subtext, 8 px from the next; a value that wraps keeps its label on its
- * first line. Fits a `Grid` cell and the phone column as it is. A value that
- * is a state is a `Status` pill, not an italic or colored word. One with no
- * items draws nothing.
+ * width, the value beside it, a hairline between rows and no box. Each row
+ * is 20 px of subtext with 12 px above and below the rule to the next, so a
+ * value that wraps on a phone still reads as its own row; it keeps its label
+ * on its first line. Fits a `Grid` cell and the phone column as it is. A
+ * value that is a state is a `Status` pill, not an italic or colored word.
+ * One with no items draws nothing.
  *
  * @example
  * ```tsx

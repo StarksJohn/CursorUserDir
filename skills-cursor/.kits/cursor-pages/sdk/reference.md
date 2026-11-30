@@ -19,9 +19,10 @@ Tone = "success" | "warning" | "danger"
 TableOfContentsItem { label: string; id?: string; depth?: number }
 PageWidth = "column" | "wide" | "full"
 
-## Quote, divider, properties, pros and cons, status
+## Quote, divider, code block, properties, pros and cons, status
 <Quote> { children?: ReactNode; cite?: string }
 <Divider> {}
+<CodeBlock> { children: string; maxHeight?: number }
 <Properties> { items: PropertyItem[] }
 <ProsCons> { pros: ListItem[]; cons: ListItem[]; prosHeading?: string; consHeading?: string }
 <Status> { tone?: StatusTone; children: ReactNode }
@@ -169,7 +170,7 @@ WeekEvent extends DayEvent { date: string }
 
 ## link-cards
 <LinkCards> { links: Link[]; numbered?: boolean }
-Link { title: string; site?: string; date?: string; href: string }
+Link { title: string; site?: string; date?: string; href: string; mark?: string }
 
 ## lists
 <BulletList> { marker?: ListMarker }

@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { type JSX, type ReactNode } from "react";
 export interface PageMetaProps {
     /** What the page holds and when, in a few words: `"4 picks · Oct 26"`. */
     children: string;

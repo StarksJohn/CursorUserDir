@@ -1,4 +1,4 @@
-import { type JSX } from "react";
+import { type Context, type JSX } from "react";
 export interface ImageProps {
     /**
      * `asset:<name>`: a picture uploaded beside the page (the asset tool
@@ -11,7 +11,12 @@ export interface ImageProps {
     alt: string;
     /** A line under the picture, in the subtext style. */
     caption?: string;
-    /** How the picture fills a box of a set `height`: `contain` keeps all of it (default), `cover` fills the box and crops. */
+    /**
+     * How the picture fills a box of a set `height`: `contain` keeps all of it
+     * (default), `cover` fills the box and crops. On a phone page, unset or
+     * `cover` fills the box with the picture as it reads best: a product shot
+     * on a plain backdrop is kept whole on that backdrop, and a photo crops.
+     */
     fit?: "contain" | "cover";
     /** The picture's width: a CSS width (`320`, `"50%"`). Unset, it spans the column and never exceeds it. */
     width?: number | string;

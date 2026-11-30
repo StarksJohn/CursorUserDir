@@ -19,11 +19,11 @@ export interface GridProps {
  * Two to seven blocks side by side: small multiples, a chart next to its
  * breakdown, a before and after, the tiles of a dashboard. Each cell is a
  * card like a chart's own, and a chart in it draws no second card; `joined`
- * draws one outline with dividers instead. Each card hugs what it holds,
- * its title at the top and its blocks right under it, so a short card
- * beside a tall one ends under its own content rather than stretching to
- * its neighbour's floor; a joined grid's cells share one outline and so
- * stand equally tall. Put it inside a `Section` to share one heading, or directly in
+ * draws one outline with dividers instead. The cards on a row stand equally
+ * tall, each as tall as the tallest, its title at the top and its blocks
+ * right under it, so a short card's floor lines up with its neighbour's;
+ * when the cells stack on a narrow page each card is as tall as what it
+ * holds. Put it inside a `Section` to share one heading, or directly in
  * the `Page` with a `Section` per cell. On a `wide` or `full` page the cells
  * get the room of a column each. With no cells it draws nothing.
  *
