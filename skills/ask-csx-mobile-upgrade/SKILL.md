@@ -128,20 +128,20 @@ description: >-
 
 ### 当前阶段
 
-- 分支 `1.1.9-stark`，HEAD `78669733`，与 `origin/1.1.9-stark` 对齐。跟踪文件工作树干净。`android/app/build.gradle` 的 `versionName` 是 `1.1.9`，`versionCode` 是 `1794298892`。`global.env` 仍是 `poc`。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
-- 2026-11-30 设备 `4ae24c72`（OPPO Reno11 Pro 5G，`model:PJJ110`，Android 16 / API 36，时区 `Asia/Shanghai`）上原来没有 `com.csx.mobile.app`，所以走了 Gradle，不是快路径。`GRADLE_USER_HOME` 用的是 `$HOME/.gradle`（本机已有 Gradle 8.13）。第一次 `:app:packageDebug` 因 `IncrementalSplitterRunnable` 失败，同一任务重试后成功，随后 `npm run android -- --active-arch-only` 安装到这台设备。已装包 `1.1.9` / `1794298892`，`pkgFlags` 含 `DEBUGGABLE`，`lastUpdateTime` 为 2026-11-30 17:05:25。
-- 首次打包红屏是 `react-native-toast-notifications` 未装进 `node_modules`，虽然 `package.json` 已声明 `^3.4.0`。已执行 `yarn install`，装上 `3.4.0`。该包没有 Android/iOS 目录，没有再编原生。`yarn.lock` 被仓库忽略，本地已写入这条依赖。`node_modules/.yarn-integrity` 修改时间是 2026-11-30 17:10，晚于上面的 `lastUpdateTime`。
-- Metro 在 8081，已连上这台设备。前台是 `com.csx.mobile.app/.MainActivity`，进程存在。画面是登录页，没有 LogBox 红条。`ReactNativeJS:E` / `AndroidRuntime:E` 为空。没有登录，没有上传，没有提交，没有 push。
+- 分支 `1.1.9-stark`，HEAD `88d85b57`，跟踪 `origin/1.1.9-stark`，`git status -sb` 为 ahead 5，跟踪文件工作树干净。`android/app/build.gradle` 的 `versionName` 是 `1.1.9`，`versionCode` 是 `1794298892`。`global.env` 仍是 `poc`，本轮没有改。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
+- 2026-12-01 设备 `4ae24c72`（OPPO Reno11 Pro 5G，`model:PJJ110`，Android 16 / API 36，时区 `Asia/Shanghai`）重装前已是 `com.csx.mobile.app` `1.1.9` / `1794298892`，`pkgFlags` 含 `DEBUGGABLE`，旧 `lastUpdateTime` 为 2026-12-01 11:17:25。这次必须走 Gradle：`find` 列出 `android/app/build.gradle`（mtime 2026-12-01 14:36:10）和 `patches/react-native-auto-positioned-popup+1.2.21.patch`（mtime 2026-12-01 14:36:19）。`yarn.lock` 与 `node_modules/.yarn-integrity` 仍是 2026-11-30 17:10:59，早于旧安装时间。`git status --short` 对这几项目录为空；相对 `origin/1.1.9-stark` 的内容差异只有这份 popup patch。`GRADLE_USER_HOME` 当时指向沙箱缓存，构建命令前加了 `GRADLE_USER_HOME="$HOME/.gradle"`（本机已有 Gradle 8.13）。`npm run android -- --active-arch-only` 一次成功，48 秒，没有 TLS 握手失败。新 `lastUpdateTime` 为 2026-12-01 14:40:04。
+- `yarn.lock` 与 `.yarn-integrity` 的 mtime 现在都早于新的 `lastUpdateTime`。上面两个触发文件的 mtime 也早于 14:40:04，下一次不再单凭它们重跑 Gradle。
+- Metro 在 8081，已连上这台设备。前台是 `com.csx.mobile.app/.MainActivity`，进程存在。14:42 截图是英文「CSM worktop」首页（诊所 TEST），没有 LogBox 红条。`ReactNativeJS:E` / `AndroidRuntime:E` 为空。本轮没有新登录、没有上传、没有提交、没有 push。
 - 本轮没有执行 Release APK / AAB，也没有核验蒲公英或 TestFlight。
 
 ### 外部阻塞与证据缺口
 
 - 本轮没有连接有线 iPhone / iPad，没有做 iOS 归档或安装。
-- 登录页能打开，但没有继续登录，也没有在本轮抓到打到 `api-cs-mobile-dev` 的请求。
+- 真机直接进入已有会话的首页。本轮没有新登录，也没有单独抓包核对请求主机。
 
 ### 最小下一步
 
-1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释任务，做完即停。这台 `4ae24c72` 上已是 `1.1.9` / `1794298892` 的 debuggable 包，`lastUpdateTime` 为 2026-11-30 17:05:25。登录页可以显示且没有 LogBox 红条。`node_modules/.yarn-integrity` 在 17:10，晚于该时间，原因是补装纯 JS 包；按任务条文这会触发重跑 Gradle。原生源码本身没有新的改动。
+1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释任务，做完即停。这台 `4ae24c72` 上已是 `1.1.9` / `1794298892` 的 debuggable 包，`lastUpdateTime` 为 2026-12-01 14:40:04。`build.gradle`、popup patch、`yarn.lock`、`.yarn-integrity` 都早于该时间。只要没有更新的原生或依赖文件、也没有原生启动错误，下一次走快路径。首页已打开且没有 LogBox 红条。
 2. 已注释的 iOS / Release 任务保持不动；只有用户取消注释或点名后才做。
 
 ## 输出与边界
