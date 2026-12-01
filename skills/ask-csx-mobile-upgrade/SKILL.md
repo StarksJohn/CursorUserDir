@@ -128,21 +128,20 @@ description: >-
 
 ### 当前阶段
 
-- 分支 `1.1.9-stark`，HEAD `88d85b57`，跟踪 `origin/1.1.9-stark`，`git status -sb` 为 ahead 5，跟踪文件工作树干净。`android/app/build.gradle` 的 `versionName` 是 `1.1.9`，`versionCode` 是 `1794298892`。`global.env` 仍是 `poc`，本轮没有改。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
-- 2026-12-01 设备 `4ae24c72`（OPPO Reno11 Pro 5G，`model:PJJ110`，Android 16 / API 36，时区 `Asia/Shanghai`）重装前已是 `com.csx.mobile.app` `1.1.9` / `1794298892`，`pkgFlags` 含 `DEBUGGABLE`，旧 `lastUpdateTime` 为 2026-12-01 11:17:25。这次必须走 Gradle：`find` 列出 `android/app/build.gradle`（mtime 2026-12-01 14:36:10）和 `patches/react-native-auto-positioned-popup+1.2.21.patch`（mtime 2026-12-01 14:36:19）。`yarn.lock` 与 `node_modules/.yarn-integrity` 仍是 2026-11-30 17:10:59，早于旧安装时间。`git status --short` 对这几项目录为空；相对 `origin/1.1.9-stark` 的内容差异只有这份 popup patch。`GRADLE_USER_HOME` 当时指向沙箱缓存，构建命令前加了 `GRADLE_USER_HOME="$HOME/.gradle"`（本机已有 Gradle 8.13）。`npm run android -- --active-arch-only` 一次成功，48 秒，没有 TLS 握手失败。新 `lastUpdateTime` 为 2026-12-01 14:40:04。
-- `yarn.lock` 与 `.yarn-integrity` 的 mtime 现在都早于新的 `lastUpdateTime`。上面两个触发文件的 mtime 也早于 14:40:04，下一次不再单凭它们重跑 Gradle。
-- Metro 在 8081，已连上这台设备。前台是 `com.csx.mobile.app/.MainActivity`，进程存在。14:42 截图是英文「CSM worktop」首页（诊所 TEST），没有 LogBox 红条。`ReactNativeJS:E` / `AndroidRuntime:E` 为空。本轮没有新登录、没有上传、没有提交、没有 push。
-- 本轮没有执行 Release APK / AAB，也没有核验蒲公英或 TestFlight。
+- 分支 `1.1.9-stark`，HEAD `88d85b57`，跟踪 `origin/1.1.9-stark`，与远端同步。工作树只有 `android/app/build.gradle`：`versionName` 仍是 `1.1.9`，`versionCode` 从 `1794298892` 改为 `1796108680`。`global.env` 仍是 `poc`，没有改。`newArchEnabled=true`、`hermesEnabled=true`，没有改。没有提交，没有 push。
+- 2026-12-01 15:04:40 开始 `assembleRelease`（命令前加了 `GRADLE_USER_HOME=$HOME/.gradle`），15:21 结束，BUILD SUCCESSFUL，16 分 32 秒。产物 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk`，132797239 字节，SHA-256 `0da66bec754d932fa94f3d62f3a7fd61cce9530696bbdd73031389e993b53ed8`。包名 `com.csx.mobile.app`，`versionName` `1.1.9`，`versionCode` `1796108680`，只含 `arm64-v8a`。签名只有 v2 通过。文件时间 15:21:12，晚于构建开始。
+- 蒲公英已登录的 CS Mobile Android（包名 `com.csx.mobile.app`）最新一条是 v1.1.9，蒲公英 Build 389，126.6 MB，2026-12-01 15:27，状态为最新版本，更新说明 `poc`。发布确认页显示的 APK Build 是 `1796108680`。上一版 Build 388 已变为历史版本。已发布版本数由 8 变为 9。没有传到 CDV，没有上传 Google Play。
+- 未安装到任何 Android 设备。上一次记录的 `4ae24c72` debug 包仍是 14:40 的 `1.1.9` / `1794298892`；本轮没有重新 `dumpsys`，也没有安装这次 Release 包。
 
 ### 外部阻塞与证据缺口
 
-- 本轮没有连接有线 iPhone / iPad，没有做 iOS 归档或安装。
-- 真机直接进入已有会话的首页。本轮没有新登录，也没有单独抓包核对请求主机。
+- 这次 Release APK 没有安装，没有真机启动证据。
+- 没有连接有线 iPhone / iPad，没有做 iOS。
 
 ### 最小下一步
 
-1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释任务，做完即停。这台 `4ae24c72` 上已是 `1.1.9` / `1794298892` 的 debuggable 包，`lastUpdateTime` 为 2026-12-01 14:40:04。`build.gradle`、popup patch、`yarn.lock`、`.yarn-integrity` 都早于该时间。只要没有更新的原生或依赖文件、也没有原生启动错误，下一次走快路径。首页已打开且没有 LogBox 红条。
-2. 已注释的 iOS / Release 任务保持不动；只有用户取消注释或点名后才做。
+1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释的 debug 真机任务。源码 `versionCode` 已是 `1796108680`，先核对已装包；若仍是 `1794298892`，必须重跑 Gradle，不能走快路径。
+2. 已注释的 iOS 和其它 Release 任务保持不动；只有用户取消注释或点名后才做。`versionCode` 改动留在工作树，未提交。
 
 ## 输出与边界
 
