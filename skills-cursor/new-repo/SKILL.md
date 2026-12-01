@@ -1,10 +1,10 @@
 ---
 name: new-repo
 description: >-
-  Create a Cursor-hosted repo for the current project and push it. Use when a
-  project has no git remote yet and the user asks to create a repo on Cursor,
-  push the project to Cursor, or set up a Cursor-hosted remote; installs and
-  signs in the origin CLI when needed.
+  Create a Grok Build-hosted repo for the current project and push it. Use when
+  a project has no git remote yet and the user asks to create a repo on Grok
+  Build, push the project to Grok Build, or set up a Grok Build-hosted remote;
+  installs and signs in the origin CLI when needed.
 disabled-environments:
   - cloud
 ---

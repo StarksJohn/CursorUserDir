@@ -8,8 +8,8 @@ description: >-
   `Agent.resume`, `agent.send`, `agent.summarize`, `run.stream`, `run.messages`,
   `SDKSummaryMessage`, `CursorAgentError`, `@cursor/sdk`, `cursor-sdk`, or
   `cursor_sdk`; asks to run Cursor agents programmatically from a script, CI/CD
-  pipeline, GitHub Action, backend service, or other code outside the Cursor
-  IDE; wants to pick between local and cloud runtime, configure MCP servers for
+  pipeline, GitHub Action, backend service, or other code outside the Grok Build
+  app; wants to pick between local and cloud runtime, configure MCP servers for
   an SDK agent, handle streaming, cancellation, or errors, or keep a long
   conversation within the context window; or is wiring Cursor into an
   automation, bot, or REST `/v1/agents` migration. Use eagerly rather than

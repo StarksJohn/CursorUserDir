@@ -1,6 +1,6 @@
 ---
 name: goal
-description: Set a goal that Cursor will pursue to completion.
+description: Set a goal that Grok Build will pursue to completion.
 disable-model-invocation: true
 ---
 # Goal

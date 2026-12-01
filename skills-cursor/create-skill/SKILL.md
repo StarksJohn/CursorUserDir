@@ -1,7 +1,7 @@
 ---
 name: create-skill
 description: >-
-  Create Cursor Agent Skills. Use when authoring a new skill or asking about
+  Create Grok Build Agent Skills. Use when authoring a new skill or asking about
   SKILL.md structure.
 ---
 # Creating Skills in Cursor

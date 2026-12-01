@@ -1,6 +1,6 @@
 ---
 name: automate
-description: Use this skill to create Cursor Automations.
+description: Use this skill to create Grok Build Automations.
 environments:
   - local
 ---

@@ -75,7 +75,7 @@ Wot UI 组件以 `wd-` 开头，例如 `<wd-button>`，不用 import。
 
 ### 接口约定
 
-默认响应是 `{ code, data, message }`，`code` 为 `0` 或 `200` 算成功。登录态放在 `Authorization: Bearer <token>`。后端约定不同时，只改 `src/http/config.ts` 和 `src/http/response.ts`。
+开发与正式环境目前都请求 `https://heals-patient-gateway-dev.heals.asia/api`。`/api` 前缀与 Heals App `1.2.5` 的 `BASE_URL_1` 一致。最终域名等 JD 确认后再改。成功响应是 HTTP 2xx 且 `{ success: true, data }`。登录态是 `Authorization: Bearer <token>`，每个请求另带 `x-client-id` 与 `x-client-secret`。没有 WebSocket。客户端凭证只放在 `env/`，不要写入本 Skill。
 
 ## 路径与事实源
 

@@ -1,7 +1,7 @@
 ---
 name: onboard
 description: >-
-  Use /onboard for a focused Cursor onboarding flow that learns basic
+  Use /onboard for a focused Grok Build onboarding flow that learns basic
   preferences, picks a first goal, and routes the user to the right next action.
 disable-model-invocation: true
 ---

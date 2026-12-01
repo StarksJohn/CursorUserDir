@@ -22,6 +22,11 @@
         "pattern": "^[0-9a-zA-Z]{22,128}$",
         "description": "The file key from a Figma Code /make/<fileKey> or Design /design/<fileKey> URL."
       },
+      "name": {
+        "description": "Display name for a new code layer in a Design file. Use the imported folder name; for a loose file or archive, remove the final extension and replace dots, underscores and whitespace with spaces. Preserve an explicitly requested name. Defaults to the GitHub repository name, or Code when omitted. Supply on the initial upload request; the continuation preserves it. Ignored for existing layers and standalone files.",
+        "type": "string",
+        "minLength": 1
+      },
       "pageId": {
         "description": "The destination page for a new code layer in a Design file. Defaults to the first page. Omit for a standalone file.",
         "type": "string",
