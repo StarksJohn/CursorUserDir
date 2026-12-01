@@ -1,0 +1,23 @@
+---
+pid: 33645
+cwd: "/Users/stark/Desktop/work/Heals Plus Mini App"
+command: "osascript <<'EOF'\ntell application \"System Events\"\n  tell process \"微信开发者工具\"\n    set hits to entire contents of window 1\n    set n to count of hits\n    set out to \"count \" & n & linefeed\n    set shown to 0\n    repeat with e in hits\n      try\n        set r to role of e as text\n      on error\n        set r to \"\"\n      end try\n      if r is \"AXRadioButton\" or r is \"AXButton\" or r is \"AXStaticText\" or r is \"AXTab\" then\n        try\n          set v to value of e as text\n        on error\n          set v to \"\"\n        end try\n        try\n          set d to description of e as text\n        on error\n          set d to \"\"\n        end try\n        if v contains \"Header\" or d contains \"Header\" or v contains \"Preview\" or d contains \"Preview\" or v contains \"Response\" or d contains \"Response\" or v contains \"questionnaire\" or d contains \"questionnaire\" then\n          set out to out & r & \" v=\" & v & \" d=\" & d & \" pos=\" & (position of e as text) & \" size=\" & (size of e as text) & linefeed\n          set shown to shown + 1\n        end if\n      end if\n    end repeat\n    return out & \"shown \" & shown\n  end tell\nend tell\nEOF"
+title: "Find Headers control in devtools AX tree"
+status: succeeded
+started_at: 2026-12-01T08:03:26.315Z
+running_for_ms: 95547    
+---
+count 951
+AXStaticText v=questionnaire d= pos=83199 size=9118
+AXStaticText v=questionnaire d= pos=83199 size=9118
+AXStaticText v=Name: questionnairepatient-dev-hk.healshealthcare.com.cn/heals-pass/api/v1, Status: 201Created, Type: xhr, Initiator: ​Script, Size: 307 B69 B, Time: 430 ms428 ms d= pos=54161 size=22
+AXRadioButton v=1 d=Headers pos=318160 size=8233
+AXRadioButton v=0 d=Preview pos=399160 size=7833
+AXRadioButton v=0 d=Response pos=477160 size=9133
+shown 6
+
+---
+exit_code: 0
+elapsed_ms: 95547
+ended_at: 2026-12-01T08:05:01.861Z
+---
