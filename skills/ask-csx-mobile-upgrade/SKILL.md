@@ -128,19 +128,18 @@ description: >-
 
 ### 当前阶段
 
-- 分支 `1.1.9-stark`，HEAD `1e43152e`（2026-12-01 15:39 +0800，提交说明 `versionCode`），跟踪 `origin/1.1.9-stark`，与远端同步。工作树干净。`versionName` 是 `1.1.9`，`versionCode` 是 `1796108680`。`global.env` 仍是 `poc`。`newArchEnabled=true`、`hermesEnabled=true`，没有改。本轮没有新提交，没有 push。
-- 2026-12-02 走 Gradle，不是快路径。已装 debug 包曾是 `1.1.9` / `1794298892`（`4ae24c72`，`lastUpdateTime` 2026-12-01 14:40:04，`pkgFlags` 含 `DEBUGGABLE`），与源码 `versionCode` 不一致；`find` 只命中 `android/app/build.gradle`。`node_modules/.yarn-integrity` 是 2026-11-30 17:10:59，早于那次安装。构建使用 `GRADLE_USER_HOME=$HOME/.gradle`，`npm run android -- --active-arch-only`，BUILD SUCCESSFUL，1 分 6 秒。装到 OPPO Reno11 Pro 5G / `PJJ110` / `4ae24c72`，时区 `Asia/Shanghai`。安装后 `versionName 1.1.9`、`versionCode 1796108680`、`pkgFlags` 含 `DEBUGGABLE`。前台是 `com.csx.mobile.app/.MainActivity`，进程在。Metro 8081 已连接。截图是登录页，没有 LogBox 红条。`ReactNativeJS:E` 与 `AndroidRuntime:E` 为空。
-- 2026-12-01 Release APK 仍是 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk`，132797239 字节，SHA-256 `0da66bec754d932fa94f3d62f3a7fd61cce9530696bbdd73031389e993b53ed8`，`versionCode 1796108680`。蒲公英最新仍是 v1.1.9 Build 389。本轮没有重打 Release，也没有安装那个 Release APK。
+- 分支 `1.1.9-stark`，HEAD `b80c6a64`（2026-12-03 16:10:33 +0800，提交说明 `versionCode`），跟踪 `origin/1.1.9-stark`，与远端一致。工作树干净。`versionName` 仍是 `1.1.9`，`versionCode` 是 `1796284794`。`global.env` 仍是 `poc`，`global.ts` 没有改。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
+- 2026-12-03 poc Release APK 已构建并上传。产物 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk`，132799079 字节，SHA-256 `b148a1d2e1a4cf15ca8d783fe69842d8efd6e30d3592a0fca753d5db18ebeb54`，包名 `com.csx.mobile.app`，仅 `arm64-v8a`，签名为 APK Signature Scheme v2。蒲公英该应用最新为 CS Mobile Android v1.1.9，蒲公英 Build 390，2026-12-03 16:09，更新说明 `poc`。未安装到设备，未上传 Google Play。
+- 本轮代理没有执行 commit 或 push。reflog 另有一次本地 `commit: versionCode` 和 `update by push`，时间同为 16:10:33。
 
 ### 外部阻塞与证据缺口
 
-- 本轮装上并打开的是 debug 包。2026-12-01 的 Release APK 仍没有安装，也没有 Release 启动证据。
+- 这次 Release APK 没有安装，也没有 Release 启动证据。上次记录的已装 debug 包仍是 `1.1.9` / `1796108680`，和当前源码 `versionCode` 不一致。
 - 没有连接有线 iPhone / iPad，没有做 iOS。
-- logcat 没有打出 `global.env`。运行中的 JS 来自当前干净工作树，`global.ts` 里是 `poc`。
 
 ### 最小下一步
 
-1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释的 debug 真机任务。已装 debug 包与源码都是 `1.1.9` / `1796108680`。没有新的原生改动时走快路径。
+1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释的 debug 真机任务。源码 `versionCode` 已是 `1796284794`；已装 debug 包若仍是旧号，不能走快路径。
 2. 已注释的 iOS 和其它 Release 任务保持不动；只有用户取消注释或点名后才做。
 
 ## 输出与边界
