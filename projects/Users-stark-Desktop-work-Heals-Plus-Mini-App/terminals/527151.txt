@@ -1,0 +1,25 @@
+---
+pid: 84509
+cwd: "/tmp/heals-doctors-ui.WpRHsT"
+command: "FIXTURE_SCENE=list node native-ui.cjs en && FIXTURE_SCENE=online node native-ui.cjs zh-Hans && FIXTURE_SCENE=offline node native-ui.cjs en"
+title: "补齐英文筛选、简中在线和英文离线按钮原生交叉验证"
+status: failed   
+started_at: 2026-12-03T08:51:48.121Z
+running_for_ms: 39354    
+---
+{"locale":"en","initial":{"controls":["Hong Kong","All Services"],"status":[],"cards":0,"nativeNames":[],"nativeCards":0}}
+{"locale":"en","engine":"WeChat DevTools","nodes":{"default":{"controls":["Hong Kong","All Services"],"ids":["fixture-on","fixture-off"],"captions":["Licensed Region","Specialty"],"banner":"Ready to see a doctor?"},"filtered":{"regions":["Hong Kong","Singapore"],"services":["All Services","General Practitioner","Cardiology"],"controls":["Singapore","Cardiology"],"remaining":"Fixture Birch"}}}
+zh-Hans: wx CLI auto failed:  - initialize
+
+(Use `Electron --trace-deprecation ...` to show where the warning was created)
+✔ IDE server has started, listening on http://127.0.0.1:38362
+- preparing
+- Fetching AppID () permissions
+✔ Using <redacted>
+
+
+---
+exit_code: 1
+elapsed_ms: 39354
+ended_at: 2026-12-03T08:52:27.475Z
+---

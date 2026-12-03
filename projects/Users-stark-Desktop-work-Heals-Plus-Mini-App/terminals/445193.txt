@@ -1,0 +1,183 @@
+---
+pid: 77052
+cwd: "/Users/stark/Desktop/work/Heals Plus Mini App"
+command: "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs && git diff --check && '/Applications/HBuilderX.app/Contents/MacOS/cli' launch mp-weixin --project '/Users/stark/Desktop/work/Heals Plus Mini App' --compile true"
+title: "最终运行问诊回归并编译微信小程序"
+status: succeeded
+started_at: 2026-12-03T08:47:10.381Z
+running_for_ms: 22500    
+---
+TAP version 13
+# Subtest: list entry and direct links never mix provider metadata across IDs
+ok 1 - list entry and direct links never mix provider metadata across IDs
+  ---
+  duration_ms: 4.089076
+  ...
+# Subtest: Join Room hides matched identity unless the selected policy matches the query plan
+ok 2 - Join Room hides matched identity unless the selected policy matches the query plan
+  ---
+  duration_ms: 0.542495
+  ...
+# Subtest: uses the selected ETA source only; missing incoming ETA never displays the timeslot ETA or now
+ok 3 - uses the selected ETA source only; missing incoming ETA never displays the timeslot ETA or now
+  ---
+  duration_ms: 2.146442
+  ...
+# Subtest: explicit offline and zero queue count survive timeslot fallback; phone uses office or mobile
+ok 4 - explicit offline and zero queue count survive timeslot fallback; phone uses office or mobile
+  ---
+  duration_ms: 0.462958
+  ...
+# Subtest: normalizes route arrays without cross-pairing queue/book modes
+ok 5 - normalizes route arrays without cross-pairing queue/book modes
+  ---
+  duration_ms: 0.810908
+  ...
+# Subtest: preserves verified licenses and qualifications, and does not crash on malformed JSON
+ok 6 - preserves verified licenses and qualifications, and does not crash on malformed JSON
+  ---
+  duration_ms: 0.568526
+  ...
+# Subtest: returns sorted and unique future local slots for the selected period
+ok 7 - returns sorted and unique future local slots for the selected period
+  ---
+  duration_ms: 1.03737
+  ...
+# Subtest: preserves a chosen address on refresh and replaces a removed one by a live address
+ok 8 - preserves a chosen address on refresh and replaces a removed one by a live address
+  ---
+  duration_ms: 0.369032
+  ...
+# Subtest: patient fallback matches the member that questionnaire submits, never an unrelated first dependant
+ok 9 - patient fallback matches the member that questionnaire submits, never an unrelated first dependant
+  ---
+  duration_ms: 0.801706
+  ...
+# Subtest: distinguishes no eligible plan, no actual selection, matched policy and failed retrieval
+ok 10 - distinguishes no eligible plan, no actual selection, matched policy and failed retrieval
+  ---
+  duration_ms: 1.316102
+  ...
+# Subtest: the pass offer uses the exact options defaultPlanId, with no arbitrary fallback or invented price
+ok 11 - the pass offer uses the exact options defaultPlanId, with no arbitrary fallback or invented price
+  ---
+  duration_ms: 0.446512
+  ...
+# Subtest: ebook revalidates the concrete slot before handing off (even if it expired while fetching plans)
+ok 12 - ebook revalidates the concrete slot before handing off (even if it expired while fetching plans)
+  ---
+  duration_ms: 0.592209
+  ...
+# Subtest: remote queue clears stale booking time and supplies the same contact/delivery shape consumed by questionnaire
+ok 13 - remote queue clears stale booking time and supplies the same contact/delivery shape consumed by questionnaire
+  ---
+  duration_ms: 0.406571
+  ...
+# Subtest: activation passes only the matching newly available policy to Consult
+ok 14 - activation passes only the matching newly available policy to Consult
+  ---
+  duration_ms: 3.950176
+  ...
+# Subtest: an empty or failed before-snapshot cannot label several existing policies as newly activated
+ok 15 - an empty or failed before-snapshot cannot label several existing policies as newly activated
+  ---
+  duration_ms: 0.363307
+  ...
+# Subtest: legacy space timestamps, UTC fractions and date-only policy expirations use consistent semantics
+ok 16 - legacy space timestamps, UTC fractions and date-only policy expirations use consistent semantics
+  ---
+  duration_ms: 4.378238
+  ...
+# Subtest: a provider selected from the list prepares the same patient, provider and policy for the questionnaire
+ok 17 - a provider selected from the list prepares the same patient, provider and policy for the questionnaire
+  ---
+  duration_ms: 1.760215
+  ...
+# Subtest: Join Room enters the matching state without showing a cached doctor before the query returns
+ok 18 - Join Room enters the matching state without showing a cached doctor before the query returns
+  ---
+  duration_ms: 0.475223
+  ...
+# Subtest: only active selectable policies count, not the basic plan, expired or malformed rows
+ok 19 - only active selectable policies count, not the basic plan, expired or malformed rows
+  ---
+  duration_ms: 6.375502
+  ...
+# Subtest: operated identity takes precedence; plan-only hints resolve latest effective policy, never a guess
+ok 20 - operated identity takes precedence; plan-only hints resolve latest effective policy, never a guess
+  ---
+  duration_ms: 1.664502
+  ...
+# Subtest: plan filtering requires the actual payor/plan pair and intersects supported countries
+ok 21 - plan filtering requires the actual payor/plan pair and intersects supported countries
+  ---
+  duration_ms: 0.785749
+  ...
+# Subtest: opening independent filters handles partial option responses, preserves manual region and localized specialty
+ok 22 - opening independent filters handles partial option responses, preserves manual region and localized specialty
+  ---
+  duration_ms: 1.145218
+  ...
+# Subtest: unpaid initial China and a manually selected region use paginated online GP queue without payor
+ok 23 - unpaid initial China and a manually selected region use paginated online GP queue without payor
+  ---
+  duration_ms: 0.537847
+  ...
+# Subtest: unpaid specialty, no default, all-plan purchased and selected-plan branches stay distinct
+ok 24 - unpaid specialty, no default, all-plan purchased and selected-plan branches stay distinct
+  ---
+  duration_ms: 0.408855
+  ...
+# Subtest: Join Room requests one online telequeue doctor; a specialty replaces GP, never an id from the visible list
+ok 25 - Join Room requests one online telequeue doctor; a specialty replaces GP, never an id from the visible list
+  ---
+  duration_ms: 0.515157
+  ...
+# Subtest: detail handoff resets previous booking, retains original provider/policy, never persists the default plan as a policy
+ok 26 - detail handoff resets previous booking, retains original provider/policy, never persists the default plan as a policy
+  ---
+  duration_ms: 0.495397
+  ...
+# Subtest: plan notices use a matching sponsor policy, China identity and Helper Trial names
+ok 27 - plan notices use a matching sponsor policy, China identity and Helper Trial names
+  ---
+  duration_ms: 0.579947
+  ...
+# Subtest: doctor location prefers full address and removes duplicate or blank fallback elements
+ok 28 - doctor location prefers full address and removes duplicate or blank fallback elements
+  ---
+  duration_ms: 0.731079
+  ...
+# Subtest: pagination retries the same failed page and stops on a short page; duplicate ids are not rendered twice
+ok 29 - pagination retries the same failed page and stops on a short page; duplicate ids are not rendered twice
+  ---
+  duration_ms: 1.303913
+  ...
+# Subtest: in-flight page is suppressed on duplicate bottom events and cannot overwrite a new filter
+ok 30 - in-flight page is suppressed on duplicate bottom events and cannot overwrite a new filter
+  ---
+  duration_ms: 0.53395
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 187.273102
+16:47:11.117 HBuilder Version: 5.38
+16:47:11.167 项目 Heals Plus Mini App 开始编译
+16:47:14.013 请注意运行模式下，因日志输出、sourcemap 以及未压缩源码等原因，性能和包体积，均不及发行模式。若要正式发布，请点击发行菜单或使用 cli 发布命令进行发布
+16:47:14.014 编译器版本：5.38（vue3）
+16:47:14.015 正在编译中...
+16:47:32.360 项目 Heals Plus Mini App 编译成功。 前端运行日志，请另行在小程序开发工具的控制台查看。如需在 HBuilder 查看日志输出，可开启运行日志回显，详情：https://uniapp.dcloud.net.cn/tutorial/run/mp-log.html
+16:47:32.364 ready in 20423ms.
+16:47:32.367 [31m已停止运行...[39m
+
+---
+exit_code: 0
+elapsed_ms: 22500
+ended_at: 2026-12-03T08:47:32.881Z
+---

@@ -1,0 +1,2032 @@
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { BlurView } from '@react-native-community/blur';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { faStethoscope } from '@fortawesome/free-solid-svg-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import {
+  ActivityIndicator,
+  FlatList,
+  type GestureResponderEvent,
+  Image,
+  type ListRenderItemInfo,
+  Modal,
+  Platform,
+  Pressable,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import {
+  AdvancedFlatList,
+  type FetchDataParams,
+  type ListData,
+  type RenderItemParams,
+} from 'react-native-advanced-flatlist';
+
+import type { Policys, QueueItem, Sponsorship } from '@api/api-types';
+import type { TicketDrug } from '@screens/doctor-detail-screen/ticket-drugs';
+import {
+  createUnpurchasedGpListFilter,
+  createUnpurchasedSpecialtyListFilter,
+  filterBySpecialty,
+  getProviderOptions,
+  getProviderOptions2,
+  type UnpurchasedGpListParams,
+  type UnpurchasedSpecialtyListParams,
+} from '@api/api';
+import assets from '@assets';
+import {
+  SVGBadgeDotIcon,
+  SVGCaretDownFillIcon,
+  SVGDashedDividerComponent,
+  SVGDoctorAvatarBadgeIcon,
+  SVGDoctorAvatarRingIcon,
+  SVGMapPinFillIcon,
+  SVGQueueFillIcon,
+  SVGVideoCamFillIcon,
+} from '../../assets/svg';
+import SVGPlanPickerCloseIcon from '../../assets/svg/plan-picker-close';
+import AppText from '@components/app-text/app-text';
+import DoctorAvatar from '@components/doctor-avatar/doctor-avatar';
+import { useChinaPlanPrescriptionAlert } from '@components/china-plan-prescription-alert/china-plan-prescription-alert';
+import { useHelperTrialRegionAlert } from '@components/helper-trial-region-alert/helper-trial-region-alert';
+import { shouldShowConsultMedicationCategoryEntry } from '@helper/china-plan';
+import constants from '@constants';
+import NavigationActions from '@navigation/global-navigation';
+import routeNames from '@navigation/route-names';
+import {
+  fetchSelectableBenefitPlans,
+  findBenefitPlanById,
+  isBenefitPlanExpired,
+  selectPurchasedConsultPolicy,
+} from '@services/benefit-plan-service';
+import { useAppState } from '@store/AppContext';
+import { APP_THEME_COLOR } from '@style/theme/theme-common';
+import styles, {
+  getFilterPickerHeight,
+  getPlanPickerLayout,
+} from '../appointments-screen/appointments-screen.styles';
+import {
+  CONSULT_ALL_SERVICES_OPTION,
+  useConsultBrowserSelection,
+} from './consult-browser-selection';
+import {
+  consumeConsultDoctorListReset,
+  subscribeConsultDoctorListReset,
+} from './consult-doctor-list-reset';
+import ConsultMedicationCategoryEntry from './consult-medication-category-entry';
+import consultStyles from './consult-screen.styles';
+import {
+  buildConsultDoctorQueryKey,
+  filterRegionsByPlanCountries,
+  findPolicyForCountry,
+  getProviderServiceIndex,
+  remapSelectedService,
+  resolveConsultCountry,
+  resolveProviderPlanCountries,
+  resolveProviderPlanFilter,
+} from './consult-service-selection';
+import {
+  shouldOpenPlanPickerOnDoctorPress,
+  shouldRequestUnpurchasedGpDoctorList,
+  shouldRequestUnpurchasedSpecialtyDoctorList,
+} from './unpurchased-gp-doctor-list';
+
+const PLAN_PICKER_BASE_WIDTH = 393;
+const PLAN_PICKER_ROW_HEIGHT = 54;
+const PLAN_PICKER_ROW_GAP = 12;
+const PLAN_PICKER_LOADING_HEIGHT = 54;
+const PLAN_PICKER_BLUR_AMOUNT = 4;
+const PLAN_PICKER_ACTIVE_COLOR = '#00A884';
+const PLAN_PICKER_DISABLED_COLOR = '#99A1AF';
+const PLAN_PICKER_OVERLAY_COLOR = 'rgba(0, 0, 0, 0.6)';
+const COUNTRY_PICKER_GAP = 8;
+const COUNTRY_PICKER_HORIZONTAL_PADDING = 16;
+const COUNTRY_PICKER_FALLBACK_TOP = 200;
+const ALL_SERVICES_OPTION = CONSULT_ALL_SERVICES_OPTION;
+const DOCTOR_LIST_INITIAL_PAGE = 1;
+const DOCTOR_LIST_PAGE_SIZE = 10;
+
+interface FilterBySpecialtyParams {
+  limit: number;
+  page: number;
+  payorId?: string;
+  planId: string;
+  region: string;
+  specialty: string;
+}
+
+interface PlanPresentation {
+  iconSrc?: string | null;
+  name: string;
+}
+
+interface ConsultDoctorListProps {
+  bookingDrugs?: TicketDrug[];
+  noticeBar?: React.ReactNode;
+}
+
+interface CountryPickerPosition {
+  left: number;
+  top: number;
+  width: number;
+}
+
+const translateLabel = (name: string): string => {
+  const translatedName = constants.i18n.t(name);
+
+  return translatedName.includes('missing') ? name : translatedName;
+};
+
+const getDoctorItems = (response: unknown): QueueItem[] | null => {
+  if (
+    !response ||
+    typeof response !== 'object' ||
+    !('success' in response) ||
+    response.success !== true ||
+    !('data' in response) ||
+    !Array.isArray(response.data)
+  ) {
+    return null;
+  }
+
+  return response.data.filter((item: unknown): item is QueueItem =>
+    Boolean(
+      item &&
+      typeof item === 'object' &&
+      'id' in item &&
+      'doctor' in item &&
+      'clinic' in item
+    )
+  );
+};
+
+const isDoctorOnline = (item: QueueItem): boolean => item.isOnline === true;
+
+const getDoctorLocation = (item: QueueItem): string => {
+  const address = item.clinic?.address?.trim();
+
+  if (address) {
+    return address;
+  }
+
+  return [
+    item.clinic?.district,
+    item.clinic?.area,
+    item.clinic?.region,
+    item.clinic?.country,
+  ]
+    .filter(
+      (
+        part: string | undefined,
+        index: number,
+        parts: (string | undefined)[]
+      ) =>
+        Boolean(part?.trim()) &&
+        parts.findIndex(
+          (candidate: string | undefined): boolean =>
+            candidate?.trim().toLowerCase() === part?.trim().toLowerCase()
+        ) === index
+    )
+    .join(', ');
+};
+
+const getDoctorQueueCount = (queuePosition: number): number =>
+  queuePosition > 0 ? queuePosition - 1 : 0;
+
+export const selectDefaultAppointmentCountry = (
+  regions: readonly string[],
+  cachedCountry: string | null | undefined,
+): string | undefined => {
+  const cached = cachedCountry?.trim() ?? '';
+
+  if (cached.length > 0 && regions.includes(cached)) {
+    return cached;
+  }
+
+  return regions[0];
+};
+
+const getProviderCountries = (response: unknown): string[] => {
+  if (!response || typeof response !== 'object' || !('data' in response)) {
+    return [];
+  }
+
+  const data = response.data;
+
+  if (!data || typeof data !== 'object' || !('region' in data)) {
+    return [];
+  }
+
+  return Array.isArray(data.region)
+    ? data.region.filter(
+      (region: unknown): region is string =>
+        typeof region === 'string' && region.trim().length > 0
+    )
+    : [];
+};
+
+const getProviderSpecialties = (response: unknown): string[] => {
+  if (!response || typeof response !== 'object' || !('data' in response)) {
+    return [];
+  }
+
+  const data = response.data;
+
+  if (!data || typeof data !== 'object' || !('specialty' in data)) {
+    return [];
+  }
+
+  return Array.isArray(data.specialty)
+    ? data.specialty.filter(
+      (specialty: unknown): specialty is string =>
+        typeof specialty === 'string' && specialty.trim().length > 0
+    )
+    : [];
+};
+
+const getProviderDefaultPlanId = (response: unknown): string | undefined => {
+  if (!response || typeof response !== 'object' || !('data' in response)) {
+    return undefined;
+  }
+
+  const data = response.data;
+
+  if (!data || typeof data !== 'object' || !('defaultPlanId' in data)) {
+    return undefined;
+  }
+
+  return typeof data.defaultPlanId === 'string' &&
+    data.defaultPlanId.trim().length > 0
+    ? data.defaultPlanId.trim()
+    : undefined;
+};
+
+const getPlanPresentation = (
+  policy: Policys,
+  sponsorshipList: Sponsorship[]
+): PlanPresentation => {
+  const sponsorship = sponsorshipList.find(
+    (item: Sponsorship): boolean => item.policyId === policy.id
+  );
+  const name = sponsorship?.fauxPlanName ?? policy.plan.name;
+
+  return {
+    iconSrc: sponsorship?.iconSrc ?? policy.iconSrc,
+    name: translateLabel(name),
+  };
+};
+
+const renderPlanSeparator = (): React.ReactElement => (
+  <View style={styles.planPickerSeparator} />
+);
+
+const ConsultDoctorList = ({
+  bookingDrugs,
+  noticeBar,
+}: ConsultDoctorListProps): React.ReactElement => {
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const remScale = windowWidth / PLAN_PICKER_BASE_WIDTH;
+  const {
+    language,
+    plan,
+    position,
+    selectedPolicies,
+    setPlan,
+    setSelectedPolicies,
+    sponsorship_list: sponsorshipList,
+  } = useAppState();
+  const { alert: helperTrialAlert, notifyPlanSelected } =
+    useHelperTrialRegionAlert(sponsorshipList);
+  const {
+    alert: chinaPlanAlert,
+    notifyPlanSelected: notifyChinaPlanSelected,
+  } = useChinaPlanPrescriptionAlert(sponsorshipList);
+  const [isPlanPickerVisible, setIsPlanPickerVisible] =
+    useState<boolean>(false);
+  const [isLoadingPlans, setIsLoadingPlans] = useState<boolean>(false);
+  const [plans, setPlans] = useState<Policys[]>([]);
+  const [selectedPolicyId, setSelectedPolicyId] = useState<string>();
+  const { selection, getSelection, updateSelection } =
+    useConsultBrowserSelection();
+  const { selectedCountry, selectedService } = selection;
+  const [countries, setCountries] = useState<string[]>([]);
+  const [isLoadingCountries, setIsLoadingCountries] = useState<boolean>(true);
+  const [isCountryPickerVisible, setIsCountryPickerVisible] =
+    useState<boolean>(false);
+  const [services, setServices] = useState<string[]>([]);
+  const [isLoadingServices, setIsLoadingServices] = useState<boolean>(false);
+  const [isServicePickerVisible, setIsServicePickerVisible] =
+    useState<boolean>(false);
+  const [isRemappingService, setIsRemappingService] = useState<boolean>(false);
+  const [countryOptionsQueryKey, setCountryOptionsQueryKey] =
+    useState<string>();
+  const [filterPickerPosition, setFilterPickerPosition] =
+    useState<CountryPickerPosition>({
+      left: COUNTRY_PICKER_HORIZONTAL_PADDING * remScale,
+      top: COUNTRY_PICKER_FALLBACK_TOP * remScale,
+      width: windowWidth - COUNTRY_PICKER_HORIZONTAL_PADDING * remScale * 2,
+    });
+  const [confirmedPolicy, setConfirmedPolicy] = useState<Policys>();
+  const [defaultPlanId, setDefaultPlanId] = useState<string>();
+  const [hasPurchasedPlan, setHasPurchasedPlan] = useState<boolean | null>(
+    null,
+  );
+  const [isPlanAutoMatchPending, setIsPlanAutoMatchPending] =
+    useState<boolean>(false);
+  const [planAutoMatchPolicies, setPlanAutoMatchPolicies] = useState<
+    Policys[] | null
+  >(null);
+  const hasSelectedPlanRef = useRef<boolean>(Boolean(plan?.id));
+  hasSelectedPlanRef.current = Boolean(plan?.id);
+  const cachedCountryRef = useRef<string | undefined>(position?.country);
+  const providerRegionsRef = useRef<string[]>([]);
+  const planProviderCountriesRef = useRef<readonly string[] | undefined>(
+    undefined,
+  );
+  cachedCountryRef.current = position?.country;
+  const planRequestId = useRef<number>(0);
+  const planValidationRequestId = useRef<number>(0);
+  const countryRequestId = useRef<number>(0);
+  const serviceRequestId = useRef<number>(0);
+  const filterRowRef = useRef<View>(null);
+  const countriesRef = useRef<string[]>(countries);
+  countriesRef.current = countries;
+  const planPickerLayout = useMemo(
+    () => getPlanPickerLayout(windowHeight, remScale),
+    [remScale, windowHeight]
+  );
+  const planListHeight = useMemo((): number => {
+    const contentHeight = isLoadingPlans
+      ? PLAN_PICKER_LOADING_HEIGHT * remScale
+      : plans.length * PLAN_PICKER_ROW_HEIGHT * remScale +
+      Math.max(0, plans.length - 1) * PLAN_PICKER_ROW_GAP * remScale;
+
+    return Math.min(contentHeight, planPickerLayout.listMaxHeight);
+  }, [isLoadingPlans, planPickerLayout.listMaxHeight, plans.length, remScale]);
+  const countryPickerHeight = useMemo(
+    (): number =>
+      getFilterPickerHeight(countries.length, isLoadingCountries, remScale),
+    [countries.length, isLoadingCountries, remScale]
+  );
+  const servicePickerHeight = useMemo(
+    (): number =>
+      getFilterPickerHeight(services.length, isLoadingServices, remScale),
+    [isLoadingServices, remScale, services.length]
+  );
+  const countryFilterLabel = selectedCountry
+    ? translateLabel(selectedCountry)
+    : constants.i18n.t('no_data');
+  const serviceFilterLabel = translateLabel(selectedService);
+  const providerPlanFilter = resolveProviderPlanFilter({
+    plan,
+    selectedPolicies,
+    confirmedPolicy,
+  });
+  const providerOptionPayorId = providerPlanFilter.payorId;
+  const providerOptionPlanId = providerPlanFilter.planId;
+  const planProviderCountries = resolveProviderPlanCountries({
+    plan,
+    selectedPolicies,
+    confirmedPolicy,
+    planId: providerOptionPlanId,
+  });
+  planProviderCountriesRef.current = planProviderCountries;
+  const planCountryConstraintKey = planProviderCountries
+    ?.map((country: string): string => country.trim().toLowerCase())
+    .filter((country: string): boolean => country.length > 0)
+    .join('|') ?? '';
+  const hasProviderOptionPlanFilter = Boolean(
+    providerOptionPayorId && providerOptionPlanId
+  );
+  const unselectedPlanId =
+    !hasProviderOptionPlanFilter && hasPurchasedPlan === false
+      ? defaultPlanId ?? ''
+      : '';
+  const providerOptionsPlanKey = `${providerOptionPayorId ?? ''}:${providerOptionPlanId ?? ''}`;
+  const providerOptionsQueryKey = `${language ?? 'en'}:${providerOptionsPlanKey}`;
+  const selectedDoctorPolicyId =
+    plan?.id &&
+      selectedPolicies?.plan.id === plan.id &&
+      selectedPolicies.id
+      ? selectedPolicies.id
+      : '';
+  const doctorQueryKey = buildConsultDoctorQueryKey({
+    language,
+    payorId: providerOptionPayorId,
+    planId: providerOptionPlanId,
+    policyId: selectedDoctorPolicyId,
+    unselectedPlanId,
+    country: selectedCountry,
+    service: selectedService === ALL_SERVICES_OPTION ? '' : selectedService,
+  });
+  const isWaitingForPurchaseStatus =
+    !hasProviderOptionPlanFilter && hasPurchasedPlan === null;
+  const isWaitingForCachedPlan =
+    Boolean(plan?.id) && !hasProviderOptionPlanFilter;
+  const isCountryOptionsReady =
+    countryOptionsQueryKey === providerOptionsQueryKey && !isLoadingCountries;
+  const autoMatchedPolicy = useMemo(
+    (): Policys | undefined =>
+      isPlanAutoMatchPending &&
+        !plan?.id &&
+        planAutoMatchPolicies !== null &&
+        isCountryOptionsReady
+        ? findPolicyForCountry(planAutoMatchPolicies, selectedCountry)
+        : undefined,
+    [
+      isCountryOptionsReady,
+      isPlanAutoMatchPending,
+      plan?.id,
+      planAutoMatchPolicies,
+      selectedCountry,
+    ],
+  );
+  const isDoctorQueryReady =
+    countryOptionsQueryKey === providerOptionsQueryKey &&
+    !isRemappingService &&
+    Boolean(selectedCountry) &&
+    !isWaitingForPurchaseStatus &&
+    !isWaitingForCachedPlan &&
+    !autoMatchedPolicy;
+  const providerOptionsPlanKeyRef = useRef<string>(providerOptionsPlanKey);
+
+  const clearSelectedPlan = useCallback((): void => {
+    setConfirmedPolicy(undefined);
+    setPlan(null);
+    setSelectedPolicies(undefined);
+  }, [setPlan, setSelectedPolicies]);
+
+  useFocusEffect(
+    useCallback((): (() => void) => {
+      const requestId = planValidationRequestId.current + 1;
+      planValidationRequestId.current = requestId;
+
+      const cachedPolicy =
+        plan?.id === selectedPolicies?.plan.id ? selectedPolicies : undefined;
+
+      if (!cachedPolicy || isBenefitPlanExpired(cachedPolicy)) {
+        setConfirmedPolicy(undefined);
+
+        const shouldClearMismatchedPlan = Boolean(
+          cachedPolicy ||
+          (plan && selectedPolicies && plan.id !== selectedPolicies.plan.id),
+        );
+
+        if (shouldClearMismatchedPlan) {
+          clearSelectedPlan();
+        }
+
+        const reconcileCachedPlan = async (): Promise<void> => {
+          try {
+            const activePolicies = await fetchSelectableBenefitPlans();
+
+            if (planValidationRequestId.current !== requestId) {
+              return;
+            }
+
+            setHasPurchasedPlan(activePolicies.length > 0);
+            setPlanAutoMatchPolicies(activePolicies);
+
+            if (shouldClearMismatchedPlan || !plan?.id) {
+              return;
+            }
+
+            const matchedPolicy = selectPurchasedConsultPolicy(
+              activePolicies,
+              plan.id,
+            );
+
+            if (!matchedPolicy || isBenefitPlanExpired(matchedPolicy)) {
+              clearSelectedPlan();
+              return;
+            }
+
+            setPlan(matchedPolicy.plan);
+            setSelectedPolicies(matchedPolicy);
+            setConfirmedPolicy(matchedPolicy);
+          } catch (_error) {
+            if (planValidationRequestId.current === requestId) {
+              setHasPurchasedPlan(true);
+              setPlanAutoMatchPolicies([]);
+            }
+          }
+        };
+
+        reconcileCachedPlan().then();
+
+        return (): void => {
+          if (planValidationRequestId.current === requestId) {
+            planValidationRequestId.current += 1;
+          }
+        };
+      }
+
+      setConfirmedPolicy(cachedPolicy);
+      setHasPurchasedPlan(true);
+
+      const validateCachedPlan = async (): Promise<void> => {
+        try {
+          const activePolicies = await fetchSelectableBenefitPlans();
+
+          if (planValidationRequestId.current !== requestId) {
+            return;
+          }
+
+          setHasPurchasedPlan(activePolicies.length > 0);
+
+          const freshPolicy = findBenefitPlanById(
+            activePolicies,
+            cachedPolicy.id
+          );
+
+          if (!freshPolicy || freshPolicy.plan.id !== cachedPolicy.plan.id) {
+            clearSelectedPlan();
+            return;
+          }
+
+          setConfirmedPolicy(freshPolicy);
+        } catch (_error) {
+          if (planValidationRequestId.current === requestId) {
+            setConfirmedPolicy(cachedPolicy);
+            setHasPurchasedPlan(true);
+          }
+        }
+      };
+
+      validateCachedPlan().then();
+
+      return (): void => {
+        if (planValidationRequestId.current === requestId) {
+          planValidationRequestId.current += 1;
+        }
+      };
+    }, [clearSelectedPlan, plan, selectedPolicies])
+  );
+
+  // Stable deps keep this to page entry; choosing All Plan while the page
+  // stays focused must not trigger another match.
+  useFocusEffect(
+    useCallback((): (() => void) => {
+      if (!hasSelectedPlanRef.current) {
+        setPlanAutoMatchPolicies(null);
+        setIsPlanAutoMatchPending(true);
+      }
+
+      return (): void => {
+        setIsPlanAutoMatchPending(false);
+        setPlanAutoMatchPolicies(null);
+      };
+    }, [])
+  );
+
+  useEffect((): void => {
+    if (!isPlanAutoMatchPending) {
+      return;
+    }
+
+    if (plan?.id) {
+      setIsPlanAutoMatchPending(false);
+      return;
+    }
+
+    if (planAutoMatchPolicies === null || !isCountryOptionsReady) {
+      return;
+    }
+
+    setIsPlanAutoMatchPending(false);
+
+    if (!autoMatchedPolicy) {
+      return;
+    }
+
+    updateSelection((current) => ({
+      ...current,
+      countryManuallySelected: true,
+    }));
+    setPlan(autoMatchedPolicy.plan);
+    setSelectedPolicies(autoMatchedPolicy);
+    notifyChinaPlanSelected(autoMatchedPolicy, 0);
+  }, [
+    autoMatchedPolicy,
+    isCountryOptionsReady,
+    isPlanAutoMatchPending,
+    notifyChinaPlanSelected,
+    plan?.id,
+    planAutoMatchPolicies,
+    setPlan,
+    setSelectedPolicies,
+    updateSelection,
+  ]);
+
+  const requestProviderOptions = useCallback(async (): Promise<unknown> => {
+    return providerOptionPayorId && providerOptionPlanId
+      ? getProviderOptions2(providerOptionPayorId, providerOptionPlanId)
+      : getProviderOptions();
+  }, [providerOptionPayorId, providerOptionPlanId]);
+
+  const loadCountries = useCallback(async (): Promise<void> => {
+    if (isWaitingForCachedPlan) {
+      return;
+    }
+
+    const requestId = countryRequestId.current + 1;
+    const requestQueryKey = providerOptionsQueryKey;
+    countryRequestId.current = requestId;
+    setIsLoadingCountries(true);
+
+    try {
+      const response = await requestProviderOptions();
+
+      if (countryRequestId.current === requestId) {
+        const providerRegions = getProviderCountries(response);
+        const nextCountries = filterRegionsByPlanCountries(
+          providerRegions,
+          planProviderCountriesRef.current,
+        );
+        const nextDefaultPlanId = getProviderDefaultPlanId(response);
+
+        providerRegionsRef.current = providerRegions;
+
+        if (nextDefaultPlanId) {
+          setDefaultPlanId(nextDefaultPlanId);
+        }
+
+        const forceFirstCountry = getSelection().preferListFirstCountry;
+
+        if (forceFirstCountry) {
+          updateSelection((current) => ({
+            ...current,
+            preferListFirstCountry: false,
+          }));
+        }
+
+        setCountries(nextCountries);
+        setCountryOptionsQueryKey(requestQueryKey);
+        updateSelection((current) => ({
+          ...current,
+          selectedCountry: resolveConsultCountry({
+            regions: providerRegions,
+            currentCountry: current.selectedCountry,
+            gpsCountry: cachedCountryRef.current,
+            providerCountries: planProviderCountriesRef.current,
+            forceFirstCountry,
+            preserveCurrentCountry: current.countryManuallySelected,
+          }),
+        }));
+      }
+    } catch (_error) {
+      if (countryRequestId.current === requestId) {
+        setCountries([]);
+        setCountryOptionsQueryKey(requestQueryKey);
+        updateSelection((current) => ({
+          ...current,
+          selectedCountry: undefined,
+        }));
+      }
+    } finally {
+      if (countryRequestId.current === requestId) {
+        setIsLoadingCountries(false);
+      }
+    }
+  }, [
+    getSelection,
+    isWaitingForCachedPlan,
+    providerOptionsQueryKey,
+    requestProviderOptions,
+    updateSelection,
+  ]);
+
+  const loadServices = useCallback(async (): Promise<void> => {
+    const requestId = serviceRequestId.current + 1;
+    serviceRequestId.current = requestId;
+    setIsLoadingServices(true);
+    setServices([]);
+
+    try {
+      const response = await requestProviderOptions();
+
+      if (serviceRequestId.current === requestId) {
+        const providerServices = getProviderSpecialties(response);
+        const nextServices = hasProviderOptionPlanFilter
+          ? providerServices
+          : [
+            ALL_SERVICES_OPTION,
+            ...providerServices.filter(
+              (specialty: string): boolean =>
+                specialty !== ALL_SERVICES_OPTION
+            ),
+          ];
+
+        updateSelection((current) => {
+          const mappedService = remapSelectedService(
+            current.selectedService,
+            current.selectedServiceIndex,
+            providerServices,
+            ALL_SERVICES_OPTION,
+          );
+          const nextSelectedService = nextServices.includes(mappedService)
+            ? mappedService
+            : ALL_SERVICES_OPTION;
+          const nextIndex = getProviderServiceIndex(
+            nextSelectedService,
+            nextServices,
+            ALL_SERVICES_OPTION,
+          );
+
+          return {
+            ...current,
+            selectedService: nextSelectedService,
+            selectedServiceIndex: nextIndex,
+            serviceManuallySelected: nextIndex >= 0,
+          };
+        });
+        setServices(nextServices);
+      }
+    } catch (_error) {
+      if (serviceRequestId.current === requestId) {
+        updateSelection((current) => ({
+          ...current,
+          selectedService: ALL_SERVICES_OPTION,
+          selectedServiceIndex: -1,
+          serviceManuallySelected: false,
+        }));
+        setServices(hasProviderOptionPlanFilter ? [] : [ALL_SERVICES_OPTION]);
+      }
+    } finally {
+      if (serviceRequestId.current === requestId) {
+        setIsLoadingServices(false);
+        setIsRemappingService(false);
+      }
+    }
+  }, [hasProviderOptionPlanFilter, requestProviderOptions, updateSelection]);
+
+  useEffect((): (() => void) => {
+    const planChanged =
+      providerOptionsPlanKeyRef.current !== providerOptionsPlanKey;
+    providerOptionsPlanKeyRef.current = providerOptionsPlanKey;
+    const currentSelection = getSelection();
+    const preservedService = planChanged
+      ? ALL_SERVICES_OPTION
+      : currentSelection.selectedService;
+    const preservedServiceIndex = planChanged
+      ? -1
+      : currentSelection.selectedServiceIndex;
+
+    countryRequestId.current += 1;
+    const serviceRequestIdAtStart = serviceRequestId.current + 1;
+    serviceRequestId.current = serviceRequestIdAtStart;
+    setCountryOptionsQueryKey(undefined);
+    setIsCountryPickerVisible(false);
+    setIsServicePickerVisible(false);
+
+    if (preservedService === ALL_SERVICES_OPTION) {
+      // A plan change gets a new specialty list, so the previous department
+      // must not be sent with the next provider query. Language changes keep
+      // the selected index and remap it after the localized options return.
+      updateSelection((current) => ({
+        ...current,
+        selectedService: ALL_SERVICES_OPTION,
+        selectedServiceIndex: -1,
+        serviceManuallySelected: false,
+      }));
+      setIsRemappingService(false);
+      setServices([]);
+      setIsLoadingServices(false);
+
+      return (): void => undefined;
+    }
+
+    setIsRemappingService(true);
+    setIsLoadingServices(true);
+    setServices([]);
+    let isCurrent = true;
+
+    const applyLocalizedService = async (): Promise<void> => {
+      try {
+        const response = await requestProviderOptions();
+
+        if (!isCurrent || serviceRequestId.current !== serviceRequestIdAtStart) {
+          return;
+        }
+
+        const providerServices = getProviderSpecialties(response);
+        const nextServices = hasProviderOptionPlanFilter
+          ? providerServices
+          : [
+            ALL_SERVICES_OPTION,
+            ...providerServices.filter(
+              (specialty: string): boolean =>
+                specialty !== ALL_SERVICES_OPTION,
+            ),
+          ];
+        const mappedService = remapSelectedService(
+          preservedService,
+          preservedServiceIndex,
+          providerServices,
+          ALL_SERVICES_OPTION,
+        );
+        const nextSelectedService = nextServices.includes(mappedService)
+          ? mappedService
+          : ALL_SERVICES_OPTION;
+        const nextIndex = getProviderServiceIndex(
+          nextSelectedService,
+          nextServices,
+          ALL_SERVICES_OPTION,
+        );
+
+        updateSelection((current) => ({
+          ...current,
+          selectedService: nextSelectedService,
+          selectedServiceIndex: nextIndex,
+          serviceManuallySelected: nextIndex >= 0,
+        }));
+        setServices(nextServices);
+      } catch (_error) {
+        if (!isCurrent || serviceRequestId.current !== serviceRequestIdAtStart) {
+          return;
+        }
+
+        updateSelection((current) => ({
+          ...current,
+          selectedService: ALL_SERVICES_OPTION,
+          selectedServiceIndex: -1,
+          serviceManuallySelected: false,
+        }));
+        setServices(
+          hasProviderOptionPlanFilter ? [] : [ALL_SERVICES_OPTION],
+        );
+      } finally {
+        if (isCurrent && serviceRequestId.current === serviceRequestIdAtStart) {
+          setIsLoadingServices(false);
+          setIsRemappingService(false);
+        }
+      }
+    };
+
+    applyLocalizedService().then();
+
+    return (): void => {
+      isCurrent = false;
+    };
+  }, [
+    getSelection,
+    hasProviderOptionPlanFilter,
+    providerOptionsPlanKey,
+    providerOptionsQueryKey,
+    requestProviderOptions,
+    updateSelection,
+  ]);
+
+  useEffect((): void => {
+    const providerRegions = providerRegionsRef.current;
+
+    if (providerRegions.length === 0) {
+      return;
+    }
+
+    const nextCountries = filterRegionsByPlanCountries(
+      providerRegions,
+      planProviderCountriesRef.current,
+    );
+
+    setCountries((currentCountries: string[]): string[] =>
+      currentCountries.length === nextCountries.length &&
+        currentCountries.every(
+          (country: string, index: number): boolean =>
+            country === nextCountries[index],
+        )
+        ? currentCountries
+        : nextCountries,
+    );
+    updateSelection((current) => {
+      if (
+        current.countryManuallySelected &&
+        current.selectedCountry &&
+        nextCountries.includes(current.selectedCountry)
+      ) {
+        return current;
+      }
+
+      return {
+        ...current,
+        selectedCountry: resolveConsultCountry({
+          regions: providerRegions,
+          currentCountry: current.selectedCountry,
+          gpsCountry: cachedCountryRef.current,
+          providerCountries: planProviderCountriesRef.current,
+          forceFirstCountry: false,
+          preserveCurrentCountry: current.countryManuallySelected,
+        }),
+      };
+    });
+  }, [planCountryConstraintKey, updateSelection]);
+
+  useEffect((): void => {
+    if (countries.length === 0) {
+      return;
+    }
+
+    const currentSelection = getSelection();
+
+    if (
+      currentSelection.countryManuallySelected &&
+      currentSelection.selectedCountry &&
+      countries.includes(currentSelection.selectedCountry)
+    ) {
+      return;
+    }
+
+    const nextCountry = resolveConsultCountry({
+      regions: countries,
+      currentCountry: currentSelection.selectedCountry,
+      gpsCountry: position?.country,
+      providerCountries: planProviderCountriesRef.current,
+      forceFirstCountry: false,
+      preserveCurrentCountry: currentSelection.countryManuallySelected,
+    });
+
+    if (!nextCountry) {
+      return;
+    }
+
+    updateSelection((current) =>
+      current.selectedCountry === nextCountry
+        ? current
+        : {
+          ...current,
+          selectedCountry: nextCountry,
+        },
+    );
+  }, [
+    countries,
+    getSelection,
+    planCountryConstraintKey,
+    position?.country,
+    selectedCountry,
+    updateSelection,
+  ]);
+
+  useEffect(() => {
+    loadCountries();
+
+    return (): void => {
+      countryRequestId.current += 1;
+      serviceRequestId.current += 1;
+    };
+  }, [loadCountries]);
+
+  const resetDoctorFilters = useCallback((): void => {
+    const firstCountry = countriesRef.current[0];
+
+    setIsCountryPickerVisible(false);
+    setIsServicePickerVisible(false);
+    updateSelection((current) => ({
+      ...current,
+      preferListFirstCountry: true,
+      countryManuallySelected: true,
+      serviceManuallySelected: false,
+      selectedServiceIndex: -1,
+      selectedService: ALL_SERVICES_OPTION,
+      ...(firstCountry ? { selectedCountry: firstCountry } : {}),
+    }));
+  }, [updateSelection]);
+
+  useEffect((): (() => void) => {
+    if (consumeConsultDoctorListReset()) {
+      resetDoctorFilters();
+    }
+
+    return subscribeConsultDoctorListReset((): void => {
+      resetDoctorFilters();
+    });
+  }, [resetDoctorFilters]);
+
+  const measureFilterPickerPosition = useCallback((): void => {
+    const horizontalPadding = COUNTRY_PICKER_HORIZONTAL_PADDING * remScale;
+    const setMeasuredPosition = (
+      left: number,
+      top: number,
+      width: number
+    ): void => {
+      setFilterPickerPosition({ left, top, width });
+    };
+
+    if (!filterRowRef.current) {
+      setMeasuredPosition(
+        horizontalPadding,
+        COUNTRY_PICKER_FALLBACK_TOP * remScale,
+        windowWidth - horizontalPadding * 2
+      );
+      return;
+    }
+
+    filterRowRef.current.measureInWindow(
+      (x: number, y: number, width: number, height: number): void => {
+        setMeasuredPosition(
+          x,
+          y + height + COUNTRY_PICKER_GAP * remScale,
+          width
+        );
+      }
+    );
+  }, [remScale, windowWidth]);
+
+  const handleCloseCountryPicker = useCallback((): void => {
+    setIsCountryPickerVisible(false);
+  }, []);
+
+  const handleOpenCountryPicker = useCallback((): void => {
+    setIsServicePickerVisible(false);
+    setIsCountryPickerVisible(true);
+    loadCountries();
+    measureFilterPickerPosition();
+  }, [loadCountries, measureFilterPickerPosition]);
+
+  const handleSelectCountry = useCallback((country: string): void => {
+    updateSelection((current) => ({
+      ...current,
+      countryManuallySelected: true,
+      selectedCountry: country,
+    }));
+    setIsCountryPickerVisible(false);
+  }, [updateSelection]);
+
+  const handleCloseServicePicker = useCallback((): void => {
+    serviceRequestId.current += 1;
+    setIsServicePickerVisible(false);
+    setIsLoadingServices(false);
+  }, []);
+
+  const handleOpenServicePicker = useCallback((): void => {
+    setIsCountryPickerVisible(false);
+    setIsServicePickerVisible(true);
+    measureFilterPickerPosition();
+    loadServices();
+  }, [loadServices, measureFilterPickerPosition]);
+
+  const handleSelectService = useCallback((service: string): void => {
+    const serviceIndex = getProviderServiceIndex(
+      service,
+      services,
+      ALL_SERVICES_OPTION,
+    );
+
+    serviceRequestId.current += 1;
+    updateSelection((current) => ({
+      ...current,
+      selectedService: service,
+      selectedServiceIndex: serviceIndex,
+      serviceManuallySelected: serviceIndex >= 0,
+    }));
+    setIsServicePickerVisible(false);
+    setIsLoadingServices(false);
+  }, [services, updateSelection]);
+
+  const handleClosePlanPicker = useCallback((): void => {
+    planRequestId.current += 1;
+    setIsPlanPickerVisible(false);
+    setIsLoadingPlans(false);
+    setPlans([]);
+    setSelectedPolicyId(undefined);
+  }, []);
+
+  const handleOpenPlanPicker = useCallback(async (): Promise<void> => {
+    const requestId = planRequestId.current + 1;
+    const confirmedPolicyId = confirmedPolicy?.id;
+    planRequestId.current = requestId;
+    setIsPlanPickerVisible(true);
+    setIsLoadingPlans(true);
+    setPlans([]);
+    setSelectedPolicyId(undefined);
+
+    try {
+      const selectablePlans = await fetchSelectableBenefitPlans();
+      console.log('ConsultDoctorList selectablePlans=', selectablePlans);
+
+      if (planRequestId.current === requestId) {
+        const displayedPlans = constants.$fake
+          ? selectablePlans.concat(selectablePlans).concat(selectablePlans)
+          : selectablePlans;
+
+        setPlans(displayedPlans);
+        setSelectedPolicyId(
+          displayedPlans.some(
+            (policy: Policys): boolean => policy.id === confirmedPolicyId
+          )
+            ? confirmedPolicyId
+            : undefined
+        );
+      }
+    } catch (error) {
+      console.log(
+        `Exception encountered @ ConsultDoctorList.fetchSelectableBenefitPlans ${String(
+          error
+        )}`
+      );
+    } finally {
+      if (planRequestId.current === requestId) {
+        setIsLoadingPlans(false);
+      }
+    }
+  }, [confirmedPolicy?.id]);
+
+  const handleConfirmPlan = useCallback(
+    (selectedPolicy: Policys): void => {
+      planRequestId.current += 1;
+      setPlan(selectedPolicy.plan);
+      setSelectedPolicies(selectedPolicy);
+      setConfirmedPolicy(selectedPolicy);
+      setIsPlanPickerVisible(false);
+      setIsLoadingPlans(false);
+      setPlans([]);
+      setSelectedPolicyId(undefined);
+      notifyPlanSelected(selectedPolicy);
+      notifyChinaPlanSelected(selectedPolicy);
+    },
+    [
+      notifyChinaPlanSelected,
+      notifyPlanSelected,
+      setPlan,
+      setSelectedPolicies,
+    ]
+  );
+
+  const handleViewFullDoctorList = useCallback((): void => {
+    resetDoctorFilters();
+    clearSelectedPlan();
+    handleClosePlanPicker();
+  }, [clearSelectedPlan, handleClosePlanPicker, resetDoctorFilters]);
+
+  const fetchDoctors = useCallback(
+    async ({
+      pageIndex,
+      pageSize,
+      prevItems,
+    }: FetchDataParams<QueueItem>): Promise<ListData<QueueItem> | null> => {
+      console.log('fetchDoctors', {
+        selectedCountry,
+        pageIndex,
+        pageSize,
+        prevItems,
+      });
+
+      if (!selectedCountry) {
+        return {
+          items: [],
+          pageIndex,
+          needLoadMore: false,
+        };
+      }
+
+      const specialty =
+        selectedService === ALL_SERVICES_OPTION ? '' : selectedService;
+      const browserSelection = getSelection();
+      const useDefaultPlan =
+        !hasProviderOptionPlanFilter &&
+        hasPurchasedPlan === false &&
+        Boolean(defaultPlanId);
+      const useUnpurchasedSpecialtyList =
+        shouldRequestUnpurchasedSpecialtyDoctorList({
+          hasDefaultPlanId: Boolean(defaultPlanId),
+          hasProviderOptionPlanFilter,
+          hasPurchasedPlan: hasPurchasedPlan === true,
+          specialtyManuallySelected: browserSelection.serviceManuallySelected,
+        });
+      const useUnpurchasedGpList = shouldRequestUnpurchasedGpDoctorList({
+        countryManuallySelected: browserSelection.countryManuallySelected,
+        hasDefaultPlanId: Boolean(defaultPlanId),
+        hasProviderOptionPlanFilter,
+        hasPurchasedPlan: hasPurchasedPlan === true,
+        region: selectedCountry,
+        specialtyIsAllServices: selectedService === ALL_SERVICES_OPTION,
+      });
+      const createParams = (
+        region: string,
+      ):
+        | FilterBySpecialtyParams
+        | UnpurchasedGpListParams
+        | UnpurchasedSpecialtyListParams => {
+        if (useUnpurchasedSpecialtyList) {
+          return createUnpurchasedSpecialtyListFilter(
+            defaultPlanId ?? '',
+            specialty,
+            region,
+            pageIndex,
+            pageSize,
+          );
+        }
+
+        if (useUnpurchasedGpList) {
+          return createUnpurchasedGpListFilter(
+            defaultPlanId ?? '',
+            specialty,
+            region,
+            pageIndex,
+            pageSize,
+          );
+        }
+
+        return useDefaultPlan
+          ? {
+            planId: defaultPlanId ?? '',
+            specialty,
+            region,
+            page: pageIndex,
+            limit: pageSize,
+          }
+          : {
+            payorId: providerOptionPayorId ?? '',
+            planId: providerOptionPlanId ?? '',
+            specialty,
+            region,
+            page: pageIndex,
+            limit: pageSize,
+          };
+      };
+
+      const response: unknown = await filterBySpecialty(
+        createParams(selectedCountry)
+      );
+      const items = getDoctorItems(response);
+
+      if (items === null) {
+        return null;
+      }
+
+      return {
+        items,
+        pageIndex,
+        needLoadMore: items.length === pageSize,
+      };
+    },
+    [
+      defaultPlanId,
+      getSelection,
+      hasProviderOptionPlanFilter,
+      hasPurchasedPlan,
+      providerOptionPayorId,
+      providerOptionPlanId,
+      selectedCountry,
+      selectedService,
+    ]
+  );
+
+  const handleDoctorPress = useCallback(
+    (item: QueueItem): void => {
+      if (shouldOpenPlanPickerOnDoctorPress(
+        hasPurchasedPlan,
+        Boolean(confirmedPolicy),
+      )) {
+        handleOpenPlanPicker().then();
+        return;
+      }
+
+      NavigationActions.navigate(routeNames.doctorDetailScreen, {
+        provider: item,
+        skipQuestionnaire: true,
+        bookingDrugs: bookingDrugs ?? [],
+      });
+    },
+    [bookingDrugs, confirmedPolicy, handleOpenPlanPicker, hasPurchasedPlan]
+  );
+
+  const handleJoinRoom = useCallback((): void => {
+    if (!selectedCountry) {
+      return;
+    }
+
+    const specialty =
+      selectedService === ALL_SERVICES_OPTION ? '' : selectedService;
+    const useDefaultPlan =
+      !hasProviderOptionPlanFilter &&
+      hasPurchasedPlan === false &&
+      Boolean(defaultPlanId);
+    const recommendedGpQuery = useDefaultPlan
+      ? {
+        planId: defaultPlanId ?? '',
+        specialty,
+        region: selectedCountry,
+        page: DOCTOR_LIST_INITIAL_PAGE,
+        limit: DOCTOR_LIST_PAGE_SIZE,
+      }
+      : {
+        payorId: providerOptionPayorId ?? '',
+        planId: providerOptionPlanId ?? '',
+        specialty,
+        region: selectedCountry,
+        page: DOCTOR_LIST_INITIAL_PAGE,
+        limit: DOCTOR_LIST_PAGE_SIZE,
+      };
+
+    NavigationActions.navigate(routeNames.doctorDetailScreen, {
+      recommendedGpQuery,
+      skipQuestionnaire: true,
+      bookingDrugs: bookingDrugs ?? [],
+    });
+  }, [
+    bookingDrugs,
+    defaultPlanId,
+    hasProviderOptionPlanFilter,
+    hasPurchasedPlan,
+    providerOptionPayorId,
+    providerOptionPlanId,
+    selectedCountry,
+    selectedService,
+  ]);
+
+  const renderDoctor = useCallback(
+    ({ item }: RenderItemParams<QueueItem>): React.ReactElement => {
+      const specialties =
+        item.doctor.specialties.map(translateLabel).join(', ') ||
+        translateLabel(item.doctor.type);
+      const location = getDoctorLocation(item);
+      const previouslyBookedLabel = constants.i18n.t(
+        'doctor_previously_booked',
+        { locale: language ?? constants.i18n.locale }
+      );
+      const showPreviouslyBookedTag = item.isPreviouslyBooked === true;
+
+      return (
+        <TouchableOpacity
+          activeOpacity={0.8}
+          accessible
+          accessibilityLabel={
+            showPreviouslyBookedTag
+              ? `${item.doctor.name}, ${previouslyBookedLabel}`
+              : item.doctor.name
+          }
+          accessibilityRole="button"
+          onPress={(): void => handleDoctorPress(item)}
+          style={styles.doctorCard}
+          testID={`appointments-doctor-${item.id}`}
+        >
+          <View style={styles.doctorCardPrimaryContent}>
+            <View style={styles.doctorAvatarColumn}>
+              <View style={styles.doctorIconContainer}>
+                <DoctorAvatar
+                  fallback={
+                    <FontAwesomeIcon
+                      color="#287A65"
+                      icon={faStethoscope}
+                      size={20 * remScale}
+                      testID={`appointments-doctor-fallback-avatar-${item.id}`}
+                    />
+                  }
+                  id={item.doctor.id}
+                  style={styles.doctorAvatar}
+                />
+              </View>
+              <SVGDoctorAvatarRingIcon
+                height={40 * remScale}
+                online={isDoctorOnline(item)}
+                style={styles.doctorAvatarRing}
+                width={40 * remScale}
+              />
+              <SVGDoctorAvatarBadgeIcon
+                height={10 * remScale}
+                online={isDoctorOnline(item)}
+                style={styles.doctorOnlineStatus}
+                testID={`appointments-doctor-online-status-${item.id}`}
+                width={10 * remScale}
+              />
+            </View>
+            <View
+              style={styles.doctorDetails}
+              testID={`appointments-doctor-details-${item.id}`}
+            >
+              <View style={styles.doctorNameRow}>
+                <AppText
+                  ellipsizeMode="tail"
+                  numberOfLines={1}
+                  style={styles.doctorName}
+                >
+                  {item.doctor.name}
+                </AppText>
+                {showPreviouslyBookedTag ? (
+                  <View
+                    style={styles.doctorBookedTag}
+                    testID={`appointments-doctor-booked-${item.id}`}
+                  >
+                    <AppText
+                      numberOfLines={1}
+                      style={styles.doctorBookedTagText}
+                    >
+                      {previouslyBookedLabel}
+                    </AppText>
+                  </View>
+                ) : null}
+              </View>
+              <AppText
+                ellipsizeMode="tail"
+                numberOfLines={1}
+                style={styles.doctorSpecialty}
+              >
+                {specialties}
+              </AppText>
+            </View>
+            {isDoctorOnline(item) ? (
+              <View
+                accessible
+                accessibilityLabel={String(
+                  getDoctorQueueCount(item.queuePosition)
+                )}
+                style={styles.doctorQueue}
+                testID={`appointments-doctor-queue-${item.id}`}
+              >
+                <View style={styles.doctorQueueIcon}>
+                  <SVGQueueFillIcon
+                    height={24 * remScale}
+                    width={24 * remScale}
+                  />
+                </View>
+                <AppText style={styles.doctorQueueCount}>
+                  {getDoctorQueueCount(item.queuePosition)}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
+          <SVGDashedDividerComponent
+            height={1}
+            style={styles.doctorDivider}
+            testID={`appointments-doctor-divider-${item.id}`}
+            width="100%"
+          />
+          <View
+            style={styles.doctorLocationRow}
+            testID={`appointments-doctor-location-${item.id}`}
+          >
+            {location ? (
+              <>
+                <View style={styles.doctorLocationIcon}>
+                  <SVGMapPinFillIcon
+                    height={16 * remScale}
+                    testID={`appointments-doctor-location-icon-${item.id}`}
+                    width={16 * remScale}
+                  />
+                </View>
+                <AppText
+                  ellipsizeMode="tail"
+                  numberOfLines={1}
+                  style={styles.doctorLocation}
+                >
+                  {location}
+                </AppText>
+              </>
+            ) : null}
+          </View>
+        </TouchableOpacity>
+      );
+    },
+    [handleDoctorPress, language, remScale]
+  );
+
+  const renderDoctorEmpty = useCallback(
+    (): React.ReactElement => (
+      <View style={styles.doctorListEmpty}>
+        <AppText style={styles.doctorListEmptyText}>
+          {constants.i18n.t('appointments_no_doctors')}
+        </AppText>
+      </View>
+    ),
+    []
+  );
+
+  const renderPlan = useCallback(
+    ({ item }: ListRenderItemInfo<Policys>): React.ReactElement => {
+      const isSelected = selectedPolicyId === item.id;
+      const presentation = getPlanPresentation(item, sponsorshipList ?? []);
+
+      return (
+        <TouchableOpacity
+          activeOpacity={0.8}
+          accessibilityLabel={presentation.name}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: isSelected }}
+          onPress={(): void => handleConfirmPlan(item)}
+          style={[
+            styles.planPickerPlanRow,
+            isSelected
+              ? styles.planPickerPlanRowSelected
+              : styles.planPickerPlanRowUnselected,
+          ]}
+          testID={`appointments-plan-row-${item.id}`}
+        >
+          <View
+            style={[
+              styles.planPickerRadio,
+              isSelected
+                ? styles.planPickerRadioSelected
+                : styles.planPickerRadioUnselected,
+            ]}
+            testID={`appointments-plan-radio-${item.id}`}
+          >
+            {isSelected ? <View style={styles.planPickerRadioDot} /> : null}
+          </View>
+          <AppText numberOfLines={2} style={styles.planPickerPlanText}>
+            {presentation.name}
+          </AppText>
+          {presentation.iconSrc ? (
+            <Image
+              source={{ uri: presentation.iconSrc }}
+              style={styles.planPickerPlanIcon}
+            />
+          ) : null}
+        </TouchableOpacity>
+      );
+    },
+    [handleConfirmPlan, selectedPolicyId, sponsorshipList]
+  );
+
+  const renderCountry = useCallback(
+    ({ index, item }: ListRenderItemInfo<string>): React.ReactElement => (
+      <TouchableOpacity
+        activeOpacity={0.8}
+        accessibilityLabel={translateLabel(item)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: selectedCountry === item }}
+        onPress={(): void => handleSelectCountry(item)}
+        style={styles.countryPickerItem}
+        testID={`appointments-country-row-${index}`}
+      >
+        <AppText style={styles.countryPickerItemText}>
+          {translateLabel(item)}
+        </AppText>
+      </TouchableOpacity>
+    ),
+    [handleSelectCountry, selectedCountry]
+  );
+
+  const renderService = useCallback(
+    ({ index, item }: ListRenderItemInfo<string>): React.ReactElement => (
+      <TouchableOpacity
+        activeOpacity={0.8}
+        accessibilityLabel={translateLabel(item)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: selectedService === item }}
+        onPress={(): void => handleSelectService(item)}
+        style={styles.countryPickerItem}
+        testID={`appointments-service-row-${index}`}
+      >
+        <AppText style={styles.countryPickerItemText}>
+          {translateLabel(item)}
+        </AppText>
+      </TouchableOpacity>
+    ),
+    [handleSelectService, selectedService]
+  );
+
+  const handleViewMedicationCategory = (): void => {
+    const planId = typeof plan?.id === 'string' ? plan.id.trim() : '';
+
+    if (!planId) {
+      return;
+    }
+
+    const policyId =
+      selectedPolicies?.plan.id === plan?.id ? selectedPolicies.id : undefined;
+
+    NavigationActions.navigate(routeNames.medicationListScreen, {
+      planId,
+      ...(policyId ? { policyId } : {}),
+    });
+  };
+
+  const showMedicationCategoryEntry = shouldShowConsultMedicationCategoryEntry(
+    plan,
+    selectedPolicies,
+    sponsorshipList,
+  );
+
+  return (
+    <View
+      style={[styles.content, consultStyles.doctorListInset]}
+      testID="appointments-content"
+    >
+      {hasPurchasedPlan === false ? (
+        <TouchableOpacity
+          accessible
+          accessibilityLabel={constants.i18n.t('consult_join_room')}
+          accessibilityRole="button"
+          activeOpacity={0.8}
+          onPress={handleJoinRoom}
+          style={consultStyles.activePlanCard}
+          testID="consult-active-plan-card"
+        >
+          <View style={consultStyles.activePlanCopy}>
+            <View style={consultStyles.activePlanBadge}>
+              <SVGBadgeDotIcon
+                height={10 * remScale}
+                style={consultStyles.activePlanBadgeDot}
+                width={10 * remScale}
+              />
+              <AppText style={consultStyles.activePlanBadgeText}>
+                {constants.i18n.t('consult_active_plan')}
+              </AppText>
+            </View>
+            <View style={consultStyles.activePlanText}>
+              <AppText style={consultStyles.activePlanTitle}>
+                {constants.i18n.t('consult_ready_to_see_doctor')}
+              </AppText>
+              <AppText style={consultStyles.activePlanSubtitle}>
+                {constants.i18n.t('consult_join_next_gp')}
+              </AppText>
+            </View>
+          </View>
+          <View
+            style={consultStyles.joinRoomButton}
+            testID="consult-join-room-button"
+          >
+            <SVGVideoCamFillIcon
+              height={16 * remScale}
+              testID="consult-join-room-icon"
+              width={16 * remScale}
+            />
+            <AppText style={consultStyles.joinRoomButtonText}>
+              {constants.i18n.t('consult_join_room')}
+            </AppText>
+          </View>
+        </TouchableOpacity>
+      ) : null}
+      {noticeBar}
+      {showMedicationCategoryEntry ? (
+        <ConsultMedicationCategoryEntry
+          onPress={handleViewMedicationCategory}
+        />
+      ) : null}
+      <View
+        style={consultStyles.filterCaptionRow}
+        testID="appointments-filter-captions"
+      >
+        <AppText
+          ellipsizeMode="tail"
+          numberOfLines={1}
+          style={consultStyles.filterCaptionText}
+        >
+          {constants.i18n.t('consult_licensed_region')}
+        </AppText>
+        <AppText
+          ellipsizeMode="tail"
+          numberOfLines={1}
+          style={consultStyles.filterCaptionText}
+        >
+          {constants.i18n.t('consult_specialty')}
+        </AppText>
+      </View>
+      <View
+        ref={filterRowRef}
+        style={styles.filterRow}
+        testID="appointments-filter-row"
+      >
+        <TouchableOpacity
+          accessible
+          accessibilityLabel={countryFilterLabel}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isCountryPickerVisible }}
+          activeOpacity={0.8}
+          onPress={handleOpenCountryPicker}
+          style={styles.filterControl}
+          testID="appointments-country-filter"
+        >
+          <AppText
+            ellipsizeMode="tail"
+            numberOfLines={1}
+            style={styles.filterText}
+          >
+            {countryFilterLabel}
+          </AppText>
+          <View
+            style={styles.filterIconContainer}
+            testID="appointments-country-filter-icon-container"
+          >
+            <View style={styles.filterIcon}>
+              <SVGCaretDownFillIcon
+                height={16 * remScale}
+                width={16 * remScale}
+              />
+            </View>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessible
+          accessibilityLabel={serviceFilterLabel}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isServicePickerVisible }}
+          activeOpacity={0.8}
+          onPress={handleOpenServicePicker}
+          style={styles.filterControl}
+          testID="appointments-service-filter"
+        >
+          <AppText
+            ellipsizeMode="tail"
+            numberOfLines={1}
+            style={styles.filterText}
+          >
+            {serviceFilterLabel}
+          </AppText>
+          <View
+            style={styles.filterIconContainer}
+            testID="appointments-service-filter-icon-container"
+          >
+            <View style={styles.filterIcon}>
+              <SVGCaretDownFillIcon
+                height={16 * remScale}
+                width={16 * remScale}
+              />
+            </View>
+          </View>
+        </TouchableOpacity>
+      </View>
+      <View
+        style={styles.doctorListSection}
+        testID="appointments-doctor-list-section"
+      >
+        {isDoctorQueryReady ? (
+          <AdvancedFlatList<QueueItem>
+            key={doctorQueryKey}
+            autoRefresh
+            contentContainerStyle={[
+              styles.doctorListContent,
+              { paddingBottom: 0 },
+            ]}
+            extraData={doctorQueryKey}
+            fetchData={fetchDoctors}
+            initPageIndex={DOCTOR_LIST_INITIAL_PAGE}
+            keyExtractor={(item: QueueItem): string => item.id}
+            ListEmptyComponent={renderDoctorEmpty}
+            onEndReachedThreshold={0.5}
+            pageSize={DOCTOR_LIST_PAGE_SIZE}
+            renderItem={renderDoctor}
+            showsVerticalScrollIndicator={false}
+            style={styles.doctorList}
+            tag={doctorQueryKey}
+            testID="appointments-doctor-list"
+          />
+        ) : isLoadingCountries ||
+          isWaitingForPurchaseStatus ||
+          autoMatchedPolicy ? (
+          <View style={styles.doctorListLoading}>
+            <ActivityIndicator
+              color={APP_THEME_COLOR}
+              testID="appointments-doctor-list-loading"
+            />
+          </View>
+        ) : (
+          renderDoctorEmpty()
+        )}
+      </View>
+      <Modal
+        animationType="fade"
+        hardwareAccelerated
+        onRequestClose={handleCloseCountryPicker}
+        transparent
+        testID="appointments-country-picker-modal"
+        visible={isCountryPickerVisible}
+      >
+        <View style={styles.countryPickerOverlay}>
+          <Pressable
+            accessible={false}
+            onPress={handleCloseCountryPicker}
+            style={styles.countryPickerBackdrop}
+            testID="appointments-country-picker-overlay"
+          />
+          <View
+            accessibilityViewIsModal
+            style={[
+              styles.countryPickerDialog,
+              filterPickerPosition,
+              { height: countryPickerHeight },
+            ]}
+            testID="appointments-country-picker-dialog"
+          >
+            <FlatList
+              data={countries}
+              initialNumToRender={10}
+              keyExtractor={(item: string, index: number): string =>
+                `${item}-${index}`
+              }
+              ListEmptyComponent={
+                isLoadingCountries ? (
+                  <View style={styles.countryPickerLoading}>
+                    <ActivityIndicator
+                      color={APP_THEME_COLOR}
+                      testID="appointments-country-picker-loading"
+                    />
+                  </View>
+                ) : null
+              }
+              nestedScrollEnabled
+              renderItem={renderCountry}
+              scrollEnabled
+              showsVerticalScrollIndicator={false}
+              style={styles.countryPickerList}
+              testID="appointments-country-list"
+            />
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        animationType="fade"
+        hardwareAccelerated
+        onRequestClose={handleCloseServicePicker}
+        transparent
+        testID="appointments-service-picker-modal"
+        visible={isServicePickerVisible}
+      >
+        <View style={styles.countryPickerOverlay}>
+          <Pressable
+            accessible={false}
+            onPress={handleCloseServicePicker}
+            style={styles.countryPickerBackdrop}
+            testID="appointments-service-picker-overlay"
+          />
+          <View
+            accessibilityViewIsModal
+            style={[
+              styles.countryPickerDialog,
+              filterPickerPosition,
+              { height: servicePickerHeight },
+            ]}
+            testID="appointments-service-picker-dialog"
+          >
+            <FlatList
+              data={services}
+              initialNumToRender={10}
+              keyExtractor={(item: string, index: number): string =>
+                `${item}-${index}`
+              }
+              ListEmptyComponent={
+                isLoadingServices ? (
+                  <View style={styles.countryPickerLoading}>
+                    <ActivityIndicator
+                      color={APP_THEME_COLOR}
+                      testID="appointments-service-picker-loading"
+                    />
+                  </View>
+                ) : null
+              }
+              nestedScrollEnabled
+              renderItem={renderService}
+              scrollEnabled
+              showsVerticalScrollIndicator={false}
+              style={styles.countryPickerList}
+              testID="appointments-service-list"
+            />
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        animationType="fade"
+        hardwareAccelerated
+        onRequestClose={handleClosePlanPicker}
+        statusBarTranslucent
+        transparent
+        testID="appointments-plan-picker-modal"
+        visible={isPlanPickerVisible}
+      >
+        <Pressable
+          accessible={false}
+          onPress={handleClosePlanPicker}
+          style={styles.planPickerOverlay}
+          testID="appointments-plan-picker-overlay"
+        >
+          <BlurView
+            blurAmount={PLAN_PICKER_BLUR_AMOUNT}
+            blurType="dark"
+            {...(Platform.OS === 'android'
+              ? { overlayColor: 'transparent' }
+              : {
+                reducedTransparencyFallbackColor:
+                  PLAN_PICKER_OVERLAY_COLOR,
+              })}
+            style={styles.planPickerBackdropBlur}
+            testID="appointments-plan-picker-backdrop-blur"
+          />
+          <View
+            pointerEvents="none"
+            style={styles.planPickerBackdropDimmer}
+            testID="appointments-plan-picker-backdrop-dimmer"
+          />
+          <Pressable
+            accessible={false}
+            accessibilityViewIsModal
+            onPress={(event: GestureResponderEvent): void =>
+              event.stopPropagation()
+            }
+            style={[
+              styles.planPickerDialog,
+              { maxHeight: planPickerLayout.dialogMaxHeight },
+            ]}
+            testID="appointments-plan-picker-dialog"
+          >
+            <TouchableOpacity
+              activeOpacity={0.7}
+              accessibilityLabel={constants.i18n.t('cancel')}
+              accessibilityRole="button"
+              onPress={handleClosePlanPicker}
+              style={styles.planPickerCloseButton}
+              testID="appointments-plan-picker-close"
+            >
+              <SVGPlanPickerCloseIcon
+                color={PLAN_PICKER_DISABLED_COLOR}
+                height={20}
+                width={20}
+              />
+            </TouchableOpacity>
+            <View
+              accessible
+              accessibilityLabel={constants.i18n.t('pick_your_pass')}
+              accessibilityRole="header"
+              style={styles.planPickerHeader}
+            >
+              <AppText style={styles.planPickerTitle}>
+                {constants.i18n.t('pick_your_pass')}
+              </AppText>
+            </View>
+            {isLoadingPlans || plans.length > 0 ? (
+              <>
+                <FlatList
+                  contentContainerStyle={styles.planPickerListContent}
+                  data={plans}
+                  ItemSeparatorComponent={renderPlanSeparator}
+                  keyExtractor={(item: Policys): string => item.id}
+                  ListEmptyComponent={
+                    isLoadingPlans ? (
+                      <View style={styles.planPickerLoading}>
+                        <ActivityIndicator
+                          accessibilityLabel={constants.i18n.t('loading')}
+                          color={PLAN_PICKER_ACTIVE_COLOR}
+                          testID="appointments-plan-picker-loading"
+                        />
+                      </View>
+                    ) : null
+                  }
+                  nestedScrollEnabled
+                  renderItem={renderPlan}
+                  showsVerticalScrollIndicator
+                  style={[
+                    styles.planPickerList,
+                    { height: planListHeight },
+                  ]}
+                  testID="appointments-plan-list"
+                />
+                {plans.length > 0 ? (
+                  <View style={styles.planPickerFooter}>
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      accessibilityLabel={constants.i18n.t(
+                        'view_full_doctor_list'
+                      )}
+                      accessibilityRole="link"
+                      onPress={handleViewFullDoctorList}
+                      style={styles.planPickerViewFullButton}
+                      testID="appointments-plan-picker-view-full-list"
+                    >
+                      <AppText style={styles.planPickerViewFullButtonText}>
+                        {constants.i18n.t('view_full_doctor_list')}
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <View
+                style={styles.planPickerEmptyState}
+                testID="appointments-plan-picker-empty"
+              >
+                <View testID="appointments-plan-picker-no-pass">
+                  <AppText style={styles.planPickerEmptyTitle}>
+                    {constants.i18n.t('no_heals_pass')}
+                  </AppText>
+                </View>
+                <View
+                  accessible
+                  accessibilityLabel={constants.i18n.t(
+                    'go_to_purchase_now'
+                  )}
+                  accessibilityRole="link"
+                  style={styles.planPickerEmptyPurchaseHitArea}
+                  testID="appointments-plan-picker-go-to-purchase"
+                >
+                  <AppText style={styles.planPickerEmptyPurchase}>
+                    {constants.i18n.t('go_to_purchase_now')}
+                  </AppText>
+                </View>
+              </View>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+      {helperTrialAlert}
+      {chinaPlanAlert}
+    </View>
+  );
+};
+
+export default ConsultDoctorList;

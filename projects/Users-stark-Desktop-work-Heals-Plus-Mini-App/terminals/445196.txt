@@ -1,0 +1,16 @@
+---
+pid: 82231
+cwd: "/private/tmp/heals-doctors-ui.WpRHsT"
+command: "node <<'NODE'\nconst fs=require('node:fs'),path=require('node:path'),Module=require('node:module');function mod(n){const p=path.resolve(n),m=new Module(p);m.filename=p;m.paths=Module._nodeModulePaths(path.dirname(p));return [p,m,fs.readFileSync(p,'utf8')]}const [pp,pm,pc]=mod('probe.cjs');pm._compile(pc.replace('timeout:14500','timeout:40000'),pp);require.cache[pp]=pm;const [p,m,original]=mod('native-ui.cjs');let c=original.replace(\"locale==='en'?'wx-en-jl4QRj':'wx-zh-Hans-ViBvFE'\",\"'final-'+locale+'-consult'\").replace('`${locale}-wx-${n}.png`','`${locale}-final-wx-${n}.png`');const a=c.indexOf(\"    if(process.env.FIXTURE_DETAIL\"),b=c.indexOf(\"  });\\n  fs.writeFileSync\",a);if(a<0||b<0)throw Error('Unknown fixture');c=c.slice(0,a)+`    await tap(await qry('.fixture-start'));await route(list);await qry('.doctor-scroll');await delay(600);assert.deepEqual(await texts('.control'),labels.slice(0,2));await shot('default');await tap(await qry('.field'));await qry('.option',null,1);await tap(await qry('.option',null,1));await ensure('.control',async es=>await text(es[0])===labels[2]);await shot('filtered');await enter('fixture-on');await qry('.doctor .name');assert.equal(await text(await qry('.doctor .name')),'Fixture Aurora');await shot('online');await tap(await qry('.choice',null,1));await qry('.select-slot');assert.equal((await texts('.periods .choice')).length,3);await shot('book');report.nodes={list:true,filter:true,detail:true,book:true};\\n`+c.slice(b);process.argv=[process.execPath,p,'en'];m._compile(c.replace('`${locale}-wx.json`','`${locale}-final-wx.json`'),p);\nNODE"
+title: "复用隔离预览工程验证最终版本，允许 IDE 完成冷启动"
+status: failed   
+started_at: 2026-12-03T08:50:18.176Z
+running_for_ms: 32242    
+---
+en: Uncaught this.detail is not a function
+
+---
+exit_code: 1
+elapsed_ms: 32241
+ended_at: 2026-12-03T08:50:50.418Z
+---

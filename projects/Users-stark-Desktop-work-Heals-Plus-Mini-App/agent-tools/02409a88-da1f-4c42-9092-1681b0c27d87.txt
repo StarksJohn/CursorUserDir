@@ -1,0 +1,1656 @@
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  memo,
+  useCallback, useMemo
+} from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Linking,
+} from "react-native";
+import Config from "react-native-config";
+import {
+  DeliveryAddressFields,
+  DoctorDetailScreenProps,
+  Selected_pharmacy_of_Korean_doctor,
+} from "./doctor-detail-screen.props.ts";
+import { StackActions, useFocusEffect } from '@react-navigation/native';
+import { ThemeContext } from "@style/theme/theme-context.tsx";
+import type { Theme } from "@types/Theme.ts";
+import PageRightBt from "@components/page-right-bt/page-right-bt.tsx";
+import NavigationBar from "@components/navigation-bar/navigation-bar.tsx";
+import { MemberAddresses, QueueItem, Ticket_post } from "@api/api-types.ts";
+import scrollViewStyle from "@style/common-styles/scrollView.style.ts";
+import { styles } from "./doctor-detail-screen.styles.ts";
+import DoctorAvatar from "@components/doctor-avatar/doctor-avatar.tsx";
+import {
+  HpPurchaseRequestResponse,
+  Provider_timeslot,
+  TicketVisitType,
+} from "@api/api-types.ts";
+import moment from "moment";
+import { scale } from "react-native-size-matters";
+import moment_timezone from "moment-timezone";
+import { useAppState } from "@store/AppContext.tsx";
+import DeliveryAddressSheet from '@components/delivery-address-sheet/delivery-address-sheet';
+import AppText from "@components/app-text/app-text";
+import {
+  KeyValue,
+  StateProps,
+} from "./doctor-detail-screen.props.ts";
+import { buildTicketDrugs } from "./ticket-drugs.ts";
+import {
+  SVGEditGreenIcon,
+  SVGBookmarkIcon,
+  SVGVideoIcon,
+  SVGPeopleQueuIcon,
+  SVGCalendarIcon,
+  SVGClockIcon,
+  SVGInfoRedIcon,
+  SVGHospitalIcon,
+  SVGPhoneIcon,
+  SVGPinIcon,
+  SVGWhatsAppIcon,
+  SVGPeopleIcon,
+  SVGPhoneDarkIcon,
+  SVGLocationPinIcon,
+  SVGTruckGreenIcon,
+  SVGWarningFillIcon,
+} from '../../assets/svg/index.ts';
+import dayjs from "dayjs";
+import { findValueWithKey } from "@utils/key-value-finder.ts";
+import { getCountryNameByCode } from '@utils/country-helper';
+import {
+  buildAppointmentPatient,
+  isLoggedInMemberProfile,
+  resolveSelectedDependant,
+  type AppointmentPatient,
+} from '@helper/selected-dependant-helper';
+import {
+  getSelectedAddressIndex,
+  resolveDeliveryAddress,
+} from '@utils/selected-address.ts';
+import { useLoading } from '../../components/loading-modal/loading-context.tsx';
+import {
+  completeNoPassModalPresent,
+  dismissNoPassModalState,
+  getDoctorBookingDestination,
+  INITIAL_NO_PASS_MODAL_STATE,
+  NO_PASS_MODAL_PRESENT_DELAY_MS,
+  requestNoPassModal,
+  resolveDoctorConfirmAction,
+  resolveAutoBookingAction,
+  shouldAutoBookAfterPayment,
+  type NoPassModalState,
+} from './doctor-booking-flow.ts';
+import {
+  resolveEstimatedConsultTime,
+  selectRecommendedGpProvider,
+  shouldReturnToConsultAfterEmptyDoctorToast,
+  shouldShowMatchedDoctor,
+  shouldUseProviderQueueExpectedTime,
+} from './recommended-gp.ts';
+import { fetchSelectableBenefitPlans } from '@services/benefit-plan-service';
+import { APP_THEME_COLOR } from '@style/theme/theme-common';
+import {
+  formatConsultPassPrice,
+  selectConsultPassProduct,
+  splitTextAroundSlot,
+  type ConsultPassProduct,
+} from './consult-pass-product';
+import { resolveTicketPayorId } from './doctor-ticket-payor.ts';
+
+const NO_PASS_PRICE_SLOT = '__CONSULT_PASS_PRICE__';
+
+const resolveVisitSelection = (
+  item: QueueItem | undefined,
+): { VisitMode: number; visit_type: number } => {
+  const providerTypes = item?.type ?? [];
+
+  return {
+    VisitMode: providerTypes.includes("tc")
+      ? 0
+      : providerTypes.includes("pv")
+        ? 1
+        : -1,
+    visit_type:
+      providerTypes.includes("tc-queuing") ||
+        providerTypes.includes("pv-queuing")
+        ? 0
+        : providerTypes.includes("tc-booking") ||
+          providerTypes.includes("pv-booking")
+          ? 1
+          : -1,
+  };
+};
+
+const pharmacy_of_Korean_doctor_list: Selected_pharmacy_of_Korean_doctor[] = [
+  {
+    street: "407, Wangsimni-ro",
+    city: "Seoul",
+    country: "Republic of Korea",
+    state: "Jung-gu",
+    address: "407, Wangsimni-ro, Jung-gu, Seoul, Republic of Korea",
+    Name: 'Gomdori Pharmacy',
+    Operating_hours: "9:00-22:00 (break time 13:10-14:00)",
+  },
+  {
+    street: "Yanghwa-ro 18-gil",
+    city: "Seoul",
+    country: "Republic of Korea",
+    state: "Mapo-gu",
+    address: "7, Yanghwa-ro 18-gil, Mapo-gu, Seoul",
+    Name: 'Hongik Pharmacy',
+    Operating_hours: "09:00-23:00",
+  },
+];
+
+
+const DoctorDetailScreen: React.FC<DoctorDetailScreenProps> = (props: DoctorDetailScreenProps) => {
+  const { navigation, route } = props;
+  const {
+    autoBookPolicyId,
+    autoBookReplaceRouteKey,
+    provider: routeProvider,
+    recommendedGpQuery,
+    bookingDrugs,
+    skipQuestionnaire,
+  } = route.params;
+  const [loadedProvider, setLoadedProvider] = useState<QueueItem | undefined>(
+    recommendedGpQuery ? undefined : routeProvider,
+  );
+  const provider = loadedProvider;
+  const initialVisitSelection = resolveVisitSelection(
+    recommendedGpQuery ? undefined : routeProvider,
+  );
+  const {
+    user,
+    plan,
+    setTicketPostData,
+    selectedPolicies,
+    setSelectedPolicies,
+    language,
+    AcceptLanguage,
+    loginData,
+    set_User,
+    setCommonModalKey,
+    showErrorModal,
+    setShowErrorModal,
+    setErrorModalText,
+    selectedDependant,
+    setSelectedDependant,
+  } = useAppState();
+  const { setLoading, setLoadingText, loading } = useLoading();
+  const [state, setState] = useState<StateProps>({
+    svgData_building: null,
+    svgData_phone: null,
+    selectedProvider: undefined,
+    phoneNumber: "",
+    svgData_pin: null,
+    svgData_info_pink: null,
+    VisitMode: initialVisitSelection.VisitMode,
+    visit_type: initialVisitSelection.visit_type,
+    selectedBookingDateTime: null,
+    ConsultationTimeToday: moment(),
+    ConsultationTimeTomorrow: moment().add(1, "days"),
+    ConsultationTimeBtIndex: 0,
+    showPatientModal: false,
+    dependants: [],
+    isDependantsAvailable: false,
+    slots: undefined,
+    currentTimezone: moment_timezone.tz.guess(),
+    Selected_patient: null,
+    addresses: [],
+    selecedAddressInMedicationDeliveryModal: user?.selectedAddress,
+    selectedPeriod: "No",
+    isKorea: false,
+    selected_pharmacy_of_Korean_doctor: pharmacy_of_Korean_doctor_list[0],
+  });
+  const [selectedAddressIdx, setSelectedAddressIdx] = useState<number>(0);
+  const [isRequestedGetAddress, setIsRequestedGetAddress] = useState<boolean>(false);
+  const [noPassModal, setNoPassModal] = useState<NoPassModalState>(
+    INITIAL_NO_PASS_MODAL_STATE,
+  );
+  const [consultPassProduct, setConsultPassProduct] = useState<ConsultPassProduct | null>(null);
+  const returnToConsultAfterEmptyDoctorToastRef = useRef(false);
+  const payConsultPassInFlightRef = useRef(false);
+  const noPassPresentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectedDependantRef = useRef(selectedDependant);
+  selectedDependantRef.current = selectedDependant;
+
+  const dismissNoPassModal = useCallback((): void => {
+    if (noPassPresentTimerRef.current) {
+      clearTimeout(noPassPresentTimerRef.current);
+      noPassPresentTimerRef.current = null;
+    }
+    setNoPassModal(dismissNoPassModalState());
+  }, []);
+
+  const presentNoPassModal = useCallback((): void => {
+    if (noPassPresentTimerRef.current) {
+      clearTimeout(noPassPresentTimerRef.current);
+    }
+
+    // Unmount first. A Modal left visible after iOS rejects the presentation
+    // will ignore later visible=true updates.
+    setNoPassModal(requestNoPassModal());
+    noPassPresentTimerRef.current = setTimeout(() => {
+      noPassPresentTimerRef.current = null;
+      setNoPassModal((current: NoPassModalState): NoPassModalState =>
+        completeNoPassModalPresent(current),
+      );
+    }, NO_PASS_MODAL_PRESENT_DELAY_MS);
+  }, []);
+
+  useEffect(() => {
+    return (): void => {
+      if (noPassPresentTimerRef.current) {
+        clearTimeout(noPassPresentTimerRef.current);
+      }
+    };
+  }, []);
+
+  const syncLoadedAddresses = useCallback((addresses: MemberAddresses[]): void => {
+    const selectedAddress = resolveDeliveryAddress(
+      addresses,
+      user?.selectedAddress,
+    );
+    const selectedIndex = getSelectedAddressIndex(
+      addresses,
+      user?.selectedAddress,
+    );
+
+    setSelectedAddressIdx(selectedIndex);
+    setState((prevState) => {
+      return {
+        ...prevState,
+        addresses,
+        selecedAddressInMedicationDeliveryModal: selectedAddress,
+      };
+    });
+  }, [user?.selectedAddress]);
+
+  useEffect(() => {
+    if (state.addresses.length === 0) {
+      return;
+    }
+
+    const nextIndex = getSelectedAddressIndex(
+      state.addresses,
+      user?.selectedAddress,
+    );
+
+    setSelectedAddressIdx((currentIndex: number): number =>
+      currentIndex === nextIndex ? currentIndex : nextIndex,
+    );
+  }, [state.addresses, user?.selectedAddress]);
+
+  useEffect(() => {
+    if (!recommendedGpQuery) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadRecommendedDoctor = async (): Promise<void> => {
+      setLoading(true);
+
+      try {
+        const response: unknown = await $api.filterBySpecialty(
+          $api.createEQueuingDoctorFilter(
+            recommendedGpQuery.planId,
+            recommendedGpQuery.specialty,
+            recommendedGpQuery.region,
+          ),
+        );
+
+        if (cancelled) {
+          return;
+        }
+
+        const nextProvider = selectRecommendedGpProvider(response);
+
+        if (!nextProvider) {
+          returnToConsultAfterEmptyDoctorToastRef.current = true;
+          setCommonModalKey("showErrorModal");
+          setErrorModalText($i18n.t("appointments_no_doctors"));
+          setShowErrorModal(true);
+          return;
+        }
+
+        returnToConsultAfterEmptyDoctorToastRef.current = false;
+        setLoadedProvider(nextProvider);
+        setState((prevState) => {
+          return {
+            ...prevState,
+            ...resolveVisitSelection(nextProvider),
+          };
+        });
+      } catch (error) {
+        console.log(
+          "Exception encountered @ DoctorDetailScreen.loadRecommendedDoctor",
+          error,
+        );
+
+        if (!cancelled) {
+          setCommonModalKey("showErrorModal");
+          setErrorModalText($i18n.t("appointments_no_doctors"));
+          setShowErrorModal(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadRecommendedDoctor().then();
+
+    return () => {
+      cancelled = true;
+      returnToConsultAfterEmptyDoctorToastRef.current = false;
+      setLoading(false);
+    };
+  }, [
+    recommendedGpQuery,
+    setCommonModalKey,
+    setErrorModalText,
+    setLoading,
+    setShowErrorModal,
+  ]);
+
+  useEffect(() => {
+    if (
+      !shouldReturnToConsultAfterEmptyDoctorToast(
+        returnToConsultAfterEmptyDoctorToastRef.current,
+        showErrorModal,
+      )
+    ) {
+      return;
+    }
+
+    returnToConsultAfterEmptyDoctorToastRef.current = false;
+
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  }, [navigation, showErrorModal]);
+
+  useEffect(() => {
+    const providerId = provider?.id;
+
+    if (!providerId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const res: Provider_timeslot | undefined = await $api.provider_timeslot(
+          providerId
+        );
+
+        if (!res || cancelled) {
+          return;
+        }
+
+        setState((prevState) => {
+          return {
+            ...prevState,
+            selectedProvider: res,
+            phoneNumber: res?.location?.contacts.find(
+              (currentValue) => {
+                return (
+                  currentValue.key === "phone.office.0" ||
+                  currentValue.key === "phone.mobile.0"
+                );
+              }
+            )?.value,
+            isKorea:
+              getValueFromKeyValue(
+                res?.location?.addresses && res?.location?.addresses?.length > 0 ? res?.location?.addresses[0]?.fields : [],
+                "country"
+              ) === "Korea, Republic of South Korea",
+          };
+        });
+      } catch (e) {
+        console.log(`Exception encountered `, e);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [provider?.id]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const getAddressesResponse = await $api.get_address();
+        if (getAddressesResponse?.length > 0) {
+          syncLoadedAddresses(getAddressesResponse as MemberAddresses[]);
+        }
+        setIsRequestedGetAddress(true);
+      } catch (e) {
+        console.log(`Exception encountered `, e);
+        setIsRequestedGetAddress(true);
+      }
+      try {
+        const response = await fetch(Config.IMG_URL + "/dsi/building.svg");
+        const data = await response.text();
+        setState((prevState) => {
+          return {
+            ...prevState,
+            svgData_building: data,
+          };
+        });
+      } catch (error) {
+      } finally {
+      }
+      try {
+        const response = await fetch(
+          Config.IMG_URL + "/dsi/phone.svg"
+        );
+        const data = await response.text();
+        setState((prevState) => {
+          return {
+            ...prevState,
+            svgData_phone: data,
+          };
+        });
+      } catch (error) {
+      } finally {
+      }
+      try {
+        const response = await fetch(
+          Config.IMG_URL + "/dsi/pin.svg"
+        );
+        const data = await response.text();
+        setState((prevState) => {
+          return {
+            ...prevState,
+            svgData_pin: data,
+          };
+        });
+      } catch (error) {
+      } finally {
+      }
+      try {
+        const response = await fetch(
+          Config.IMG_URL + "/info-pink.svg"
+        );
+        const data = await response.text();
+        setState((prevState) => {
+          return {
+            ...prevState,
+            svgData_info_pink: data,
+          };
+        });
+      } catch (error) {
+      } finally {
+      }
+    })();
+    return () => {};
+  }, []);
+
+  const syncSelectedDependant = useCallback(async (): Promise<void> => {
+    try {
+      const response = await $api.dependants();
+      const dependants = Array.isArray(response.data) ? response.data : [];
+      const selectedPatient = resolveSelectedDependant(
+        dependants,
+        selectedDependantRef.current
+      );
+
+      if (selectedPatient?.id !== selectedDependantRef.current?.id) {
+        setSelectedDependant(selectedPatient);
+      }
+
+      setState((prevState) => {
+        return {
+          ...prevState,
+          dependants,
+          Selected_patient: selectedPatient,
+          isDependantsAvailable: true,
+        };
+      });
+    } catch (e) {}
+  }, [setSelectedDependant]);
+
+  useFocusEffect(
+    useCallback(() => {
+      syncSelectedDependant();
+    }, [syncSelectedDependant])
+  );
+
+  const getAddresses = async (): Promise<void> => {
+    try {
+      const getAddressesResponse = await $api.get_address();
+      if (getAddressesResponse?.length > 0) {
+        syncLoadedAddresses(getAddressesResponse);
+      }
+      setIsRequestedGetAddress(true);
+    } catch (e) {
+      console.log(`Exception encountered `, e);
+      setIsRequestedGetAddress(true);
+    }
+  }
+
+  const getValueFromKeyValue = (contacts: KeyValue[] = [], key: string) => {
+    const phone = contacts.find((c) => c.key.includes(key));
+    return phone?.value ?? "";
+  };
+
+  const getUserSelected = async (): Promise<AppointmentPatient | null> => {
+    console.log('getUserSelected=>>>>', { 'state.Selected_patient': state.Selected_patient });
+    let patient = selectedDependantRef.current ?? state.Selected_patient;
+    if (!patient) {
+      try {
+        const response = await $api.dependants();
+        const selectedPatient = resolveSelectedDependant(
+          Array.isArray(response.data) ? response.data : [],
+          null
+        );
+        setState((prevState) => {
+          return {
+            ...prevState,
+            dependants: response.data,
+            Selected_patient: selectedPatient,
+            isDependantsAvailable: true,
+          };
+        });
+        if (selectedPatient) {
+          setSelectedDependant(selectedPatient);
+        }
+        console.log('getUserSelected=>>>>', { selectedPatient });
+        patient = selectedPatient;
+      } catch (e) {}
+    }
+    if (!patient?.id) {
+      return null;
+    }
+
+    const memberProfile =
+      isLoggedInMemberProfile(patient.id, user?.id) ||
+        isLoggedInMemberProfile(patient.id, loginData?.entity?.id)
+        ? user
+        : null;
+
+    return buildAppointmentPatient(patient, memberProfile);
+  };
+
+  const handleContinueBooking = async (
+    replaceRouteKey?: string,
+  ): Promise<boolean> => {
+    setLoading(true);
+
+    let bookingPayorId = "";
+    let bookingPolicyId = "";
+
+    try {
+      const purchasedPlans = await fetchSelectableBenefitPlans();
+      const confirmAction = resolveDoctorConfirmAction(
+        purchasedPlans.map((policy) => policy.id),
+        selectedPolicies?.id,
+      );
+
+      if (confirmAction === "purchase-plan") {
+        const [optionsResponse, productListResponse] = await Promise.all([
+          $api.getProviderOptions(),
+          $api.heals_pass_product_list(),
+        ]);
+        const nextPassProduct = selectConsultPassProduct(
+          optionsResponse,
+          productListResponse,
+        );
+
+        setLoading(false);
+
+        if (!nextPassProduct) {
+          setCommonModalKey("showErrorModal");
+          setErrorModalText($i18n.t("unknown_error"));
+          setShowErrorModal(true);
+          return false;
+        }
+
+        setConsultPassProduct(nextPassProduct);
+        presentNoPassModal();
+        return false;
+      }
+
+      if (confirmAction === "choose-plan") {
+        setLoading(false);
+        setCommonModalKey("showErrorModal");
+        setErrorModalText($i18n.t("please_choose_plan"));
+        setShowErrorModal(true);
+        return false;
+      }
+
+      const selectedPurchasedPlan = purchasedPlans.find(
+        (policy) => policy.id === selectedPolicies?.id,
+      );
+
+      bookingPayorId = selectedPurchasedPlan?.plan.payorId ?? "";
+      bookingPolicyId = selectedPurchasedPlan?.id ?? "";
+    } catch (error) {
+      console.log(
+        "Exception encountered @ DoctorDetailScreen.checkPurchasedPlan",
+        error,
+      );
+      setLoading(false);
+      return false;
+    }
+
+    setLoading(true);
+    // setLoadingText($i18n.t("loading"));
+    console.log('handleContinueBooking=>>>>', { state });
+
+    const {
+      contactPerson,
+      contactNumber,
+      address,
+      street,
+      city,
+      _state,
+      country,
+      zipcode,
+    } = getDeliveryAddress();
+
+    const DeliveryRequest = state.isKorea
+      ? state.selected_pharmacy_of_Korean_doctor
+      :
+      // user?.selectedAddress?.fields.reduce((acc, item) => {
+      //     if (item.key !== "label") {
+      //       acc[item.key] = item.value;
+      //     }
+      //     return acc;
+      // }, {})
+      {
+        contactPerson,
+        contactNumber,
+        address,
+        street,
+        city,
+        state: _state,
+        country,
+        zipcode,
+      }
+      ;
+
+    const selectedUser = await getUserSelected();
+    console.log('handleContinueBooking=>>>>', { selectedUser, state, provider, DeliveryRequest });
+
+    if (!provider) {
+      setLoading(false);
+      return false;
+    }
+    /**
+     * https://app.clickup.com/t/8553538/TECH-7876 selectedUser?.id must be a string
+     */
+    if (!selectedUser?.id || typeof selectedUser?.id !== 'string') {
+      setCommonModalKey("showErrorModal");
+      setShowErrorModal(true);
+      setErrorModalText('visitorId must be a string');
+      setLoading(false);
+      return false;
+    }
+
+    const ticketDrugs = buildTicketDrugs(bookingDrugs);
+    console.log('ticketDrugs=>>>>', { ticketDrugs });
+
+    const ticketPostData: Ticket_post = {
+      visitorId: selectedUser?.id,
+      providerId: provider.id,
+      payorId: bookingPayorId || resolveTicketPayorId(selectedPolicies, plan),
+      valueAsJsonString: JSON.stringify({
+        specialtyType: null,
+        ContactPerson: {
+          name: selectedUser?.name,
+          phone: selectedUser?.phone,
+          email: selectedUser?.email,
+        },
+        DeliveryRequest: {
+          ...DeliveryRequest,
+          Name: selectedUser?.name,
+          Phone: selectedUser?.phone,
+          Region: DeliveryRequest?.address,
+          AddressLine1: DeliveryRequest?.street,
+          AddressLine2: DeliveryRequest?.city,
+        },
+        drugs: ticketDrugs,
+      }),
+      duration: state.visit_type === 1 ? "5" : null,
+      appointmentType:
+        state.visit_type === 1
+          ? $appointmentType.Ebooking
+          : null,
+      startTime:
+        state.visit_type === 1
+          ? state.selectedBookingDateTime
+          : null,
+      insurancePolicyId: bookingPolicyId,
+      visitType:
+        state.VisitMode === 1
+          ? TicketVisitType.InPerson
+          : TicketVisitType.RemoteVideo,
+      timePreference:
+        state.visit_type === 1 ? state.selectedPeriod : null,
+    };
+    setTicketPostData(ticketPostData);
+    setLoading(false);
+    console.log('handleContinueBooking=>>>>', { ticketPostData });
+    const bookingDestination =
+      getDoctorBookingDestination(skipQuestionnaire);
+    const destinationRouteName =
+      bookingDestination === 'appointment'
+        ? $routeNames.myAppointmentScreen
+        : $routeNames.questionnaireScreen;
+
+    if (bookingDestination === 'appointment') {
+      setSelectedPolicies(null);
+    }
+
+    if (replaceRouteKey) {
+      navigation.dispatch({
+        ...StackActions.replace(destinationRouteName),
+        source: replaceRouteKey,
+        target: navigation.getState().key,
+      });
+      return true;
+    }
+
+    $NavigationActions.navigate(destinationRouteName);
+    return true;
+  };
+
+  const renderEstimateConsultTimeFormat = (isoDateTime: string) => {
+    let displayDate = '-- --- ----';
+
+    const date = isoDateTime ? new Date(isoDateTime) : null;
+    const formattedDate = date
+      ? new Intl.DateTimeFormat(language, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      }).format(date)
+      : '-- --- ----';
+
+    if (date && formattedDate !== '-- --- ----') {
+      if (language === 'zh-Hant' || language === 'zh-Hans')
+        displayDate = formattedDate;
+      else {
+        const day = date.getUTCDate();
+        const year = date.getUTCFullYear();
+        const month = date.toLocaleString(language, {
+          month: 'short',
+          timeZone: 'UTC',
+        });
+        displayDate = `${day} ${month}. ${year}`
+      }
+
+    }
+    const formattedTime = date
+      ? dayjs(date).format('HH:mm')
+      : '--:--';
+
+    return (
+      <View style={styles.estimatedTimeContainer}>
+        <SVGCalendarIcon width={24} height={24} />
+        <AppText style={styles.dateString}>
+          {displayDate}
+        </AppText>
+        <SVGClockIcon width={24} height={24} />
+        <AppText style={styles.timeString}>
+          {formattedTime}
+        </AppText>
+      </View>
+    )
+  }
+
+  const canConfirm = useMemo(() => {
+    console.log('canConfirm=', { state, provider, isRequestedGetAddress });
+    return (state.VisitMode !== 0 || state.VisitMode === 0) && provider?.isOnline && isRequestedGetAddress
+    // && state.addresses.length > 0;
+  }, [state, provider, isRequestedGetAddress]);
+
+  const handleContinueBookingRef = useRef(handleContinueBooking);
+  handleContinueBookingRef.current = handleContinueBooking;
+
+  useEffect(() => {
+    const autoBookingAction = resolveAutoBookingAction(
+      autoBookPolicyId,
+      selectedPolicies?.id,
+      Boolean(canConfirm),
+    );
+
+    if (autoBookingAction === 'wait') {
+      return;
+    }
+
+    const replaceRouteKey = autoBookReplaceRouteKey;
+    const returnToDoctorDetail = (): void => {
+      setLoading(false);
+
+      if (!replaceRouteKey) {
+        return;
+      }
+
+      navigation.dispatch({
+        ...StackActions.pop(),
+        source: replaceRouteKey,
+        target: navigation.getState().key,
+      });
+    };
+
+    navigation.setParams({
+      autoBookPolicyId: undefined,
+      autoBookReplaceRouteKey: undefined,
+    });
+
+    if (autoBookingAction === 'return-to-doctor-detail') {
+      returnToDoctorDetail();
+      return;
+    }
+
+    const autoBook = async (): Promise<void> => {
+      try {
+        const booked = await handleContinueBookingRef.current(replaceRouteKey);
+
+        if (!booked) {
+          returnToDoctorDetail();
+        }
+      } catch (error) {
+        console.log(
+          'Exception encountered @ DoctorDetailScreen.autoBookAfterPayment',
+          error,
+        );
+        returnToDoctorDetail();
+      }
+    };
+
+    autoBook().then();
+  }, [
+    autoBookPolicyId,
+    autoBookReplaceRouteKey,
+    canConfirm,
+    navigation,
+    selectedPolicies?.id,
+    setLoading,
+  ]);
+
+  const handlePressPatientInfo = useCallback((): void => {
+    $NavigationActions.navigate($routeNames.myDependantsScreen, {
+      fromAppointmentFlow: true,
+    });
+  }, []);
+
+  const handlePayConsultPass = async (): Promise<void> => {
+    if (!consultPassProduct || payConsultPassInFlightRef.current) {
+      return;
+    }
+
+    payConsultPassInFlightRef.current = true;
+    dismissNoPassModal();
+    setLoading(true);
+
+    try {
+      const response: HpPurchaseRequestResponse | undefined =
+        await $api.heals_pass_product_request({
+          id: consultPassProduct.id,
+          numberOfPasses: 1,
+        });
+
+      if (!response?.id || !response.transactionId) {
+        setCommonModalKey("showErrorModal");
+        setErrorModalText($i18n.t("unknown_error"));
+        setShowErrorModal(true);
+        return;
+      }
+
+      $NavigationActions.navigate($routeNames.productWaitingRoom, {
+        autoBookAfterPayment: shouldAutoBookAfterPayment(skipQuestionnaire),
+        id: response.id,
+        payUrl: `${Config.NEXT_PUBLIC_PAYMENT_URL}${response.transactionId}?lang=${AcceptLanguage()}`,
+        resumeDoctorDetailPlanId: consultPassProduct.id,
+      });
+    } catch (error) {
+      console.log(
+        "Exception encountered @ DoctorDetailScreen.payConsultPass",
+        error,
+      );
+      setCommonModalKey("showErrorModal");
+      setErrorModalText($i18n.t("unknown_error"));
+      setShowErrorModal(true);
+    } finally {
+      payConsultPassInFlightRef.current = false;
+      setLoading(false);
+    }
+  };
+
+  const renderNoPassModal = (): React.ReactElement | null => {
+    if (!noPassModal.visible) {
+      return null;
+    }
+
+    const consultPassPrice = consultPassProduct
+      ? formatConsultPassPrice(consultPassProduct)
+      : "";
+    const noPassCostCopy = splitTextAroundSlot(
+      $i18n.t("consult_no_pass_cost", { price: NO_PASS_PRICE_SLOT }),
+      NO_PASS_PRICE_SLOT,
+    );
+
+    return (
+      <Modal
+        animationType="fade"
+        onRequestClose={dismissNoPassModal}
+        transparent
+        visible
+      >
+        <Pressable
+          accessibilityRole="button"
+          onPress={dismissNoPassModal}
+          style={styles.noPassOverlay}
+          testID="consult-no-pass-overlay"
+        >
+          <Pressable
+            onPress={(): void => undefined}
+            style={styles.noPassCard}
+            testID="consult-no-pass-modal"
+          >
+            <View style={styles.noPassInfo}>
+              <View style={styles.noPassIcon}>
+                <SVGWarningFillIcon
+                  height={scale(66.6667)}
+                  width={scale(66.6667)}
+                />
+              </View>
+              <AppText style={styles.noPassTitle}>
+                {$i18n.t("no_heals_pass")}
+              </AppText>
+              <AppText style={styles.noPassSubtitle}>
+                {noPassCostCopy.before}
+                {noPassCostCopy.hasSlot && consultPassPrice ? (
+                  <AppText style={styles.noPassSubtitlePrice}>
+                    {consultPassPrice}
+                  </AppText>
+                ) : null}
+                {noPassCostCopy.after}
+              </AppText>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.8}
+              onPress={(): void => {
+                handlePayConsultPass().then();
+              }}
+              style={styles.noPassPayButton}
+              testID="consult-no-pass-pay-button"
+            >
+              <AppText style={styles.noPassPayButtonText}>
+                {$i18n.t("consult_pay_and_start", {
+                  price: consultPassPrice,
+                })}
+              </AppText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.8}
+              onPress={dismissNoPassModal}
+              style={styles.noPassCancelButton}
+              testID="consult-no-pass-cancel-button"
+            >
+              <AppText style={styles.noPassCancelButtonText}>
+                {$i18n.t("cancel")}
+              </AppText>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  };
+
+  const renderConfirm = () => {
+    return (
+      <View style={styles.continueContainer}>
+        <TouchableOpacity
+          style={[
+            styles.touchableConfirm,
+            canConfirm
+              ? { opacity: 1 }
+              : { opacity: 0.5 }
+          ]}
+          onPress={() => handleContinueBooking()}
+          disabled={
+            canConfirm
+              ? false
+              : true
+          }
+        >
+          <AppText
+            size='medium'
+            style={styles.confirmText}
+          >
+            {$i18n.t('confirm')}
+          </AppText>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const renderConceirge = () => {
+    return (
+      <View style={styles.concierge}>
+        <AppText style={styles.conciergeText}>
+          {$i18n.t('please_contact')}
+        </AppText>
+        <TouchableOpacity
+          style={styles.conciergePhoneNumberContainer}
+          onPress={() => {
+            // let url = `whatsapp://send?phone=85246271672`;
+            // Linking.openURL(url);
+            $openWhatsApp(Config.NEXT_PUBLIC_CONTACT_NUMBER || '');
+          }}
+        >
+          <AppText style={styles.conciergeText}>
+            {$i18n.t('Concierge Service')}{': '}
+          </AppText>
+          <SVGWhatsAppIcon width={16} height={16} />
+          <AppText style={styles.conciergeContactNumber}>
+            {'+852 4627 1672'}
+          </AppText>
+        </TouchableOpacity>
+      </View>
+    )
+  }
+
+  if (!provider) {
+    return (
+      <ThemeContext.Consumer>
+        {(theme: Theme) => (
+          <>
+            <NavigationBar
+              title={$i18n.t("doctor_details")}
+              rightBt={(
+                <PageRightBt
+                  tag={$routeNames.doctorDetailScreen} />
+              )}
+            />
+            <View style={[theme.uiTheme?.commonStyles.pageContainer, styles.container]}>
+              {loading ? <ActivityIndicator color={APP_THEME_COLOR} /> : null}
+            </View>
+          </>
+        )}
+      </ThemeContext.Consumer>
+    );
+  }
+
+  const renderDoctorAddressInfo = () => {
+    return (
+      <View style={styles.clinicContainer}>
+        <View style={styles.commonContainer}>
+          <SVGHospitalIcon width={20} height={20} />
+          <AppText style={styles.clinicText}>{provider.clinic.name}</AppText>
+        </View>
+        <View style={styles.commonContainer}>
+          <SVGPhoneIcon width={20} height={20} />
+          <TouchableOpacity
+            style={styles.phoneNumberBt}
+            onPress={() => {
+              Linking.openURL(`tel:${state.phoneNumber}`);
+            }}
+          >
+            <AppText style={styles.phoneNumberText}>
+              {state.phoneNumber}
+            </AppText>
+          </TouchableOpacity>
+        </View>
+        <View style={[styles.commonContainer, styles.paddingBottom8]}>
+          <SVGPinIcon width={20} height={20} />
+          <AppText style={styles.clinicText}>{provider?.clinic?.address}</AppText>
+        </View>
+      </View>
+    );
+  }
+
+  const getDeliveryAddress = (): DeliveryAddressFields => {
+    const selectedAddress = resolveDeliveryAddress(
+      state.addresses,
+      user?.selectedAddress ??
+      state.addresses[selectedAddressIdx] ??
+      state.selecedAddressInMedicationDeliveryModal,
+    );
+
+    if (!selectedAddress?.fields?.length) {
+      return {};
+    }
+
+    const defaultAddress = selectedAddress.fields;
+    let label = '';
+    let contactPerson = '';
+    let contactNumber = '';
+    let address = '';
+    let street = '';
+    let city = '';
+    let _state = '';
+    let countryCode = '';
+    let country = '';
+    let zipcode = '';
+
+    if (defaultAddress.length > 0) {
+      label = findValueWithKey(defaultAddress, 'label');
+      contactPerson = findValueWithKey(defaultAddress, 'contactPerson');
+      contactNumber = findValueWithKey(defaultAddress, 'contactNumber');
+      address = findValueWithKey(defaultAddress, 'address');
+      street = findValueWithKey(defaultAddress, 'street');
+      city = findValueWithKey(defaultAddress, 'city');
+      _state = findValueWithKey(defaultAddress, 'state');
+      countryCode = findValueWithKey(defaultAddress, 'country');
+      country = $i18n.t(getCountryNameByCode(countryCode)); // Convert country code to name
+      zipcode = findValueWithKey(defaultAddress, 'zipcode');
+    }
+
+    return {
+      label,
+      contactPerson,
+      contactNumber,
+      address,
+      street,
+      city,
+      _state,
+      country,
+      zipcode
+    }
+  }
+
+  const renderPatientInfo = (): React.ReactElement => {
+    const patientName = selectedDependant?.name ?? '';
+    const patientContact = selectedDependant?.contact ?? '';
+
+    return (
+      <TouchableOpacity
+        accessibilityLabel={`${$i18n.t('patient_information')}. ${patientName}`}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: true }}
+        activeOpacity={1}
+        disabled
+        onPress={handlePressPatientInfo}
+        style={styles.info}
+        testID="doctor-detail-patient-info"
+      >
+        <View style={styles.patientInfoRow}>
+          <View style={styles.patientInfoContent}>
+            <AppText style={styles.patientInfo}>
+              {$i18n.t('product.contact.title')}
+            </AppText>
+            <View style={styles.selectAddressContainer}>
+              <View style={styles.commonSelectAddressContainer}>
+                <SVGPeopleIcon />
+                <AppText style={styles.selectAddressFont}>
+                  {patientName}
+                </AppText>
+              </View>
+              <View style={styles.commonSelectAddressContainer2}>
+                <SVGPhoneDarkIcon />
+                <AppText style={styles.selectAddressFont}>
+                  {patientContact}
+                </AppText>
+              </View>
+            </View>
+          </View>
+        </View>
+      </TouchableOpacity>
+    )
+  }
+
+  const renderSelectedAddress = () => {
+    const {
+      contactPerson,
+      contactNumber,
+      address,
+      street,
+      city,
+      _state,
+      country,
+      zipcode,
+    } = getDeliveryAddress();
+    console.log('renderSelectedAddress=>>>>', { contactPerson, contactNumber, address, street, city, _state, country, zipcode });
+
+    return (
+      <View style={styles.info}>
+        <View
+          style={[
+            styles.selectDeliverAddressContainer2,
+            contactPerson && styles.deliveryAddressMainContainer
+
+          ]}
+        >
+          <View style={styles.deliveryContainerTruck}>
+            <SVGTruckGreenIcon color={APP_THEME_COLOR} />
+            <AppText style={styles.deliveryAddressTxt}>
+              {$i18n.t('delivery_address')}
+            </AppText>
+          </View>
+          <DeliveryAddressSheet
+            showEdit={false}
+            setSelectedAddress={(e) => {
+              setState((prevState) => {
+                return {
+                  ...prevState,
+                  selecedAddressInMedicationDeliveryModal: state?.addresses && state?.addresses?.length > 0 ? state?.addresses[e] : null,
+                };
+              });
+              setSelectedAddressIdx(e)
+              set_User({
+                ...user,
+                selectedAddress: state?.addresses && state?.addresses?.length > 0 ? state?.addresses[e] : null,
+              });
+            }}
+            onCallback={async () => {
+              await getAddresses();
+            }}
+          />
+        </View>
+        {contactPerson && (
+          <View style={styles.selectAddressContainer}>
+            <View style={styles.commonSelectAddressContainer}>
+              <SVGPeopleIcon />
+              <AppText style={styles.selectAddressFont}>
+                {contactPerson}
+              </AppText>
+            </View>
+            <View style={styles.commonSelectAddressContainer}>
+              <SVGPhoneDarkIcon />
+              <AppText style={styles.selectAddressFont}>
+                {contactNumber}
+              </AppText>
+            </View>
+            <View style={[styles.commonSelectAddressContainer, { paddingBottom: 0 }]}>
+              <SVGLocationPinIcon />
+              <AppText style={styles.selectAddressFont}>
+                {address} {street} {city} {_state} {country} {zipcode}
+              </AppText>
+            </View>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  return (
+    <ThemeContext.Consumer>
+      {(theme: Theme) => {
+        const showMatchedDoctor = shouldShowMatchedDoctor(
+          Boolean(recommendedGpQuery),
+          selectedPolicies?.plan.id ?? plan?.id,
+          recommendedGpQuery?.planId,
+        );
+        const disable_eQueue =
+          provider.type.includes("tc-queuing") ||
+          provider.type.includes("pv-queuing");
+        const disable_ebook =
+          provider.type.includes("tc-booking") ||
+          provider.type.includes("pv-booking");
+
+        const hasEQueue = provider.type.includes("tc-queuing") || provider.type.includes("pv-queuing");
+        const hasEBooking = provider.type.includes("tc-booking") || provider.type.includes("pv-booking");
+
+        return (
+          <>
+            <NavigationBar
+              title={$i18n.t(
+                recommendedGpQuery && !showMatchedDoctor
+                  ? "see_a_doctor"
+                  : "doctor_details",
+              )}
+              rightBt={(
+                <PageRightBt
+                  tag={$routeNames.doctorDetailScreen} />
+              )}
+            />
+            <View style={[theme.uiTheme?.commonStyles.pageContainer, styles.container]}>
+              <ScrollView
+                style={[scrollViewStyle.scrollViewStyle, styles.container]}
+                contentContainerStyle={[
+                  scrollViewStyle.contentContainerStyle,
+                  styles.paddinbBottomScrollView,
+                  { paddingBottom: 142 }
+                ]}
+                alwaysBounceVertical={true}
+                showsHorizontalScrollIndicator={false}
+                horizontal={false}
+                showsVerticalScrollIndicator={false}
+              >
+                {showMatchedDoctor ? (
+                  <View
+                    style={[{
+                      justifyContent: 'center',
+                      alignContent: 'center',
+                      alignItems: 'center',
+                    }, styles.info]
+                    }
+                  >
+                    <DoctorAvatar
+                      id={provider.doctor.id}
+                      style={styles.avatar}
+                    />
+                    <View style={styles.doctorNameContainer}>
+                      <AppText
+                        style={styles.docName}
+                      >
+                        {provider.doctor?.name}
+                      </AppText>
+                      <View style={styles.spaceIconDocName}>
+                        <SVGBookmarkIcon color={APP_THEME_COLOR} width={20} height={20} />
+                      </View>
+                      <View style={styles.spaceIconDocName}>
+                        <SVGVideoIcon color={APP_THEME_COLOR} width={20} height={20} />
+                      </View>
+                    </View>
+                    {provider?.doctor?.specialties
+                      ? provider.doctor.specialties.map((item: string, index: number) => {
+                        return (
+                          <AppText
+                            key={`${item}-${index}`}
+                            style={styles.specialty}
+                          >
+                            {item}
+                          </AppText>
+                        )
+                      })
+                      : <></>
+                    }
+                    <>
+                      <View style={[styles.brokenLine, { marginBottom: 0 }]} />
+                      {renderDoctorAddressInfo()}
+                    </>
+                  </View>
+                ) : null}
+                <View style={styles.info}>
+                  <View style={styles.peopleQueueContainer}>
+                    <View style={styles.peopleQueueContainer}>
+                      <SVGPeopleQueuIcon width={16} height={16} />
+                      <AppText style={styles.peopleQueueText}>
+                        {$i18n.t('people_ahead_now')}
+                      </AppText>
+                    </View>
+                    <View style={{ marginRight: 16 }}>
+                      <AppText style={styles.peopleQueueTextNumber}>
+                        {provider?.queuePosition > 0 ? provider?.queuePosition - 1 : 0}
+                      </AppText>
+                    </View>
+                  </View>
+                  <View style={styles.brokenLine} />
+                  <AppText style={styles.visitModeText}>
+                    {$i18n.t("dsi.visit_type")}
+                  </AppText>
+                  <View style={styles.visitTypeContainer}>
+                    <TouchableOpacity
+                      style={[
+                        styles.radioBt1,
+                        state.visit_type === 0 && styles.radioBtSelected,
+                      ]}
+                      disabled={!disable_eQueue}
+                      onPress={() => {
+                        setState((prevState) => {
+                          return {
+                            ...prevState,
+                            visit_type: 0,
+                          };
+                        });
+                      }}
+                    >
+                      <View style={styles.visitTypeContainerInner}>
+                        <Image
+                          source={
+                            state.visit_type === 0
+                              ? $assets.radio()
+                              : $assets.radio_unselect()
+                          }
+                          style={[
+                            styles.radioImg,
+                            state.visit_type === 0 && styles.radioImgSelected,
+                          ]}
+                        />
+                        <AppText
+                          style={[
+                            styles.radioBtText,
+                            !disable_eQueue && {
+                              color: "rgba(60, 60, 67, 0.18)",
+                            },
+                          ]}
+                        >
+                          {$i18n.t("e_queue")}
+                        </AppText>
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.radioBt1,
+                        state.visit_type === 1 && styles.radioBtSelected,
+                      ]}
+                      disabled={!disable_ebook || !provider?.isOnline}
+                      onPress={() => {
+                        setState((prevState) => {
+                          return {
+                            ...prevState,
+                            visit_type: 1,
+                          };
+                        });
+                      }}
+                    >
+                      <View style={styles.visitTypeContainerInner}>
+                        <Image
+                          source={
+                            state.visit_type === 1
+                              ? $assets.radio()
+                              : $assets.radio_unselect()
+                          }
+                          style={[
+                            styles.radioImg,
+                            state.visit_type === 1 && styles.radioImgSelected,
+                          ]}
+                        />
+                        <AppText
+                          style={[
+                            styles.radioBtText,
+                            !disable_ebook && {
+                              color: "rgba(60, 60, 67, 0.18)",
+                            },
+                            !provider?.isOnline && { color: 'rgba(59, 107, 137, 0.35)' }
+                          ]}
+                        >
+                          {$i18n.t("e_book")}
+                        </AppText>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                  {state.visit_type === 0 ? (
+                    <>
+                      <View style={styles.estimateAvailableConsultationTimeContainer}>
+                        <AppText
+                          style={[
+                            styles.pageCardRowText,
+                            { marginLeft: scale(0) },
+                          ]}
+                        >
+                          {$i18n.t("estimated_start_time")}
+                        </AppText>
+                      </View>
+                      {renderEstimateConsultTimeFormat(
+                        resolveEstimatedConsultTime(
+                          shouldUseProviderQueueExpectedTime(
+                            Boolean(recommendedGpQuery),
+                            Boolean(routeProvider),
+                          ),
+                          provider?.queueExpectedTime,
+                          state.selectedProvider?.ticketingState
+                            ?.expectedCallDateTimeUtc,
+                        ),
+                      )}
+                    </>)
+                    : <>
+                      <View style={styles.estimateAvailableConsultationTimeContainer}>
+                        <AppText style={styles.pageCardRowText}>
+                          {$i18n.t("consult_time")}
+                        </AppText>
+                      </View>
+                      <View style={styles.visitTypeContainer}>
+                        <TouchableOpacity
+                          style={[
+                            styles.radioBt1,
+                            state.selectedPeriod === "AM" && styles.radioBtSelected,
+                          ]}
+                          disabled={!disable_eQueue}
+                          onPress={() => {
+                            setState((prevState) => {
+                              return {
+                                ...prevState,
+                                selectedPeriod: "AM",
+                              };
+                            });
+                          }}
+                        >
+                          <View style={styles.visitTypeContainerInner}>
+                            <Image
+                              source={
+                                state.selectedPeriod === "AM"
+                                  ? $assets.radio()
+                                  : $assets.radio_unselect()
+                              }
+                              style={[
+                                styles.radioImg,
+                                state.selectedPeriod === "AM" && styles.radioImgSelected,
+                              ]}
+                            />
+                            <AppText
+                              style={[
+                                styles.radioBtText,
+                                !disable_eQueue && {
+                                  color: "rgba(60, 60, 67, 0.18)",
+                                },
+                              ]}
+                            >
+                              {$i18n.t("book_morning")}
+                            </AppText>
+                          </View>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[
+                            styles.radioBt1,
+                            state.selectedPeriod === "PM" && styles.radioBtSelected,
+                          ]}
+                          disabled={!disable_ebook}
+                          onPress={() => {
+                            setState((prevState) => {
+                              return {
+                                ...prevState,
+                                selectedPeriod: "PM",
+                              };
+                            });
+                          }}
+                        >
+                          <View style={styles.visitTypeContainerInner}>
+                            <Image
+                              source={
+                                state.selectedPeriod === "PM"
+                                  ? $assets.radio()
+                                  : $assets.radio_unselect()
+                              }
+                              style={[
+                                styles.radioImg,
+                                state.selectedPeriod === "PM" && styles.radioImgSelected,
+                              ]}
+                            />
+                            <AppText
+                              style={[
+                                styles.radioBtText,
+                                !disable_eQueue && {
+                                  color: "rgba(60, 60, 67, 0.18)",
+                                },
+                              ]}
+                            >
+                              {$i18n.t("book_afternoon")}
+                            </AppText>
+                          </View>
+                        </TouchableOpacity>
+                      </View>
+                      <TouchableOpacity
+                        style={[
+                          styles.radioButtonContainerNoPref,
+                          state.selectedPeriod === "No" && styles.radioBtSelected,
+                        ]}
+                        disabled={!disable_eQueue}
+                        onPress={() => {
+                          setState((prevState) => {
+                            return {
+                              ...prevState,
+                              selectedPeriod: "No",
+                            };
+                          });
+                        }}
+                      >
+                        <View style={styles.ebookContainerNoPref}>
+                          <Image
+                            source={
+                              state.selectedPeriod === "No"
+                                ? $assets.radio()
+                                : $assets.radio_unselect()
+                            }
+                            style={[
+                              styles.radioImg,
+                              state.selectedPeriod === "No" && styles.radioImgSelected,
+                            ]}
+                          />
+                          <AppText
+                            style={[
+                              styles.radioBtText,
+                              !disable_eQueue && {
+                                color: "rgba(60, 60, 67, 0.18)",
+                              },
+                            ]}
+                          >
+                            {$i18n.t("book_no_perference")}
+                          </AppText>
+                        </View>
+                      </TouchableOpacity>
+                      <AppText
+                        style={styles.pageCardRowText}
+                      >
+                        {$i18n.t("book_period_error")}
+                      </AppText>
+                    </>
+                  }
+                  <View style={styles.noteContainer}>
+                    <View style={styles.containerInnerNote}>
+                      <SVGInfoRedIcon />
+                    </View>
+                    <AppText style={styles.completeInfoNote}>
+                      {$i18n.t('complete_info_note')}
+                    </AppText>
+                  </View>
+                  {!hasEBooking || !hasEQueue || !provider?.isOnline ? renderConceirge() : null}
+                  {/* https://app.clickup.com/t/8553538/TECH-7901?comment=90180190609324&threadedComment=90180190612546 */}
+                  {renderPatientInfo()}
+                  {renderSelectedAddress()}
+                </View>
+              </ScrollView>
+            </View>
+            {renderNoPassModal()}
+            {renderConfirm()}
+          </>
+        );
+      }}
+    </ThemeContext.Consumer>
+  );
+};
+export default memo(DoctorDetailScreen);
