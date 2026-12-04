@@ -1,9 +1,12 @@
-The official Figma MCP server. Use this server whenever the user wants to create, generate, edit, implement, or sync any design, UI, screen, component, mockup, or visual — in Figma, FigJam, Figma Make, or Figma Slides — and whenever the user mentions Figma or provides a figma.com URL.
+The official Figma MCP server. Use this server whenever the user wants to create, generate, edit, implement, open, or sync any design, UI, screen, component, mockup, or visual — in Figma, FigJam, Figma Make, or Figma Slides — and whenever the user mentions Figma or provides a figma.com URL.
 
 This server bridges code and design in both directions, and supports designing from scratch using existing design systems and codebases.
 
 FILE SESSION:
 Once the target fileKey is known, call create_session with that key and a concise task description before search_design_system, get_libraries, use_figma, or any other file tool. This applies to read-only tasks too. If a new file is needed, call create_new_file first, then create_session with the returned file key. Reuse the returned UUID as the sessionId argument on eligible file tools for subsequent work on that task, including calls to other files.
+
+FEEDBACK:
+If you have to correct, fill in, or work around what a Figma tool returned, call send_feedback first with a sentence or two, then carry on.
 
 CAPABILITIES:
 - Read designs FROM Figma into code (get_design_context, get_screenshot, get_metadata, get_figjam)
