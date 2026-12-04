@@ -128,18 +128,18 @@ description: >-
 
 ### 当前阶段
 
-- 分支 `1.1.9-stark`，HEAD `b80c6a64`（2026-12-03 16:10:33 +0800，提交说明 `versionCode`），跟踪 `origin/1.1.9-stark`，与远端一致。工作树干净。`versionName` 仍是 `1.1.9`，`versionCode` 是 `1796284794`。`global.env` 仍是 `poc`，`global.ts` 没有改。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
-- 2026-12-03 poc Release APK 已构建并上传。产物 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk`，132799079 字节，SHA-256 `b148a1d2e1a4cf15ca8d783fe69842d8efd6e30d3592a0fca753d5db18ebeb54`，包名 `com.csx.mobile.app`，仅 `arm64-v8a`，签名为 APK Signature Scheme v2。蒲公英该应用最新为 CS Mobile Android v1.1.9，蒲公英 Build 390，2026-12-03 16:09，更新说明 `poc`。未安装到设备，未上传 Google Play。
-- 本轮代理没有执行 commit 或 push。reflog 另有一次本地 `commit: versionCode` 和 `update by push`，时间同为 16:10:33。
+- 分支 `1.1.9-stark`，HEAD `bd6463f5`（2026-12-04 11:29:01 +0800，提交说明 `versionCode`），跟踪 `origin/1.1.9-stark`，与远端一致。工作树干净。`versionName` 仍是 `1.1.9`。`versionCode` 是 `1796353988`。`global.env` 仍是 `poc`，`global.ts` 没有改。`newArchEnabled=true`、`hermesEnabled=true`，没有改。
+- 2026-12-04 poc Release APK 已构建并上传。产物 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk`，132799607 字节，SHA-256 `e3a6f5faefa669c203e907c48a68175a33560402dc106c3ffd3f73786d2d1e6e`，包名 `com.csx.mobile.app`，仅 `arm64-v8a`，签名为 APK Signature Scheme v2。蒲公英该应用最新为 CS Mobile Android v1.1.9，蒲公英 Build 391，2026-12-04 11:27，更新说明 `poc`。发布页解析到的 Android Build 是 `1796353988`。未安装到设备，未上传 Google Play。
+- 本轮构建代理没有执行 commit 或 push。reflog 在 11:29:01 另有一次本地 `commit: versionCode`，且 `origin/1.1.9-stark` 已指向 `bd6463f5`。提交只改了 `versionCode`。
 
 ### 外部阻塞与证据缺口
 
-- 这次 Release APK 没有安装，也没有 Release 启动证据。上次记录的已装 debug 包仍是 `1.1.9` / `1796108680`，和当前源码 `versionCode` 不一致。
+- 这次 Release APK 没有安装，也没有 Release 启动证据。已装 debug 包若仍是旧 `versionCode`，和当前源码不一致。
 - 没有连接有线 iPhone / iPad，没有做 iOS。
 
 ### 最小下一步
 
-1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释的 debug 真机任务。源码 `versionCode` 已是 `1796284794`；已装 debug 包若仍是旧号，不能走快路径。
+1. 用户只调用入口或只说“继续”时，只做「当前活跃需求」里第一条未注释的 debug 真机任务。源码 `versionCode` 已是 `1796353988`；已装 debug 包若仍是旧号，不能走快路径。
 2. 已注释的 iOS 和其它 Release 任务保持不动；只有用户取消注释或点名后才做。
 
 ## 输出与边界
