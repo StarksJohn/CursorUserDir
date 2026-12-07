@@ -20,7 +20,11 @@
         "type": "string"
       },
       "body": {
-        "description": "The body/description of the issue (markdown supported where the provider allows)",
+        "description": "The body/description of the issue (markdown; converted to Jira's format for Jira. Azure DevOps expects HTML)",
+        "type": "string"
+      },
+      "issue_type": {
+        "description": "Issue type. Jira only (e.g. Bug, Story, Task); defaults to Task.",
         "type": "string"
       },
       "labels": {
@@ -31,18 +35,20 @@
         "type": "array"
       },
       "provider": {
-        "description": "Specify the issue provider",
+        "description": "Specify the issue provider. Default is BITBUCKET",
         "enum": [
           "github",
           "gitlab",
           "jira",
           "azure",
-          "linear"
+          "azure_devops_server",
+          "linear",
+          "trello"
         ],
         "type": "string"
       },
       "repository_name": {
-        "description": "Repository name. Required for GitHub/GitLab; for Jira this is the project key",
+        "description": "Repository name. Required for GitHub/GitLab; required for Jira, where it is the project key (e.g. GKCLI)",
         "type": "string"
       },
       "repository_organization": {

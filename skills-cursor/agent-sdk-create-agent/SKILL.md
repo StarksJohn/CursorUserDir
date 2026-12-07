@@ -12,11 +12,11 @@ environments:
 ---
 # Create an Agent SDK agent
 
-1. **Sign in (local only).** In a local terminal, run `npx --yes "@grok/agent-sdk@0.7.7" whoami`
-   and run `npx --yes "@grok/agent-sdk@0.7.7" login` only when it reports no credential. In a
+1. **Sign in (local only).** In a local terminal, run `npx --yes "@grok/agent-sdk@0.7.8" whoami`
+   and run `npx --yes "@grok/agent-sdk@0.7.8" login` only when it reports no credential. In a
    Cloud Agent with `cursor-agent-sdk` MCP tools, skip CLI login.
 2. **Interview.** Two `AskQuestion` rounds, then a plan gate.
-3. **Scaffold.** `npx --yes "@grok/agent-sdk@0.7.7" init` (pass `--json` in a Cloud Agent so it
+3. **Scaffold.** `npx --yes "@grok/agent-sdk@0.7.8" init` (pass `--json` in a Cloud Agent so it
    skips login), then shape the files.
 4. **Verify.** `validate` / `info` / `tool call`, then a model turn
    locally or a test branch deploy in a Cloud Agent.
@@ -50,7 +50,7 @@ If a linked skill is not available, read its docs page instead:
 - If `AskQuestion` is missing or the user skips, state defaults
   in one list and proceed.
 
-<!-- interview:start (generated from the npx --yes "@grok/agent-sdk@0.7.7" init questions; do not edit by hand) -->
+<!-- interview:start (generated from the npx --yes "@grok/agent-sdk@0.7.8" init questions; do not edit by hand) -->
 ### Round 1: identity
 
 | Question | Options | Guidance |
@@ -82,8 +82,8 @@ something". Write files only after approval.
 
 | Purpose | Shape |
 | --- | --- |
-| Slack chat | `slackChannel({ envPrefix })` + suggested prompts. `npx --yes "@grok/agent-sdk@0.7.7" slack create` mints the bot. Prefix: `~/.cursor/skills-cursor/agent-sdk-setup-slack/SKILL.md` |
-| Teams chat | `teamsChannel()`, or `teamsChannel({ envPrefix })` for one bot per agent. `npx --yes "@grok/agent-sdk@0.7.7" channels teams init` writes it for the user's Azure Bot. Setup: `~/.cursor/skills-cursor/agent-sdk-setup-teams/SKILL.md` |
+| Slack chat | `slackChannel({ envPrefix })` + suggested prompts. `npx --yes "@grok/agent-sdk@0.7.8" slack create` mints the bot. Prefix: `~/.cursor/skills-cursor/agent-sdk-setup-slack/SKILL.md` |
+| Teams chat | `teamsChannel()`, or `teamsChannel({ envPrefix })` for one bot per agent. `npx --yes "@grok/agent-sdk@0.7.8" channels teams init` writes it for the user's Azure Bot. Setup: `~/.cursor/skills-cursor/agent-sdk-setup-teams/SKILL.md` |
 | PR review with host prep | Channel `callTool` into a trimmed workspace `pr/` tree |
 | GitHub automation | `githubChannel()` hooks, replay fixtures |
 | Domain assistant | Server tools + one MCP connection + a skill |
@@ -129,7 +129,7 @@ Smells: prose builders in `.ts` (write `.md`); `bot/lib/` +
 ## Scaffold
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.7" init ./<slug> --json
+npx --yes "@grok/agent-sdk@0.7.8" init ./<slug> --json
 ```
 
 `--json` writes the project, runs `npm install`, and never blocks on
@@ -140,10 +140,10 @@ if you want the interactive sign-in prompt. Then shape it:
 2. Real `instructions.md`. Replace `echo.ts`.
 3. Chosen `channels/`, `mcp-connections/`, `skills/`,
    `subagents/<id>/` (needs `description`), `schedules/`, `hooks/`.
-   Slack: `npx --yes "@grok/agent-sdk@0.7.7" slack create --dir ./<slug> --name "<Name>"`,
+   Slack: `npx --yes "@grok/agent-sdk@0.7.8" slack create --dir ./<slug> --name "<Name>"`,
    not a hand-written channel. Manual Slack app:
-   `npx --yes "@grok/agent-sdk@0.7.7" slack init --manual` (Slack CLI, or paste at
-   api.slack.com). Teams: `npx --yes "@grok/agent-sdk@0.7.7" channels teams init --dir ./<slug>
+   `npx --yes "@grok/agent-sdk@0.7.8" slack init --manual` (Slack CLI, or paste at
+   api.slack.com). Teams: `npx --yes "@grok/agent-sdk@0.7.8" channels teams init --dir ./<slug>
    --app-id <id> --tenant-id <id>` with the client secret on stdin,
    not a hand-written channel.
 4. Blank init writes `evals/evals.config.ts` (`maxConcurrency: 20`,
@@ -157,10 +157,10 @@ Stay on deps the Agent SDK already ships (`zod`,
 ## Verify
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.7" validate --dir ./<slug>
-npx --yes "@grok/agent-sdk@0.7.7" info --dir ./<slug> --json
-npx --yes "@grok/agent-sdk@0.7.7" tool call <tool> --dir ./<slug> --input '{…}'
-npx --yes "@grok/agent-sdk@0.7.7" eval --dir ./<slug> --list
+npx --yes "@grok/agent-sdk@0.7.8" validate --dir ./<slug>
+npx --yes "@grok/agent-sdk@0.7.8" info --dir ./<slug> --json
+npx --yes "@grok/agent-sdk@0.7.8" tool call <tool> --dir ./<slug> --input '{…}'
+npx --yes "@grok/agent-sdk@0.7.8" eval --dir ./<slug> --list
 npx tsc --noEmit -p ./<slug>
 ```
 
@@ -170,7 +170,7 @@ values: object literals or `type` aliases, not `interface` types.
 ### Cloud Agent (with `cursor-agent-sdk` MCP tools)
 
 Cloud Agent VMs do not carry a local Cursor credential, so skip
-`npx --yes "@grok/agent-sdk@0.7.7" run` and `npx --yes "@grok/agent-sdk@0.7.7" eval` in the VM. Never ask the user to
+`npx --yes "@grok/agent-sdk@0.7.8" run` and `npx --yes "@grok/agent-sdk@0.7.8" eval` in the VM. Never ask the user to
 add `CURSOR_SERVICE_ACCOUNT_KEY` or any `CURSOR_*` secret to a Cloud
 Agent environment.
 
@@ -201,15 +201,15 @@ Agent environment.
 
 Without `cursor-agent-sdk` MCP tools, model turns need a Cursor
 credential (`CURSOR_API_KEY`, then `CURSOR_API_KEY_FILE`, then
-`CURSOR_SERVICE_ACCOUNT_KEY`, then `npx --yes "@grok/agent-sdk@0.7.7" login`). Without one,
+`CURSOR_SERVICE_ACCOUNT_KEY`, then `npx --yes "@grok/agent-sdk@0.7.8" login`). Without one,
 finish the key-free checks, confirm `run` fails with only the API-key
 error, and hand these over:
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.7" run --dir ./<slug> --message "<fixture prompt>"
-npx --yes "@grok/agent-sdk@0.7.7" serve --dir ./<slug> --mode single --dev
+npx --yes "@grok/agent-sdk@0.7.8" run --dir ./<slug> --message "<fixture prompt>"
+npx --yes "@grok/agent-sdk@0.7.8" serve --dir ./<slug> --mode single --dev
 # http://127.0.0.1:3000/playground
-npx --yes "@grok/agent-sdk@0.7.7" eval --dir ./<slug>
+npx --yes "@grok/agent-sdk@0.7.8" eval --dir ./<slug>
 ```
 
 Serve only this agent's directory. Session files land in the
@@ -219,9 +219,9 @@ Finish gate (local). Before the report, these pass. Fix each error
 first:
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.7" validate --dir ./<slug>
+npx --yes "@grok/agent-sdk@0.7.8" validate --dir ./<slug>
 npx tsc --noEmit -p ./<slug>
-npx --yes "@grok/agent-sdk@0.7.7" run --dir ./<slug> --message "<realistic first message>"
+npx --yes "@grok/agent-sdk@0.7.8" run --dir ./<slug> --message "<realistic first message>"
 ```
 
 Show the reply word for word. Without a credential, `run` may fail
@@ -273,21 +273,21 @@ Without `cursor-agent-sdk` MCP tools (local terminal fallback):
 
 ## Test it locally
 
-Commands for `npx --yes "@grok/agent-sdk@0.7.7" dev ./<slug>` (playground URL) and
-`npx --yes "@grok/agent-sdk@0.7.7" eval --dir ./<slug>`, and what the person sees.
+Commands for `npx --yes "@grok/agent-sdk@0.7.8" dev ./<slug>` (playground URL) and
+`npx --yes "@grok/agent-sdk@0.7.8" eval --dir ./<slug>`, and what the person sees.
 
 ## Deploy it
 
 1. If the project is not in a git repository, create one and
    add a remote.
 2. Commit the project and push it to a branch.
-3. Slack only: run `npx --yes "@grok/agent-sdk@0.7.7" slack create --dir ./<slug> --env prod`.
-4. Run `npx --yes "@grok/agent-sdk@0.7.7" validate --dir ./<slug>`, then
-   `npx --yes "@grok/agent-sdk@0.7.7" deploy --dir ./<slug> --dry-run`.
-5. Run `npx --yes "@grok/agent-sdk@0.7.7" deploy --dir ./<slug>` in your own terminal.
+3. Slack only: run `npx --yes "@grok/agent-sdk@0.7.8" slack create --dir ./<slug> --env prod`.
+4. Run `npx --yes "@grok/agent-sdk@0.7.8" validate --dir ./<slug>`, then
+   `npx --yes "@grok/agent-sdk@0.7.8" deploy --dir ./<slug> --dry-run`.
+5. Run `npx --yes "@grok/agent-sdk@0.7.8" deploy --dir ./<slug>` in your own terminal.
    The first deploy prints an alias token one time. Save it in
    a password manager.
-6. Run `npx --yes "@grok/agent-sdk@0.7.7" session create --slug <slug> --message "<test>" --wait`.
+6. Run `npx --yes "@grok/agent-sdk@0.7.8" session create --slug <slug> --message "<test>" --wait`.
 7. Manage the agent at https://cursor.com/dashboard/deployed-agents.
 ```
 
@@ -304,13 +304,13 @@ Agree fixtures, success criteria, and a freeze line, then follow
 
 - **Local terminal:** once a local smoke turn passes, seed from the
   smoke session under the project state directory.
-- **Cloud Agent:** because the VM skips `npx --yes "@grok/agent-sdk@0.7.7" run` and
-  `npx --yes "@grok/agent-sdk@0.7.7" eval`, no local smoke session exists in the state
+- **Cloud Agent:** because the VM skips `npx --yes "@grok/agent-sdk@0.7.8" run` and
+  `npx --yes "@grok/agent-sdk@0.7.8" eval`, no local smoke session exists in the state
   directory; seed fixtures from the prompts and replies you tested in
-  the hosted playground (or run `npx --yes "@grok/agent-sdk@0.7.7" run` in a local terminal).
+  the hosted playground (or run `npx --yes "@grok/agent-sdk@0.7.8" run` in a local terminal).
 
 GitHub: snapshot
-`npx --yes "@grok/agent-sdk@0.7.7" github replay ... --dry-run --fixtures-dir fixtures/github`.
+`npx --yes "@grok/agent-sdk@0.7.8" github replay ... --dry-run --fixtures-dir fixtures/github`.
 
 Do not deploy or post to real Slack/GitHub beyond the smoke the
 user asked for. If the plan grows past ~10 files, cut scope.

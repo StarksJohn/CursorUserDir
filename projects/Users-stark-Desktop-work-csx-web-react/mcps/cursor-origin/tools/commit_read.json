@@ -1,6 +1,6 @@
 {
   "name": "commit_read",
-  "description": "Read one commit in an Origin-hosted repository. Choose a single view: metadata, files, or a bounded patch. view defaults to metadata.",
+  "description": "Read one commit in an Origin-hosted repository. Choose a single view: metadata, files, or a bounded patch. view defaults to metadata. A patch with no line range stops at 256 KiB and sets truncated. A line range returns at most 500 lines and also stops at 256 KiB. A line the cap cuts ends with …, and truncated is set. Lines before startLine are counted and dropped, so the result stays within that window. The scan takes longer when startLine is further into the patch.",
   "arguments": {
     "type": "object",
     "properties": {
