@@ -1,0 +1,27 @@
+---
+pid: 17240
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "export PATH=\"/Users/stark/.nvm/versions/node/v20.20.2/bin:$PATH\"; hash -r; echo \"node=$(node -v)\"; pnpm dev:csx:internal"
+title: "Start csx-web-react against 29 intranet dev"
+status: running  
+started_at: 2026-12-08T08:46:59.835Z
+running_for_ms: 755081   
+---
+node=v20.20.2
+
+> csx-web-react@1.0.1 dev:csx:internal /Users/stark/Desktop/work/csx-web-react
+> NEXT_PUBLIC_CSX_SYSTEM=csx NEXT_PUBLIC_CSX_ENV=dev CSX_LOCAL_PROXY_TARGET=http://192.168.99.29:8083 CSX_LOCAL_TENANT_ORIGIN=http://192.168.99.29:8083 node scripts/dev-with-csx-proxy.mjs
+
+[csx-local-proxy] http://192.168.99.29:8083 -> http://127.0.0.1:3100
+[csx-local-proxy] Tenant origin: http://192.168.99.29:8083
+▲ Next.js 16.1.1 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.4:3000
+
+✓ Starting...
+✓ Ready in 14.1s
+○ Compiling / ...
+ GET / 200 in 6.3s (compile: 6.0s, render: 282ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 933ms (compile: 705ms, render: 229ms)
+ GET / 200 in 79ms (compile: 27ms, render: 52ms)
+ GET / 200 in 83ms (compile: 3ms, render: 80ms)
