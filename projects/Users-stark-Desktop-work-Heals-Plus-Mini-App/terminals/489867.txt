@@ -1,0 +1,15 @@
+---
+pid: 13121
+cwd: "/Users/stark/Desktop/work/Heals Plus Mini App"
+command: "dscacheutil -q host -a name payment-stg.heals.asia; echo '--- yedpay ---'; dscacheutil -q host -a name api-staging.yedpay.com; echo '--- dig ---'; dig +time=3 +tries=1 payment-stg.heals.asia A | rg ';; flags|payment-stg|ANSWER|timed'"
+title: "查看支付域名当前解析到的地址"
+status: failed   
+started_at: 2026-12-09T02:30:13.821Z
+running_for_ms: 39594    
+---
+
+---
+exit_code: unknown
+elapsed_ms: 39594
+ended_at: 2026-12-09T02:30:53.415Z
+---

@@ -1,0 +1,15 @@
+---
+pid: 13165
+cwd: "/Users/stark/Desktop/work/Heals Plus Mini App"
+command: "kill 13121 2>/dev/null; python3 - <<'PY'\nimport socket\nsocket.setdefaulttimeout(4)\nfor host in [\"payment-stg.heals.asia\",\"api-staging.yedpay.com\"]:\n    try:\n        print(host, socket.getaddrinfo(host, 443)[:2])\n    except Exception as e:\n        print(host, type(e).__name__, e)\nPY"
+title: "短超时解析两个支付域名"
+status: failed   
+started_at: 2026-12-09T02:30:53.221Z
+running_for_ms: 35749    
+---
+
+---
+exit_code: unknown
+elapsed_ms: 35749
+ended_at: 2026-12-09T02:31:28.970Z
+---

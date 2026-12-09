@@ -1,0 +1,40 @@
+---
+pid: 18934
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "cd /Users/stark/Desktop/work/csx-web-react && node -v && pnpm dev:csx:internal"
+title: "Start React dev against 29 intranet API"
+status: running  
+started_at: 2026-12-09T02:45:36.531Z
+running_for_ms: 550048   
+---
+v20.20.2
+
+> csx-web-react@1.0.1 dev:csx:internal /Users/stark/Desktop/work/csx-web-react
+> NEXT_PUBLIC_CSX_SYSTEM=csx NEXT_PUBLIC_CSX_ENV=dev CSX_LOCAL_PROXY_TARGET=http://192.168.99.29:8083 CSX_LOCAL_TENANT_ORIGIN=http://192.168.99.29:8083 node scripts/dev-with-csx-proxy.mjs
+
+[csx-local-proxy] http://192.168.99.29:8083 -> http://127.0.0.1:3100
+[csx-local-proxy] Tenant origin: http://192.168.99.29:8083
+▲ Next.js 16.1.1 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://172.22.1.4:3000
+
+✓ Starting...
+✓ Ready in 12.6s
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 2.6s (compile: 2.1s, render: 520ms)
+Debugger listening on ws://127.0.0.1:9229/70e7a25a-9f1c-4c56-b88d-ac543e53b88d
+For help, see: https://nodejs.org/en/docs/inspector
+Debugger attached.
+Debugger ending on ws://127.0.0.1:9229/70e7a25a-9f1c-4c56-b88d-ac543e53b88d
+For help, see: https://nodejs.org/en/docs/inspector
+Debugger attached.
+Debugger ending on ws://127.0.0.1:9229/70e7a25a-9f1c-4c56-b88d-ac543e53b88d
+For help, see: https://nodejs.org/en/docs/inspector
+Debugger attached.
+ GET / 200 in 2.1s (compile: 1835ms, render: 237ms)
+ GET / 200 in 77ms (compile: 10ms, render: 67ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 218ms (compile: 22ms, render: 196ms)
+ GET /login/ 200 in 1144ms (compile: 1021ms, render: 123ms)
+⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 124ms (compile: 24ms, render: 100ms)
+ GET / 200 in 190ms (compile: 53ms, render: 137ms)
+ GET /login/ 200 in 103ms (compile: 9ms, render: 94ms)

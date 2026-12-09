@@ -1,0 +1,25 @@
+---
+pid: 12560
+cwd: "/Users/stark/Desktop/work/Heals Plus Mini App"
+command: "echo '=== payment-stg yedpay ===' && curl -sS -o /dev/null -D - -m 20 'https://payment-stg.heals.asia/payment/61c7015f-2c56-4007-9239-0188d6629116/yedpay?lang=zh-Hans&app_return=heals' | rg -i '^HTTP/|^location:|^content-type:' ; echo '=== internal 8083 ===' && curl -sS -o /dev/null -D - -m 12 'http://192.168.99.29:8083/ui/index.html' | rg -i '^HTTP/|^location:|^content-type:' ; echo '=== route ===' && route -n get 192.168.99.29 2>/dev/null | rg 'interface|gateway' ; route -n get payment-stg.heals.asia 2>/dev/null | rg 'interface|gateway'"
+title: "在已连接 VPN 的本机复测支付页和内网地址"
+status: failed   
+started_at: 2026-12-09T02:24:43.873Z
+running_for_ms: 31758    
+---
+=== payment-stg yedpay ===
+HTTP/1.1 200 Connection established
+HTTP/2 307 
+location: https://api-staging.yedpay.com/online-payment/checkout/-7VawNIqGh5vZgp8NJybqMVKXJNsNlEVpo8mYVcHphY/zh
+=== internal 8083 ===
+HTTP/1.1 200 OK
+Content-Type: text/html
+=== route ===
+    gateway: 192.168.100.1
+  interface: ppp0
+
+---
+exit_code: 1
+elapsed_ms: 31758
+ended_at: 2026-12-09T02:25:15.631Z
+---
