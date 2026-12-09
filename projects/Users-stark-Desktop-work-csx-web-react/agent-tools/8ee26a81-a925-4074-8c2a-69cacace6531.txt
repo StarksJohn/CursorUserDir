@@ -1,0 +1,1702 @@
+diff --git a/e2e/display-screen-config.spec.ts b/e2e/display-screen-config.spec.ts
+index 1240a48..b050967 100644
+--- a/e2e/display-screen-config.spec.ts
++++ b/e2e/display-screen-config.spec.ts
+@@ -7,9 +7,9 @@ const FIGMA_LAYOUT_RATIOS = {
+   clinicHeader: 80 / FIGMA_DISPLAY_HEIGHT,
+   doctorsStage: 920 / FIGMA_DISPLAY_HEIGHT,
+   mediaPanel: 366 / FIGMA_DISPLAY_HEIGHT,
+-  featuredDoctor: 328 / 863,
+-  doctorCardNode: 564.336 / FIGMA_DISPLAY_HEIGHT,
+-  doctorCard: 548.336 / FIGMA_DISPLAY_HEIGHT,
++  featuredDoctor: 19.03 / (920 / FIGMA_DISPLAY_HEIGHT * 100),
++  doctorCardNode: (920 - FIGMA_DISPLAY_HEIGHT * 0.1903 - 6) / FIGMA_DISPLAY_HEIGHT,
++  doctorCard: (920 - FIGMA_DISPLAY_HEIGHT * 0.1903 - 28) / FIGMA_DISPLAY_HEIGHT,
+   carouselProgress: 6 / FIGMA_DISPLAY_HEIGHT,
+ } as const;
+ const FIGMA_DOCTOR_CARD_LAYOUT_RATIOS = {
+@@ -301,12 +301,6 @@ interface CopyConfigDialogStyleSnapshot {
+   width: number;
+ }
+ 
+-interface CarouselGridLayoutSnapshot {
+-  bottomGap: number;
+-  cardHeight: number;
+-  topGap: number;
+-}
+-
+ interface CoreUiMetricsSnapshot {
+   brandMarkWidth: number;
+   brandNameFontSize: string;
+@@ -4326,9 +4320,9 @@ test('shows the public display without a login', async ({page}) => {
+   await expect(page.getByLabel('Heals Clinic 診寶')).toBeVisible();
+   await expect(page.getByText('資料已更新')).toHaveCount(0);
+   await expect(page.getByText('等待叫號')).toBeVisible();
+-  await expect(page.getByTestId('featured-doctor')).toContainText('傅嘉明 醫生');
+-  await expect(page.getByTestId('featured-doctor').getByText('全科西醫 GP')).toBeVisible();
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toHaveText('-');
++  await expect(page.locator('article.doctor-card').first()).toContainText('傅嘉明 醫生');
++  await expect(page.locator('article.doctor-card').first().getByText('全科西醫 GP')).toBeVisible();
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   await expect(page.getByLabel('診所媒體及自助排隊')).toBeVisible();
+ });
+ 
+@@ -4343,7 +4337,8 @@ test('uses only mock data on the tvScreenNew mock URL', async ({page}) => {
+   await page.goto('./tvScreenNew/?mock=1&doctors=2');
+ 
+   await expect(page.locator('article.doctor-card')).toHaveCount(2);
+-  await expect(page.getByTestId('featured-doctor')).toContainText('傅嘉明 醫生');
++  await expect(page.locator('article.doctor-card').first()).toContainText('傅嘉明 醫生');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   expect(apiRequests).toEqual([]);
+ });
+ 
+@@ -4573,15 +4568,9 @@ test('uses queue doctor profile teleconsultation, room and typeMultilingual fiel
+   await page.goto('./tvScreenNew/?clinicCode=PROFILE-FIELDS');
+ 
+   const cards = page.locator('article.doctor-card');
+-  const featuredDoctor = page.getByTestId('featured-doctor');
+   await expect(cards).toHaveCount(2);
+   await expect(page.getByTestId('featured-last-call-number')).toHaveText('C054');
+-  await expect(featuredDoctor.locator('.doctor-specialty')).toHaveText([
+-    '全科西醫 GP',
+-    '专科西醫 SP',
+-  ]);
+-  await expect(featuredDoctor.locator('.doctor-tags strong')).toContainText('A1');
+-  await expect(featuredDoctor.locator('.video-badge')).toHaveCount(0);
++  await expect(page.locator('.self-service')).toHaveCount(0);
+   await expect(cards.first().locator('.queue-stats dd')).toHaveText(['C054', 'A056']);
+   await expect(cards.first().locator('.doctor-specialty')).toHaveText([
+     '全科西醫 GP',
+@@ -4593,7 +4582,7 @@ test('uses queue doctor profile teleconsultation, room and typeMultilingual fiel
+   await expect(cards.nth(1).locator('.doctor-tags strong')).toContainText('B2');
+   await expect(cards.nth(1).locator('.video-badge')).toHaveCount(1);
+ 
+-  const featuredTagLayout = await featuredDoctor.locator('.doctor-tags').evaluate((tags) => {
++  const featuredTagLayout = await cards.first().locator('.doctor-tags').evaluate((tags) => {
+     const firstDepartment = tags.querySelector('.doctor-specialty');
+     const room = tags.querySelector('strong');
+ 
+@@ -4766,7 +4755,7 @@ test('hides profile department badges when typeMultilingual is empty', async ({p
+   await expect(card.locator('.doctor-specialty')).toHaveCount(0);
+   await expect(card.locator('.doctor-tags strong')).toContainText('A1');
+   await expect(featuredDoctor.locator('.doctor-specialty')).toHaveCount(0);
+-  await expect(featuredDoctor.locator('.doctor-tags strong')).toContainText('A1');
++  await expect(featuredDoctor.locator('.doctor-tags strong')).toHaveCount(0);
+   expect(profileRequestCount).toBe(0);
+ });
+ 
+@@ -4822,12 +4811,12 @@ test('does not fall back to queue room, type or mode when profile fields are mis
+   await expect(card.locator('.doctor-specialty')).toHaveCount(0);
+   await expect(card.locator('.doctor-tags strong')).toHaveCount(0);
+   await expect(card.locator('.video-badge')).toHaveCount(0);
+-  await expect(card.locator('.queue-stats dd').nth(0)).toHaveText('-');
++  await expect(card.locator('.queue-stat-latest dd')).toHaveText('等候叫號');
+   await expect(card.locator('.queue-stats dd').nth(1)).toHaveText('-');
+   await expect(page.getByTestId('featured-doctor').locator('.doctor-specialty')).toHaveCount(0);
+   await expect(page.getByTestId('featured-doctor').locator('.doctor-tags strong')).toHaveCount(0);
+   await expect(page.getByTestId('featured-doctor').locator('.video-badge')).toHaveCount(0);
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toHaveText('-');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+ });
+ 
+ test('matches the proportional clinic header and featured doctor spacing', async ({page}) => {
+@@ -4842,8 +4831,7 @@ test('matches the proportional clinic header and featured doctor spacing', async
+     const header = document.querySelector('.clinic-header');
+     const doctorsStage = document.querySelector('.doctors-stage');
+     const featuredDoctor = document.querySelector('.featured-doctor');
+-    const featuredAvatar = document.querySelector('.featured-doctor .doctor-avatar');
+-    const featuredDoctorProfile = document.querySelector('.featured-doctor-profile');
++    const featuredCard = document.querySelector('.featured-waiting-card');
+     const mediaPanel = document.querySelector('.media-panel');
+ 
+     if (
+@@ -4852,8 +4840,7 @@ test('matches the proportional clinic header and featured doctor spacing', async
+       !header ||
+       !doctorsStage ||
+       !featuredDoctor ||
+-      !featuredAvatar ||
+-      !featuredDoctorProfile ||
++      !featuredCard ||
+       !mediaPanel
+     ) {
+       throw new Error('Expected display regions to exist');
+@@ -4861,12 +4848,11 @@ test('matches the proportional clinic header and featured doctor spacing', async
+ 
+     const headerStyle = getComputedStyle(header);
+     const cardAvatarRect = cardAvatar.getBoundingClientRect();
+-    const featuredAvatarRect = featuredAvatar.getBoundingClientRect();
+     const screenRect = screen.getBoundingClientRect();
+     const headerRect = header.getBoundingClientRect();
+     const doctorsStageRect = doctorsStage.getBoundingClientRect();
+     const featuredDoctorRect = featuredDoctor.getBoundingClientRect();
+-    const featuredDoctorProfileRect = featuredDoctorProfile.getBoundingClientRect();
++    const featuredCardRect = featuredCard.getBoundingClientRect();
+     const mediaPanelRect = mediaPanel.getBoundingClientRect();
+ 
+     return {
+@@ -4874,10 +4860,8 @@ test('matches the proportional clinic header and featured doctor spacing', async
+       cardAvatarHeight: cardAvatarRect.height,
+       cardAvatarWidth: cardAvatarRect.width,
+       doctorsStageHeight: doctorsStageRect.height,
+-      featuredAvatarHeight: featuredAvatarRect.height,
+-      featuredAvatarWidth: featuredAvatarRect.width,
+       featuredDoctorHeight: featuredDoctorRect.height,
+-      featuredTopSpacing: featuredDoctorProfileRect.top - doctorsStageRect.top,
++      featuredTopSpacing: featuredCardRect.top - doctorsStageRect.top,
+       gap: headerStyle.gap,
+       headerHeight: headerRect.height,
+       mediaPanelHeight: mediaPanelRect.height,
+@@ -4907,8 +4891,6 @@ test('matches the proportional clinic header and featured doctor spacing', async
+     metrics.screenHeight * FIGMA_LAYOUT_RATIOS.mediaPanel,
+     0,
+   );
+-  expect(metrics.featuredAvatarHeight).toBeGreaterThan(metrics.cardAvatarHeight);
+-  expect(metrics.featuredAvatarWidth).toBeGreaterThan(metrics.cardAvatarWidth);
+   expect(metrics.paddingLeft).toBe('24px');
+   expect(Number.parseFloat(metrics.paddingTop)).toBeCloseTo(16, 0);
+ });
+@@ -5002,7 +4984,8 @@ test('hides the clinic brand when clinic info is unavailable', async ({page}) =>
+ 
+   await expect(page.locator('.clinic-brand')).toHaveCount(0);
+   await expect(page.locator('.date-time')).toBeVisible();
+-  await expect(page.getByTestId('featured-doctor')).toContainText('Doctor');
++  await expect(page.locator('article.doctor-card').first()).toContainText('Doctor');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+ });
+ 
+ test('uses clinic names from GetClincInfoAsync with the default icon', async ({page}) => {
+@@ -5232,9 +5215,7 @@ test('uses the doctorChinesehName field before combined doctorName text', async
+ 
+   await page.goto('./tvScreenNew/?clinicCode=TES-NAME');
+ 
+-  const featuredDoctor = page.getByTestId('featured-doctor');
+-  await expect(featuredDoctor.locator('.doctor-heading h2')).toHaveText('何心怡 醫生');
+-  await expect(featuredDoctor.locator('.doctor-heading p')).toHaveText('Dr. HO Sum-yi');
++  await expect(page.getByTestId('featured-doctor').locator('.doctor-heading h2')).toHaveCount(0);
+   await expect(page.locator('article.doctor-card .doctor-heading h2')).toHaveText('何心怡 醫生');
+   await expect(page.locator('article.doctor-card .doctor-card-name-en')).toHaveText('Dr. HO Sum-yi');
+ 
+@@ -5347,85 +5328,67 @@ test('generates the self-service registration QR and loops configured videos', a
+   await expect(page.locator('.self-service-qr')).not.toHaveAttribute('data-qr-url', /\/null/);
+   await expect(page.locator('.self-service-qr image')).toHaveCount(0);
+   await expect(page.getByTestId('self-service-qr-theme-icon')).toHaveCount(0);
+-  const qrLayout = await page.locator('.self-service').evaluate((selfService) => {
+-    const label = selfService.querySelector(':scope > div:first-child');
+-    const arrow = selfService.querySelector('.self-service-arrow');
+-    const englishLabel = selfService.querySelector(':scope > div:first-child span');
+-    const qrPanel = selfService.querySelector('.self-service-qr');
+-    const qrSvg = selfService.querySelector('.self-service-qr svg');
+-
+-    if (!label || !arrow || !englishLabel || !qrPanel || !qrSvg) {
+-      throw new Error('Self-service QR layout is incomplete');
++  await expect(page.locator('.self-service')).toHaveCount(0);
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
++  const qrLayout = await page.locator('.featured-waiting-card').evaluate((card) => {
++    const value = card.querySelector('[data-testid="featured-no-call"]');
++    const action = card.querySelector('.featured-waiting-action p');
++    const arrow = card.querySelector('.featured-waiting-arrow');
++    const qrPanel = card.querySelector('.self-service-qr');
++    const qrSvg = card.querySelector('.self-service-qr svg');
++
++    if (!value || !action || !arrow || !qrPanel || !qrSvg) {
++      throw new Error('Waiting-card QR layout is incomplete');
+     }
+ 
+-    const selfServiceRect = selfService.getBoundingClientRect();
++    const cardRect = card.getBoundingClientRect();
++    const valueRect = value.getBoundingClientRect();
++    const actionRect = action.getBoundingClientRect();
+     const arrowRect = arrow.getBoundingClientRect();
+-    const labelRect = label.getBoundingClientRect();
+-    const englishLabelRect = englishLabel.getBoundingClientRect();
+     const qrPanelRect = qrPanel.getBoundingClientRect();
+     const qrSvgRect = qrSvg.getBoundingClientRect();
+-    const selfServiceStyle = getComputedStyle(selfService);
+-    const labelStyle = getComputedStyle(label);
++    const cardStyle = getComputedStyle(card);
++    const valueStyle = getComputedStyle(value);
+     const qrPanelStyle = getComputedStyle(qrPanel);
+-    const borderWidth = Number.parseFloat(selfServiceStyle.borderTopWidth);
+ 
+     return {
+-      borderColor: selfServiceStyle.borderTopColor,
+-      borderRadius: selfServiceStyle.borderTopLeftRadius,
+-      borderWidth: selfServiceStyle.borderTopWidth,
+-      backgroundColor: selfServiceStyle.backgroundColor,
+       arrowHeight: arrowRect.height,
++      arrowLeft: arrowRect.left,
+       arrowWidth: arrowRect.width,
+-      englishLabelHeight: englishLabelRect.height,
+-      englishLabelLineHeight: getComputedStyle(englishLabel).lineHeight,
+-      height: selfServiceRect.height,
+-      labelBackground: labelStyle.backgroundColor,
+-      labelWidth: labelRect.width,
++      actionRight: actionRect.right,
++      borderColor: cardStyle.borderTopColor,
++      borderWidth: cardStyle.borderTopWidth,
+       qrBackground: qrPanelStyle.backgroundColor,
+       qrHeight: qrPanelRect.height,
+-      qrInnerGaps: {
+-        bottom: selfServiceRect.bottom - borderWidth - qrPanelRect.bottom,
+-        left: qrPanelRect.left - labelRect.right,
+-        right: selfServiceRect.right - borderWidth - qrPanelRect.right,
+-        top: qrPanelRect.top - selfServiceRect.top - borderWidth,
+-      },
+-      qrLeftGap: qrPanelRect.left - labelRect.right,
+-      qrMinimumSize: Number.parseFloat(qrPanelStyle.minWidth),
+-      qrPadding: Number.parseFloat(qrPanelStyle.marginTop),
++      qrLeft: qrPanelRect.left,
+       qrSvgHeight: qrSvgRect.height,
+       qrSvgWidth: qrSvgRect.width,
++      qrTop: qrPanelRect.top,
+       qrWidth: qrPanelRect.width,
+-      width: selfServiceRect.width,
++      valueColor: valueStyle.color,
++      valueRight: valueRect.right,
++      withinCard:
++        qrPanelRect.left >= cardRect.left
++        && qrPanelRect.right <= cardRect.right + 1
++        && qrPanelRect.top >= cardRect.top
++        && qrPanelRect.bottom <= cardRect.bottom + 1,
+     };
+   });
+ 
+-  expect(qrLayout.borderColor).toBe('rgb(59, 172, 162)');
+-  expect(Number.parseFloat(qrLayout.borderRadius)).toBeGreaterThanOrEqual(4);
+-  expect(Number.parseFloat(qrLayout.borderRadius)).toBeLessThanOrEqual(10);
+-  expect(Number.parseFloat(qrLayout.borderWidth)).toBeGreaterThanOrEqual(2);
+-  expect(Number.parseFloat(qrLayout.borderWidth)).toBeLessThanOrEqual(6);
+-  expect(qrLayout.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+-  expect(qrLayout.labelBackground).toBe('rgb(59, 172, 162)');
+-  expect(qrLayout.qrBackground).toBe('rgba(0, 0, 0, 0)');
++  expect(qrLayout.borderColor).toBe('rgb(220, 223, 230)');
++  expect(Number.parseFloat(qrLayout.borderWidth)).toBeCloseTo(1.5, 1);
++  expect(qrLayout.valueColor).toBe('rgb(59, 172, 162)');
++  expect(qrLayout.qrBackground).toBe('rgb(255, 255, 255)');
++  expect(qrLayout.withinCard).toBe(true);
++  expect(qrLayout.qrLeft).toBeGreaterThan(qrLayout.valueRight);
++  expect(qrLayout.arrowLeft).toBeGreaterThanOrEqual(qrLayout.actionRight - 1);
+   expect(qrLayout.arrowWidth).toBeGreaterThan(0);
+-  expect(qrLayout.arrowWidth).toBeLessThan(qrLayout.labelWidth);
+-  expect(qrLayout.arrowHeight).toBeGreaterThan(0);
++  expect(qrLayout.arrowHeight).toBeCloseTo(qrLayout.arrowWidth, 1);
+   expect(qrLayout.qrWidth).toBeGreaterThan(0);
+   expect(qrLayout.qrHeight).toBeCloseTo(qrLayout.qrWidth, 1);
+-  expect(qrLayout.qrWidth).toBeGreaterThanOrEqual(qrLayout.qrMinimumSize);
+   expect(qrLayout.qrSvgWidth).toBeCloseTo(qrLayout.qrWidth, 1);
+   expect(qrLayout.qrSvgHeight).toBeCloseTo(qrLayout.qrHeight, 1);
+-  expect(qrLayout.qrPadding).toBeGreaterThanOrEqual(5);
+-  expect(qrLayout.qrPadding).toBeLessThanOrEqual(10);
+-  for (const gap of Object.values(qrLayout.qrInnerGaps)) {
+-    expect(gap).toBeCloseTo(qrLayout.qrPadding, 1);
+-  }
+-  expect(qrLayout.qrLeftGap).toBeGreaterThan(0);
+-  expect(qrLayout.width).toBeGreaterThan(qrLayout.labelWidth + qrLayout.qrWidth);
+-  expect(qrLayout.height).toBeGreaterThanOrEqual(qrLayout.qrHeight);
+-  expect(qrLayout.englishLabelHeight).toBeGreaterThan(
+-    Number.parseFloat(qrLayout.englishLabelLineHeight),
+-  );
++  expect(qrLayout.qrTop).toBeGreaterThan(0);
+ 
+   await expect(video).toHaveAttribute(
+     'src',
+@@ -6574,7 +6537,7 @@ test('shows a request indicator while AppointmentQueueData is loading', async ({
+   await expect(page.locator('.carousel-status-label')).not.toContainText('1 / 4');
+   await expect(page.locator('.queue-header')).toHaveCount(0);
+   await expect(page.getByLabel('正在请求数据')).toHaveCount(0, {timeout: 2_000});
+-  await expect(page.locator('.carousel-status-label')).toContainText('1 / 4');
++  await expect(page.locator('.carousel-status-label')).toContainText('即時更新');
+ });
+ 
+ test('keeps display content visible for the current viewport', async ({page}) => {
+@@ -6887,7 +6850,7 @@ test('keeps core UI dimensions stable while the display fills browser width', as
+   await expect(page.locator('.display-screen')).toBeVisible();
+   await expect(page.locator('.doctor-avatar').first()).toBeVisible();
+   await expect(page.locator('.clinic-brand-mark')).toBeVisible();
+-  await expect(page.locator('.featured-last-call strong')).toBeVisible();
++  await expect(page.getByTestId('featured-no-call')).toBeVisible();
+   await expect(page.locator('.queue-header')).toHaveCount(0);
+ 
+   const getMetrics = (): Promise<CoreUiMetricsSnapshot> =>
+@@ -6901,9 +6864,8 @@ test('keeps core UI dimensions stable while the display fills browser width', as
+       const doctorCard = document.querySelector('.doctor-card');
+       const cardAvatar = document.querySelector('article.doctor-card .doctor-avatar');
+       const doctorGridViewport = document.querySelector('.doctor-grid-viewport');
+-      const featuredAvatar = document.querySelector('.featured-doctor .doctor-avatar');
+       const heading = document.querySelector('.doctor-heading h2');
+-      const lastCall = document.querySelector('.featured-last-call strong');
++      const lastCall = document.querySelector('[data-testid="featured-no-call"]');
+       const media = document.querySelector('.media-panel');
+       const progress = document.querySelector('.carousel-status');
+ 
+@@ -6917,7 +6879,6 @@ test('keeps core UI dimensions stable while the display fills browser width', as
+         !doctorCard ||
+         !cardAvatar ||
+         !doctorGridViewport ||
+-        !featuredAvatar ||
+         !heading ||
+         !lastCall ||
+         !media ||
+@@ -6938,8 +6899,6 @@ test('keeps core UI dimensions stable while the display fills browser width', as
+         doctorCardHeight: doctorCard.getBoundingClientRect().height,
+         doctorGridViewportHeight: doctorGridViewport.getBoundingClientRect().height,
+         doctorsStageHeight: doctorsStage.getBoundingClientRect().height,
+-        featuredAvatarHeight: featuredAvatar.getBoundingClientRect().height,
+-        featuredAvatarWidth: featuredAvatar.getBoundingClientRect().width,
+         headingFontSize: getComputedStyle(heading).fontSize,
+         lastCallFontSize: getComputedStyle(lastCall).fontSize,
+         mediaHeight: media.getBoundingClientRect().height,
+@@ -6953,7 +6912,7 @@ test('keeps core UI dimensions stable while the display fills browser width', as
+   const narrow = await getMetrics();
+   await page.setViewportSize({width: 2048, height: 480});
+   await expect(page.locator('.display-screen')).toBeVisible();
+-  await expect(page.locator('.featured-last-call strong')).toBeVisible();
++  await expect(page.getByTestId('featured-no-call')).toBeVisible();
+   await expect(page.getByTestId('featured-doctor')).toBeVisible();
+   const wide = await getMetrics();
+ 
+@@ -6983,10 +6942,6 @@ test('keeps core UI dimensions stable while the display fills browser width', as
+     0,
+   );
+   expect(wide.doctorsStageHeight).toBeCloseTo(narrow.doctorsStageHeight, 0);
+-  expect(wide.featuredAvatarHeight).toBeGreaterThan(wide.cardAvatarHeight);
+-  expect(wide.featuredAvatarHeight).toBeCloseTo(narrow.featuredAvatarHeight, 0);
+-  expect(wide.featuredAvatarWidth).toBeGreaterThan(wide.cardAvatarWidth);
+-  expect(wide.featuredAvatarWidth).toBeCloseTo(narrow.featuredAvatarWidth, 0);
+   expect(wide.headingFontSize).toBe(narrow.headingFontSize);
+   expect(wide.lastCallFontSize).toBe(narrow.lastCallFontSize);
+   expect(Number.parseFloat(wide.lastCallFontSize)).toBeGreaterThan(
+@@ -7104,143 +7059,70 @@ test('keeps carousel progress outside the adaptive media region', async ({page})
+   expect(layout.mediaBottom).toBeLessThanOrEqual(layout.viewportHeight + 0.5);
+ });
+ 
+-test('keeps the featured doctor details above the latest call', async ({page}) => {
++test('keeps the featured call number in the top card', async ({page}) => {
+   await page.setViewportSize({width: 1340, height: 768});
+   await page.goto('./tvScreenNew/?mock=1&doctors=8');
+ 
+   const layout = await page.getByTestId('featured-doctor').evaluate((featuredDoctor) => {
+-    const profile = featuredDoctor.querySelector('.featured-doctor-profile');
+-    const avatar = featuredDoctor.querySelector('.doctor-avatar');
+-    const heading = featuredDoctor.querySelector('.doctor-heading');
+-    const titleRow = featuredDoctor.querySelector('.featured-doctor-title-row');
+-    const tags = featuredDoctor.querySelector('.featured-doctor-title-row .doctor-tags');
+-    const tagRow = tags?.querySelector('.doctor-tag-row');
+-    const firstDepartment = tags?.querySelector('.doctor-specialty');
+-    const name = featuredDoctor.querySelector('.featured-doctor-title-row h2');
+-    const englishName = heading?.querySelector('p');
+-    const lastCall = featuredDoctor.querySelector('.featured-last-call');
+-    const lastCallLabel = featuredDoctor.querySelector('.featured-last-call span');
+-    const lastCallNumber = featuredDoctor.querySelector('.featured-last-call strong');
+-
+-    if (
+-      !profile ||
+-      !avatar ||
+-      !heading ||
+-      !titleRow ||
+-      !tags ||
+-      !tagRow ||
+-      !firstDepartment ||
+-      !name ||
+-      !englishName ||
+-      !lastCall ||
+-      !lastCallLabel ||
+-      !lastCallNumber
+-    ) {
+-      throw new Error('Featured doctor layout is incomplete');
++    const card = featuredDoctor.querySelector('.featured-waiting-card');
++    const label = featuredDoctor.querySelector('.featured-waiting-label');
++    const chineseLabel = label?.querySelector('span:first-child');
++    const englishLabel = label?.querySelector('span:last-child');
++    const value = featuredDoctor.querySelector('[data-testid="featured-no-call"]');
++
++    if (!card || !label || !chineseLabel || !englishLabel || !value) {
++      throw new Error('Featured call card is incomplete');
+     }
+ 
+-    const featuredDoctorRect = featuredDoctor.getBoundingClientRect();
+-    const profileRect = profile.getBoundingClientRect();
+-    const avatarRect = avatar.getBoundingClientRect();
+-    const headingRect = heading.getBoundingClientRect();
+-    const titleRowRect = titleRow.getBoundingClientRect();
+-    const tagsRect = tags.getBoundingClientRect();
+-    const tagRowRect = tagRow.getBoundingClientRect();
+-    const nameRect = name.getBoundingClientRect();
+-    const englishNameRect = englishName.getBoundingClientRect();
+-    const lastCallRect = lastCall.getBoundingClientRect();
+-    const lastCallLabelRect = lastCallLabel.getBoundingClientRect();
+-    const lastCallNumberRect = lastCallNumber.getBoundingClientRect();
+-    const departmentStyle = getComputedStyle(firstDepartment);
+-    const englishNameStyle = getComputedStyle(englishName);
+-    const lastCallLabelStyle = getComputedStyle(lastCallLabel);
+-    const nameStyle = getComputedStyle(name);
+-    const tagRowStyle = getComputedStyle(tagRow);
+-    const lastCallNumberStyle = getComputedStyle(lastCallNumber);
++    const cardRect = card.getBoundingClientRect();
++    const labelRect = label.getBoundingClientRect();
++    const valueRect = value.getBoundingClientRect();
++    const chineseStyle = getComputedStyle(chineseLabel);
++    const englishStyle = getComputedStyle(englishLabel);
++    const valueStyle = getComputedStyle(value);
+ 
+     return {
+-      avatarRight: avatarRect.right,
+-      departmentFontSize: departmentStyle.fontSize,
+-      englishNameFontSize: englishNameStyle.fontSize,
+-      englishNameRight: englishNameRect.right,
+-      headingBorderLeftWidth: Number.parseFloat(getComputedStyle(heading).borderLeftWidth),
+-      headingLeft: headingRect.left,
+-      headingRight: headingRect.right,
+-      lastCallLabelFontSize: lastCallLabelStyle.fontSize,
+-      lastCallLabelColor: lastCallLabelStyle.color,
+-      lastCallLabelFontFamily: lastCallLabelStyle.fontFamily,
+-      lastCallLabelFontWeight: lastCallLabelStyle.fontWeight,
+-      lastCallLabelLineHeight: lastCallLabelStyle.lineHeight,
+-      lastCallNumberColor: lastCallNumberStyle.color,
+-      lastCallNumberFontFamily: lastCallNumberStyle.fontFamily,
+-      lastCallNumberFontSize: lastCallNumberStyle.fontSize,
+-      lastCallNumberFontStyle: lastCallNumberStyle.fontStyle,
+-      lastCallNumberFontWeight: lastCallNumberStyle.fontWeight,
+-      lastCallNumberLineHeight: lastCallNumberStyle.lineHeight,
+-      lastCallNumberText: lastCallNumber.textContent?.trim(),
+-      lastCallNumberBottom: lastCallNumberRect.bottom,
+-      lastCallNumberTextShadow: lastCallNumberStyle.textShadow,
+-      lastCallNumberTop: lastCallNumberRect.top,
+-      lastCallNumberBoxShadow: lastCallNumberStyle.boxShadow,
+-      lastCallLeft: lastCallRect.left,
+-      lastCallTop: lastCallRect.top,
+-      lastCallTitleBottom: lastCallLabelRect.bottom,
+-      featuredBottom: featuredDoctorRect.bottom,
+-      nameFontSize: nameStyle.fontSize,
+-      nameBottom: nameRect.bottom,
+-      nameLeft: nameRect.left,
+-      nameRight: nameRect.right,
+-      nameTop: nameRect.top,
+-      profileBottom: profileRect.bottom,
+-      profileLeft: profileRect.left,
+-      titleRowAlignItems: getComputedStyle(titleRow).alignItems,
+-      tagsRight: tagsRect.right,
+-      tagRowBottom: tagRowRect.bottom,
+-      tagRowFlexWrap: tagRowStyle.flexWrap,
+-      tagRowOverflow: tagRowStyle.overflow,
+-      tagRowTop: tagRowRect.top,
+-      titleRowClientWidth: titleRow.clientWidth,
+-      titleRowRight: titleRowRect.right,
+-      titleRowScrollWidth: titleRow.scrollWidth,
++      chineseColor: chineseStyle.color,
++      chineseFontFamily: chineseStyle.fontFamily,
++      chineseFontSize: chineseStyle.fontSize,
++      chineseFontWeight: chineseStyle.fontWeight,
++      englishColor: englishStyle.color,
++      labelBottom: labelRect.bottom,
++      valueBottom: valueRect.bottom,
++      valueBoxShadow: valueStyle.boxShadow,
++      valueColor: valueStyle.color,
++      valueFontFamily: valueStyle.fontFamily,
++      valueFontSize: valueStyle.fontSize,
++      valueFontStyle: valueStyle.fontStyle,
++      valueFontWeight: valueStyle.fontWeight,
++      valueLeft: valueRect.left,
++      valueText: value.textContent?.trim() ?? '',
++      valueTextShadow: valueStyle.textShadow,
++      valueTop: valueRect.top,
++      withinCard:
++        valueRect.left >= cardRect.left
++        && valueRect.right <= cardRect.right + 1
++        && valueRect.bottom <= cardRect.bottom + 1,
+     };
+   });
+ 
+-  expect(layout.headingBorderLeftWidth).toBeGreaterThan(0);
+-  expect(layout.headingLeft).toBeGreaterThan(layout.avatarRight);
+-  expect(layout.titleRowScrollWidth).toBeLessThanOrEqual(layout.titleRowClientWidth + 1);
+-  expect(layout.tagsRight).toBeLessThanOrEqual(layout.titleRowRight + 1);
+-  expect(layout.nameRight).toBeLessThanOrEqual(layout.headingRight + 1);
+-  expect(layout.englishNameRight).toBeLessThanOrEqual(layout.headingRight + 1);
+-  expect(layout.lastCallTop).toBeGreaterThanOrEqual(layout.profileBottom);
+-  expect(layout.lastCallLeft).toBeCloseTo(layout.profileLeft, 0);
+-  expect(layout.lastCallNumberTop - layout.lastCallTitleBottom).toBeLessThanOrEqual(24);
+-  expect(layout.lastCallNumberBottom).toBeLessThanOrEqual(layout.featuredBottom + 0.5);
+-  expect(layout.titleRowAlignItems).toBe('center');
+-  expect(layout.tagRowFlexWrap).toBe('nowrap');
+-  expect(layout.tagRowOverflow).toBe('hidden');
+-  expect(layout.tagRowTop).toBeGreaterThanOrEqual(layout.nameTop - 1);
+-  expect(layout.tagRowBottom).toBeLessThanOrEqual(layout.nameBottom + 1);
+-  expect(Number.parseFloat(layout.departmentFontSize)).toBeGreaterThanOrEqual(11.5);
+-  expect(Number.parseFloat(layout.departmentFontSize)).toBeLessThanOrEqual(16);
+-  expect(Number.parseFloat(layout.nameFontSize)).toBeGreaterThan(
+-    Number.parseFloat(layout.departmentFontSize),
+-  );
+-  expect(Number.parseFloat(layout.englishNameFontSize)).toBeGreaterThan(0);
+-  expect(layout.lastCallLabelColor).toBe('rgb(96, 98, 102)');
+-  expect(layout.lastCallLabelFontFamily).toContain('Roboto');
+-  expect(layout.lastCallLabelFontSize).toBe('12px');
+-  expect(layout.lastCallLabelFontWeight).toBe('400');
+-  expect(layout.lastCallLabelLineHeight).toBe('14.4px');
+-  expect(layout.lastCallNumberColor).toBe('rgb(59, 172, 162)');
+-  expect(layout.lastCallNumberFontFamily).toContain('Outfit');
+-  expect(Number.parseFloat(layout.lastCallNumberFontSize)).toBeGreaterThan(
+-    Number.parseFloat(layout.lastCallLabelFontSize),
+-  );
+-  expect(layout.lastCallNumberFontStyle).toBe('normal');
+-  expect(layout.lastCallNumberFontWeight).toBe('700');
+-  expect(layout.lastCallNumberLineHeight).toBe('normal');
+-  expect(layout.lastCallNumberTextShadow).toBe('none');
+-  expect(layout.lastCallNumberBoxShadow).toBe('none');
++  expect(layout.valueText).toBe('等候叫號');
++  expect(layout.withinCard).toBe(true);
++  expect(layout.valueTop).toBeGreaterThanOrEqual(layout.labelBottom - 1);
++  expect(layout.chineseColor).toBe('rgb(48, 49, 51)');
++  expect(layout.englishColor).toBe('rgb(96, 98, 102)');
++  expect(layout.chineseFontFamily).toContain('Outfit');
++  expect(layout.chineseFontWeight).toBe('400');
++  expect(layout.valueColor).toBe('rgb(59, 172, 162)');
++  expect(layout.valueFontFamily).toContain('Outfit');
++  expect(Number.parseFloat(layout.valueFontSize)).toBeGreaterThan(
++    Number.parseFloat(layout.chineseFontSize),
++  );
++  expect(layout.valueFontStyle).toBe('normal');
++  expect(layout.valueFontWeight).toBe('700');
++  expect(layout.valueTextShadow).toBe('none');
++  expect(layout.valueBoxShadow).toBe('none');
++  expect(layout.valueLeft).toBeGreaterThan(0);
+ });
+ 
+ test('does not render a featured last-call shadow when the number is empty', async ({page}) => {
+@@ -7284,30 +7166,12 @@ test('does not render a featured last-call shadow when the number is empty', asy
+ 
+   await page.goto('./tvScreenNew/?clinicCode=EMPTY-LAST-CALL');
+ 
+-  await expect(page.getByTestId('featured-doctor')).toContainText('No Last Call Doctor');
+-  await expect(page.locator('.featured-last-call')).toContainText('最新叫號 Last Call');
++  await expect(page.locator('article.doctor-card').first()).toContainText('No Last Call Doctor');
+   await expect(page.getByTestId('featured-last-call-number')).toHaveCount(0);
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toBeVisible();
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toHaveText('-');
+-
+-  const placeholder = await page.getByTestId('featured-last-call-placeholder').evaluate((element) => {
+-    const rect = element.getBoundingClientRect();
+-    const style = getComputedStyle(element);
+-
+-    return {
+-      backgroundColor: style.backgroundColor,
+-      boxShadow: style.boxShadow,
+-      text: element.textContent,
+-      textShadow: style.textShadow,
+-      width: rect.width,
+-    };
+-  });
+-
+-  expect(placeholder.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+-  expect(placeholder.text).toBe('-');
+-  expect(placeholder.textShadow).toBe('none');
+-  expect(placeholder.boxShadow).toBe('none');
+-  expect(placeholder.width).toBeGreaterThan(0);
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
++  await expect(page.getByTestId('featured-no-call')).toHaveCSS('text-shadow', 'none');
++  await expect(page.getByTestId('featured-no-call')).toHaveCSS('box-shadow', 'none');
++  await expect(page.locator('.self-service')).toHaveCount(0);
+ });
+ 
+ test('uses the introduction-enabled 1 and 2-doctor layouts from the complete list', async ({page}) => {
+@@ -7342,12 +7206,12 @@ test('uses the introduction-enabled 1 and 2-doctor layouts from the complete lis
+   await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-2/);
+ 
+   await page.goto('./?mock=1&doctors=3');
+-  await expect(page.locator('article.doctor-card')).toHaveCount(2);
+-  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-2/);
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-4/);
+ 
+   await page.goto('./?mock=1&doctors=4');
+-  await expect(page.locator('article.doctor-card')).toHaveCount(2);
+-  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-2/);
++  await expect(page.locator('article.doctor-card')).toHaveCount(4);
++  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-4/);
+ });
+ 
+ test('uses the current three-doctor mock on the tvScreenNew review URL', async ({page}) => {
+@@ -7369,18 +7233,18 @@ test('uses the current three-doctor mock on the tvScreenNew review URL', async (
+ 
+   await page.goto('./tvScreenNew/?mock=1&doctors=2');
+ 
+-  await expect(page.locator('article.doctor-card')).toHaveCount(2);
+-  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-2/);
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-4/);
+   await expect(page.locator('.queue-header')).toHaveCount(0);
+-  await expect(page.locator('.carousel-status-label')).toContainText('1 / 2');
++  await expect(page.locator('.carousel-status-label')).toContainText('即時更新');
+   await expect(page.locator('article.doctor-card').first()).toContainText('傅嘉明 醫生');
+   await expect(
+-    page.locator('article.doctor-card').first().locator('.queue-stats dd').nth(0),
+-  ).toHaveText('-');
++    page.locator('article.doctor-card').first().locator('.queue-stat-latest dd'),
++  ).toHaveText('等候叫號');
+   await expect(
+     page.locator('article.doctor-card').first().locator('.queue-stats dd').nth(1),
+   ).toHaveText('-');
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toHaveText('-');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   await expect(page.locator('article.doctor-card').nth(1)).toContainText('馮靜雯 醫生');
+   await expect(page.locator('article.doctor-card').first().locator('.doctor-specialty')).toHaveText([
+     '全科西醫 GP',
+@@ -7391,101 +7255,36 @@ test('uses the current three-doctor mock on the tvScreenNew review URL', async (
+   await expect(page.locator('article.doctor-card').first().locator('.doctor-tags strong')).toContainText(
+     'R1',
+   );
+-  await expect(page.getByTestId('featured-doctor').locator('.doctor-specialty')).toHaveText([
+-    '全科西醫 GP',
+-    '專科西醫 SP',
+-    '中醫 TCM',
+-    '牙科 Dental',
+-  ]);
+-  await expect(page.getByTestId('featured-doctor').locator('.doctor-tags strong')).toContainText('R1');
+-
+-  const featuredTagLayout = await page
+-    .getByTestId('featured-doctor')
+-    .locator('.featured-doctor-title-row')
+-    .evaluate((titleRow) => {
+-      const tags = titleRow.querySelector('.doctor-tags');
+-      const tagRow = tags?.querySelector('.doctor-tag-row');
+-      const firstDepartment = tagRow?.querySelector('.doctor-specialty');
+-      const room = tags?.querySelector('strong');
+-      const name = titleRow.querySelector('h2');
+-      const englishName = titleRow.closest('.doctor-heading')?.querySelector('p');
+-
+-      if (!tags || !tagRow || !firstDepartment || !room || !name || !englishName) {
+-        throw new Error('Expected featured mock title row tags, room badge and names to exist');
+-      }
+-
+-      const rowRect = titleRow.getBoundingClientRect();
+-      const firstDepartmentRect = firstDepartment.getBoundingClientRect();
+-      const roomRect = room.getBoundingClientRect();
+-      const tagRowStyle = getComputedStyle(tagRow);
+-      const tagStyle = getComputedStyle(firstDepartment);
+-      const nameStyle = getComputedStyle(name);
+-      const englishNameStyle = getComputedStyle(englishName);
+-
+-      return {
+-        englishNameRight: englishName.getBoundingClientRect().right,
+-        englishNameTextOverflow: englishNameStyle.textOverflow,
+-        englishNameWhiteSpace: englishNameStyle.whiteSpace,
+-        nameRight: name.getBoundingClientRect().right,
+-        nameTextOverflow: nameStyle.textOverflow,
+-        nameWhiteSpace: nameStyle.whiteSpace,
+-        roomRight: roomRect.right,
+-        rowRight: rowRect.right,
+-        rowScrollWidth: titleRow.scrollWidth,
+-        rowClientWidth: titleRow.clientWidth,
+-        tagTextOverflow: tagStyle.textOverflow,
+-        tagWhiteSpace: tagStyle.whiteSpace,
+-        tagRowFlexWrap: tagRowStyle.flexWrap,
+-        tagsRight: tags.getBoundingClientRect().right,
+-        firstDepartmentTop: firstDepartmentRect.top,
+-      };
+-    });
+-  expect(featuredTagLayout.tagRowFlexWrap).toBe('nowrap');
+-  expect(featuredTagLayout.tagTextOverflow).toBe('ellipsis');
+-  expect(featuredTagLayout.tagWhiteSpace).toBe('nowrap');
+-  expect(featuredTagLayout.nameTextOverflow).toBe('ellipsis');
+-  expect(featuredTagLayout.nameWhiteSpace).toBe('nowrap');
+-  expect(featuredTagLayout.englishNameTextOverflow).toBe('ellipsis');
+-  expect(featuredTagLayout.englishNameWhiteSpace).toBe('nowrap');
+-  expect(featuredTagLayout.rowScrollWidth).toBeLessThanOrEqual(
+-    featuredTagLayout.rowClientWidth + 1,
+-  );
+-  expect(featuredTagLayout.tagsRight).toBeLessThanOrEqual(featuredTagLayout.rowRight + 1);
+-  expect(featuredTagLayout.roomRight).toBeLessThanOrEqual(featuredTagLayout.rowRight + 1);
+-  expect(featuredTagLayout.nameRight).toBeLessThanOrEqual(featuredTagLayout.rowRight + 1);
+-  expect(featuredTagLayout.englishNameRight).toBeLessThanOrEqual(featuredTagLayout.rowRight + 1);
+-
+-  await page.waitForTimeout(10_800);
+-  await expect(page.locator('.carousel-status-label')).toContainText('2 / 2');
+-  await expect(page.locator('.doctor-grid').last().locator('article.doctor-card')).toHaveCount(1);
+-  await expect(page.locator('.doctor-grid').last().locator('article.doctor-card')).toContainText(
+-    '黃安然 醫生',
+-  );
+-
+-  const finalSingleCardLayout = await page.locator('.doctor-grid').last().evaluate((grid) => {
+-    const card = grid.querySelector('article.doctor-card');
+-
+-    if (!card) {
+-      throw new Error('Expected final carousel page to render one doctor card');
+-    }
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
++  await expect(page.locator('.self-service')).toHaveCount(0);
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.locator('article.doctor-card').nth(2)).toContainText('黃安然 醫生');
+ 
++  const finalGridLayout = await page.locator('.doctor-grid').evaluate((grid) => {
++    const cards = Array.from(grid.querySelectorAll('article.doctor-card'));
+     const gridRect = grid.getBoundingClientRect();
+-    const cardRect = card.getBoundingClientRect();
+     const columnGap = Number.parseFloat(getComputedStyle(grid).columnGap) || 0;
++    const thirdCard = cards[2]?.getBoundingClientRect();
++
++    if (!thirdCard) {
++      throw new Error('Expected the three-doctor layout to keep the third card');
++    }
+ 
+     return {
+-      cardLeft: cardRect.left - gridRect.left,
+-      cardWidth: cardRect.width,
++      cardCount: cards.length,
++      cardLeft: thirdCard.left - gridRect.left,
++      cardWidth: thirdCard.width,
+       expectedColumnWidth: (gridRect.width - columnGap) / 2,
+       gridWidth: gridRect.width,
+     };
+   });
+ 
+-  expect(Math.abs(finalSingleCardLayout.cardLeft)).toBeLessThanOrEqual(1);
++  expect(finalGridLayout.cardCount).toBe(3);
++  expect(Math.abs(finalGridLayout.cardLeft)).toBeLessThanOrEqual(1);
+   expect(
+-    Math.abs(finalSingleCardLayout.cardWidth - finalSingleCardLayout.expectedColumnWidth),
++    Math.abs(finalGridLayout.cardWidth - finalGridLayout.expectedColumnWidth),
+   ).toBeLessThanOrEqual(2);
+-  expect(finalSingleCardLayout.cardWidth).toBeLessThan(finalSingleCardLayout.gridWidth * 0.6);
++  expect(finalGridLayout.cardWidth).toBeLessThan(finalGridLayout.gridWidth * 0.6);
+ 
+   const statusLayout = await page.evaluate(() => {
+     const statusLabel = document.querySelector('.carousel-status-label');
+@@ -7539,13 +7338,16 @@ test('loops the mock review carousel without mutating data after one round', asy
+     .first()
+     .locator('.queue-stats dd');
+ 
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toHaveText('-');
+-  await expect(firstCardStats.nth(0)).toHaveText('-');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
++  await expect(page.locator('article.doctor-card').first().locator('.queue-stat-latest dd')).toHaveText('等候叫號');
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-4/);
+ 
+-  await expect(page.locator('.carousel-status-label')).toHaveText('2 / 2', {timeout: 12_000});
+-  await expect(page.locator('.carousel-status-label')).toHaveText('1 / 2', {timeout: 12_000});
+-  await expect(page.getByTestId('featured-last-call-placeholder')).toHaveText('-');
+-  await expect(firstCardStats.nth(0)).toHaveText('-');
++  await page.waitForTimeout(11_000);
++  await expect(page.locator('.carousel-status-label')).toHaveText('即時更新');
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
++  await expect(page.locator('article.doctor-card').first().locator('.queue-stat-latest dd')).toHaveText('等候叫號');
+   await expect(page.getByText('A154')).toHaveCount(0);
+   expect(apiRequests).toEqual([]);
+ });
+@@ -8920,7 +8722,8 @@ test('applies and polls the complete device display configuration', async ({page
+   await expect(card.locator('.doctor-heading h2')).toHaveCount(0);
+   await expect(card.locator('.doctor-card-name-en')).toHaveCount(0);
+   await expect(card.locator('.queue-stats > div')).toHaveCount(1);
+-  await expect(featuredDoctor.locator('.featured-last-call')).toHaveCount(0);
++  await expect(page.getByTestId('featured-last-call-number')).toHaveCount(0);
++  await expect(page.getByTestId('featured-no-call')).toHaveCount(0);
+   await expect(doctorBio).toBeVisible();
+   await expect(doctorBio).toContainText('内外全科医学士');
+   await expect(doctorBio).toHaveAttribute('data-scroll-axis', 'vertical');
+@@ -9016,19 +8819,15 @@ test('applies and polls the complete device display configuration', async ({page
+   await expect(card.locator('.doctor-heading h2')).toHaveText('配置医生');
+   await expect(card.locator('.doctor-card-name-en')).toHaveText('Dr. Configured');
+   await expect(card.locator('.queue-stats > div')).toHaveCount(2);
+-  await expect(featuredDoctor.locator('.featured-last-call')).toBeVisible();
+-  await expect(page.getByTestId('featured-last-call-number')).not.toHaveCSS('background-image', 'none');
++  await expect(page.getByTestId('featured-last-call-number')).toBeVisible();
++  await expect(page.getByTestId('featured-last-call-number')).toHaveCSS('color', 'rgb(184, 0, 114)');
++  await expect(page.getByTestId('featured-last-call-number')).toHaveCSS('background-image', 'none');
+   await expect(page.getByTestId('featured-last-call-number')).toHaveCSS('text-shadow', 'none');
+   await expect(doctorBio).toHaveCount(0);
+   await expect(page.locator('.media-panel video')).toHaveCount(0);
+-  await expect(page.locator('.self-service')).toBeVisible();
++  await expect(page.locator('.self-service')).toHaveCount(0);
+   await expect(page.getByTestId('self-service-qr-theme-icon')).toHaveCount(0);
+   await expect(page.locator('.self-service-qr image')).toHaveCount(0);
+-  await expect(page.locator('.self-service')).toHaveCSS('border-color', 'rgb(184, 0, 114)');
+-  await expect(page.locator('.self-service > div').first()).toHaveCSS(
+-    'background-color',
+-    'rgb(184, 0, 114)',
+-  );
+   await expect(card.locator('.doctor-specialty')).toHaveCSS('background-color', 'rgb(184, 0, 114)');
+   await expect(card.locator('.queue-stat-latest dd')).toHaveCSS('color', 'rgb(184, 0, 114)');
+   await expect(card.locator('.queue-stat-latest dd')).toHaveCSS('background-image', 'none');
+@@ -9445,11 +9244,12 @@ test('polls clinic and queue data without refreshing profiles after the full car
+   });
+ 
+   await page.goto('./?clinicCode=CAROUSEL');
+-  await expect(page.locator('article.doctor-card')).toHaveCount(2);
+-  await expect(page.locator('.carousel-status-label')).toHaveText('1 / 2');
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.locator('.doctor-grid')).toHaveClass(/doctor-count-4/);
++  await expect(page.locator('.carousel-status-label')).toHaveText('即時更新');
+   await expect(page.locator('.carousel-status-label')).not.toContainText('s');
+   await expect(page.getByTestId('carousel-progress')).toHaveAttribute('aria-valuenow', '0');
+-  await expect(page.getByTestId('featured-doctor')).toContainText('Doctor 1');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   const initialProfileRequestCount = profileRequestCount;
+   const viewportHeight = await page.evaluate(() => window.innerHeight);
+   const initialCarouselLayout = await page.locator('.doctor-grid-viewport').evaluate((viewport) => {
+@@ -9492,70 +9292,17 @@ test('polls clinic and queue data without refreshing profiles after the full car
+   expect(Number(await page.getByTestId('carousel-progress').getAttribute('aria-valuenow'))).toBeGreaterThan(
+     0,
+   );
+-  await page.waitForFunction(
+-    () => Boolean(document.querySelector('[data-testid="doctor-grid-outgoing"]')),
+-    undefined,
+-    {polling: 'raf', timeout: 12_000},
+-  );
+-  await expect(page.getByTestId('doctor-grid')).toHaveCSS('animation-name', 'doctor-page-enter');
+-  await expect(page.getByTestId('doctor-grid-outgoing')).toHaveCSS(
+-    'animation-name',
+-    'doctor-page-exit',
+-  );
+-  const resetProgressValue = Number(
+-    await page.getByTestId('carousel-progress').getAttribute('aria-valuenow'),
+-  );
+-  expect(resetProgressValue).toBeLessThanOrEqual(20);
+-
+-  const animatedCarouselLayouts = await page.locator('.doctor-grid-viewport').evaluate((viewport) => {
+-    const incoming = viewport.querySelector('[data-testid="doctor-grid"]');
+-    const outgoing = viewport.querySelector('[data-testid="doctor-grid-outgoing"]');
+-
+-    if (!incoming || !outgoing) {
+-      throw new Error('Expected both carousel grids to exist');
+-    }
+-
+-    const viewportRect = viewport.getBoundingClientRect();
+-
+-    const getLayout = (grid: Element): CarouselGridLayoutSnapshot => {
+-      const gridRect = grid.getBoundingClientRect();
+-      const card = grid.querySelector('article.doctor-card');
+-
+-      if (!card) {
+-        throw new Error('Expected carousel grid card to exist');
+-      }
+-
+-      return {
+-        bottomGap: viewportRect.bottom - gridRect.bottom,
+-        cardHeight: card.getBoundingClientRect().height,
+-        topGap: gridRect.top - viewportRect.top,
+-      };
+-    };
+-
+-    return {
+-      incoming: getLayout(incoming),
+-      outgoing: getLayout(outgoing),
+-    };
+-  });
+-
+-  expect(animatedCarouselLayouts.incoming.bottomGap).toBeCloseTo(initialCarouselLayout.bottomGap, 0);
+-  expect(animatedCarouselLayouts.incoming.topGap).toBeCloseTo(initialCarouselLayout.topGap, 0);
+-  expect(animatedCarouselLayouts.incoming.cardHeight).toBeCloseTo(initialCarouselLayout.cardHeight, 0);
+-  expect(animatedCarouselLayouts.outgoing.bottomGap).toBeCloseTo(initialCarouselLayout.bottomGap, 0);
+-  expect(animatedCarouselLayouts.outgoing.topGap).toBeCloseTo(initialCarouselLayout.topGap, 0);
+-  expect(animatedCarouselLayouts.outgoing.cardHeight).toBeCloseTo(initialCarouselLayout.cardHeight, 0);
+-  await page.waitForTimeout(700);
+-  await expect(page.locator('article.doctor-card')).toHaveCount(1);
+-  await expect(page.getByText('Doctor 3')).toBeVisible();
+-  await expect(page.getByTestId('featured-doctor')).toContainText('Doctor 1');
+-  await expect(page.getByTestId('doctor-grid')).not.toContainText('Doctor 1');
++  await page.waitForTimeout(5_500);
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
++  await expect(page.getByTestId('doctor-grid')).toContainText('Doctor 1');
++  await expect(page.getByTestId('doctor-grid')).toContainText('Doctor 3');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   expect(clinicInfoRequestCount).toBeGreaterThanOrEqual(2);
+   expect(queueRequestCount).toBeGreaterThan(initialQueueRequestCount);
+   expect(profileRequestCount).toBe(initialProfileRequestCount);
+ 
+-  await page.waitForTimeout(9_500);
+-  await page.waitForTimeout(700);
+-  await expect(page.locator('article.doctor-card')).toHaveCount(2);
++  await page.waitForTimeout(5_500);
++  await expect(page.locator('article.doctor-card')).toHaveCount(3);
+   await expect(page.getByTestId('doctor-grid')).toContainText('Doctor 1');
+   expect(clinicInfoRequestCount).toBeGreaterThanOrEqual(3);
+   expect(profileRequestCount).toBe(initialProfileRequestCount);
+@@ -9609,7 +9356,8 @@ test('shows the Figma empty doctor state and retries when queue data is missing'
+   await expect(emptyState.locator('.doctor-empty-illustration')).toBeVisible();
+ 
+   await expect(page.locator('article.doctor-card')).toHaveCount(1, {timeout: 12_000});
+-  await expect(page.getByTestId('featured-doctor')).toContainText('Recovered Doctor');
++  await expect(page.locator('article.doctor-card').first()).toContainText('Recovered Doctor');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   expect(queueRequestCount).toBeGreaterThanOrEqual(2);
+ });
+ 
+@@ -9668,7 +9416,7 @@ test('refreshes the queue area when the five-second queue poll sees changed fiel
+ 
+   await page.goto('./?clinicCode=REFRESH');
+   await expect(page.locator('article.doctor-card')).toHaveCount(2);
+-  await expect(page.getByTestId('featured-doctor')).toContainText('API First Doctor');
++  await expect(page.getByTestId('featured-last-call-number')).toBeVisible();
+   await expect(page.locator('article.doctor-card').first()).toContainText('API First Doctor');
+   await expect(page.locator('.queue-header')).toHaveCount(0);
+   await expect(page.locator('article.doctor-card').first().locator('.queue-stat-next-ticket dd'))
+@@ -9793,11 +9541,8 @@ test('uses latestCallNumberDoctorProfile for the featured last-call area and ite
+ 
+   const featuredDoctor = page.getByTestId('featured-doctor');
+   const cards = page.locator('article.doctor-card');
+-  await expect(featuredDoctor).toContainText('最新叫號醫生');
+-  await expect(featuredDoctor).toContainText('Dr. Latest Call');
+-  await expect(featuredDoctor.locator('.doctor-specialty')).toHaveText('全科西醫 GP');
+-  await expect(featuredDoctor.locator('.doctor-tags strong')).toContainText('L1');
+-  await expect(featuredDoctor.locator('.video-badge')).toHaveCount(1);
++  await expect(featuredDoctor).not.toContainText('輪播一號醫生');
++  await expect(featuredDoctor).not.toContainText('輪播二號醫生');
+   await expect(page.getByTestId('featured-last-call-number')).toHaveText('L009');
+   await expect(cards.first()).toContainText('輪播一號醫生');
+   await expect(cards.first().locator('.queue-stats dd')).toHaveText(['A001', 'A002']);
+@@ -9840,7 +9585,7 @@ test('keeps the featured last-call area empty when latestCallNumberDoctorProfile
+   await expect(featuredDoctor).toBeVisible();
+   await expect(featuredDoctor.locator('.featured-doctor-profile')).toHaveCount(0);
+   await expect(featuredDoctor.locator('.featured-last-call')).toHaveCount(0);
+-  await expect(page.getByTestId('featured-no-call')).toHaveText('暫無叫號 No call numbers available');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   await expect(page.locator('article.doctor-card')).toContainText('只在輪播顯示');
+ });
+ 
+@@ -9877,7 +9622,7 @@ test('keeps the featured last-call area empty when latestCallNumberDoctorProfile
+   await expect(featuredDoctor).toBeVisible();
+   await expect(featuredDoctor.locator('.featured-doctor-profile')).toHaveCount(0);
+   await expect(featuredDoctor.locator('.featured-last-call')).toHaveCount(0);
+-  await expect(page.getByTestId('featured-no-call')).toHaveText('暫無叫號 No call numbers available');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+   await expect(page.locator('article.doctor-card')).toContainText('缺字段輪播醫生');
+ });
+ 
+@@ -9927,12 +9672,9 @@ test('uses latestCallNumberDoctorProfile iconUrl without borrowing item names',
+   await page.goto('./?clinicCode=LATEST-STRICT');
+ 
+   const featuredDoctor = page.getByTestId('featured-doctor');
+-  const featuredAvatarSrc = await featuredDoctor.locator('.doctor-avatar img').getAttribute('src');
+   await expect(featuredDoctor).not.toContainText('不應借用的中文名');
+   await expect(featuredDoctor).not.toContainText('Name Should Not Be Borrowed');
+-  await expect(featuredDoctor.locator('.doctor-specialty')).toHaveText('全科西醫 GP');
+   await expect(page.getByTestId('featured-last-call-number')).toHaveText('B003');
+-  expect(decodeURIComponent(featuredAvatarSrc ?? '')).toContain('/display/video-consultation-badge.png');
+   await expect(page.locator('article.doctor-card')).toContainText('不應借用的中文名');
+ });
+ 
+@@ -10000,7 +9742,7 @@ test('updates only the featured last-call area when the poll changes latestCallN
+   });
+ 
+   await page.goto('./?clinicCode=LATEST-POLL');
+-  await expect(page.getByTestId('featured-doctor')).toContainText('最新叫號一號');
++  await expect(page.getByTestId('featured-doctor')).not.toContainText('穩定輪播一號');
+   await expect(page.getByTestId('featured-last-call-number')).toHaveText('L001');
+   await expect(page.locator('article.doctor-card').first()).toContainText('穩定輪播一號');
+   await expect(page.locator('article.doctor-card').first().locator('.queue-stats dd')).toHaveText([
+@@ -10016,7 +9758,7 @@ test('updates only the featured last-call area when the poll changes latestCallN
+   expect(clinicInfoRequestCount).toBeGreaterThanOrEqual(2);
+   expect(profileRequestCount).toBe(0);
+   expect(queueRequestCount).toBeGreaterThan(initialQueueRequestCount);
+-  await expect(page.getByTestId('featured-doctor')).toContainText('最新叫號二號');
++  await expect(page.getByTestId('featured-doctor')).not.toContainText('穩定輪播二號');
+   await expect(page.getByTestId('featured-last-call-number')).toHaveText('L002');
+   await expect(page.locator('article.doctor-card').first()).toContainText('穩定輪播一號');
+   await expect(page.locator('article.doctor-card').first().locator('.queue-stats dd')).toHaveText([
+@@ -10216,7 +9958,8 @@ test('shows empty, error recovery and video error states', async ({page}) => {
+   await page.goto('./?mock=1&state=error');
+   await expect(page.getByText('暫時未能取得輪候資料')).toBeVisible();
+   await page.getByRole('button', {name: '重新整理'}).click();
+-  await expect(page.getByTestId('featured-doctor')).toContainText('傅嘉明 醫生');
++  await expect(page.locator('article.doctor-card').first()).toContainText('傅嘉明 醫生');
++  await expect(page.getByTestId('featured-no-call')).toHaveText('等候叫號');
+ 
+   await page.goto('./?mock=1&state=video-error');
+   await expect(page.getByText('影片暫時未能播放')).toBeVisible();
+diff --git a/src/features/display-screen/DisplayScreenPage.tsx b/src/features/display-screen/DisplayScreenPage.tsx
+index 64a4c25..76231e4 100644
+--- a/src/features/display-screen/DisplayScreenPage.tsx
++++ b/src/features/display-screen/DisplayScreenPage.tsx
+@@ -35,6 +35,8 @@ import {
+   fetchDisplayData,
+   fetchDisplayDevicePageConfiguration,
+   getDisplayQueuePageSize,
++  getPortraitDoctorGridSlots,
++  getPortraitQueuePageSize,
+ } from '@/lib/display-api';
+ import { DisplayDoctor, displayDoctors, sortDisplayDoctors } from '@/lib/mock-data';
+ 
+@@ -52,6 +54,7 @@ const DISPLAY_DEVICE_CONFIGURATION_LOADING_REASON = 'display-device-configuratio
+ const DEFAULT_DOCTOR_AVATAR_SRC = withAppBasePath('/display/doctor-default.png');
+ const CLINIC_CONSULTATION_IMAGE_SRC = withAppBasePath('/display/clinic-consultation.jpg');
+ const HEALS_CLINIC_LOGO_SRC = withAppBasePath('/display/heals-clinic.svg');
++const SELF_SERVICE_QUEUE_ARROW_SRC = withAppBasePath('/display/self-service-queue-arrow.svg');
+ const VIDEO_CONSULTATION_BADGE_SYMBOL_ID = 'video-consultation-badge';
+ const VIDEO_CONSULTATION_BADGE_SRC = withAppBasePath('/display/video-consultation-badge.svg');
+ const VIDEO_CONSULTATION_BADGE_HREF =
+@@ -951,6 +954,8 @@ const DoctorCard = ({
+     : visibility.nextPatient
+       ? 'next-only'
+       : 'hidden';
++  const visibleLatestCall = getVisibleCallNumber(doctor.latestCall);
++  const latestCallText = visibleLatestCall === '-' ? '等候叫號' : visibleLatestCall;
+ 
+   return (
+     <article
+@@ -1010,7 +1015,7 @@ const DoctorCard = ({
+         {visibility.latestCall ? (
+           <div className="queue-stat-latest">
+             <dt>最新叫號 Last Call</dt>
+-            <AutoFitText as="dd">{doctor.latestCall}</AutoFitText>
++            <AutoFitText as="dd">{latestCallText}</AutoFitText>
+           </div>
+         ) : null}
+         {visibility.waitingCount ? (
+@@ -1033,85 +1038,93 @@ const DoctorCard = ({
+   );
+ };
+ 
+-const FeaturedDoctor = ({
+-  doctor,
+-  visibility,
++const FeaturedCallCard = ({
++  callNumber,
++  selfServiceQr,
++  showLatestCall,
+ }: {
+-  doctor: DisplayDoctor | null;
+-  visibility: DisplayDoctorVisibility;
++  callNumber: string | null;
++  selfServiceQr: DisplaySelfServiceQrSource | null;
++  showLatestCall: boolean;
+ }): JSX.Element => {
+-  if (!doctor) {
+-    return (
+-      <section
+-        aria-label="暫無最新叫號"
+-        className="featured-doctor featured-doctor-empty"
+-        data-testid="featured-doctor"
+-        role="status"
+-      >
+-        {visibility.latestCall ? (
+-          <p data-testid="featured-no-call">暫無叫號 No call numbers available</p>
+-        ) : null}
+-      </section>
+-    );
+-  }
+-
+-  const latestCall = getVisibleCallNumber(doctor.latestCall);
+-  const featuredDoctorContentKey = JSON.stringify({
+-    avatarUrl: doctor.avatarUrl ?? '',
+-    departments: doctor.departments.map(formatDepartmentName),
+-    latestCall,
+-    nameEn: doctor.nameEn,
+-    nameZh: doctor.nameZh,
+-    room: doctor.room ?? '',
+-    teleconsultationAvailable: doctor.teleconsultationAvailable,
+-    visibility,
+-  });
++  const showSelfServiceQr = Boolean(selfServiceQr?.healsCoreId);
++  const hasCallNumber = Boolean(callNumber && callNumber !== '-');
+ 
+   return (
+-    <section className="featured-doctor" data-testid="featured-doctor">
+-      <div
+-        className="featured-doctor-motion"
+-        data-testid="featured-doctor-motion"
+-        key={featuredDoctorContentKey}
+-      >
+-        <header
+-          className={`featured-doctor-profile ${visibility.avatar ? '' : 'featured-doctor-profile-no-avatar'}`}
+-        >
+-          <DoctorAvatar
+-            doctor={doctor}
+-            showAvatar={visibility.avatar}
+-            showOnlineConsultationIcon={visibility.onlineConsultationIcon}
+-          />
+-          <div className="doctor-heading">
+-            <div className="featured-doctor-title-row">
+-              <DoctorTags doctor={doctor} stackRoom={false} />
+-              {visibility.chineseName ? (
+-                <AutoFitText as="h2">{doctor.nameZh}</AutoFitText>
+-              ) : null}
++    <div
++      className={[
++        'featured-waiting-card',
++        showSelfServiceQr ? 'featured-waiting-card-with-qr' : '',
++      ]
++        .filter(Boolean)
++        .join(' ')}
++    >
++      <div className="featured-waiting-copy">
++        {showLatestCall ? (
++          <div className="featured-waiting-heading">
++            <div className="featured-waiting-label">
++              <span>最新叫號</span>
++              <span>Last Call</span>
+             </div>
+-            {visibility.englishName ? (
+-              <AutoFitText as="p">{doctor.nameEn}</AutoFitText>
+-            ) : null}
+-          </div>
+-        </header>
+-        {visibility.latestCall ? (
+-          <div className="featured-last-call">
+-            <span>最新叫號 Last Call</span>
+-            {latestCall === '-' ? (
+-              <strong
+-                aria-label="暫無最新叫號"
+-                className="featured-last-call-placeholder"
+-                data-testid="featured-last-call-placeholder"
+-              >
+-                -
+-              </strong>
++            {hasCallNumber ? (
++              <p data-testid="featured-last-call-number">{callNumber}</p>
+             ) : (
+-              <AutoFitText as="strong" testId="featured-last-call-number">
+-                {latestCall}
+-              </AutoFitText>
++              <p data-testid="featured-no-call">等候叫號</p>
+             )}
+           </div>
+         ) : null}
++        {showSelfServiceQr ? (
++          <div className="featured-waiting-action">
++            <p>
++              <span>自助排隊</span>
++              {' '}
++              <span>Self-Service Queuing</span>
++            </p>
++            {/* eslint-disable-next-line @next/next/no-img-element */}
++            <img
++              alt=""
++              aria-hidden="true"
++              className="featured-waiting-arrow"
++              src={SELF_SERVICE_QUEUE_ARROW_SRC}
++            />
++          </div>
++        ) : null}
++      </div>
++      {showSelfServiceQr ? (
++        <SelfServiceQr
++          key={selfServiceQr?.healsCoreId}
++          source={selfServiceQr}
++        />
++      ) : null}
++    </div>
++  );
++};
++
++const FeaturedDoctor = ({
++  doctor,
++  selfServiceQr,
++  visibility,
++}: {
++  doctor: DisplayDoctor | null;
++  selfServiceQr: DisplaySelfServiceQrSource | null;
++  visibility: DisplayDoctorVisibility;
++}): JSX.Element => {
++  const latestCall = doctor ? getVisibleCallNumber(doctor.latestCall) : null;
++  const hasCallNumber = Boolean(latestCall && latestCall !== '-');
++
++  return (
++    <section
++      aria-label={hasCallNumber ? `最新叫號 ${latestCall}` : '等候叫號'}
++      className="featured-doctor featured-doctor-empty"
++      data-testid="featured-doctor"
++      role="status"
++    >
++      <div className="featured-doctor-motion" data-testid="featured-doctor-motion">
++        <FeaturedCallCard
++          callNumber={latestCall}
++          selfServiceQr={selfServiceQr}
++          showLatestCall={visibility.latestCall}
++        />
+       </div>
+     </section>
+   );
+@@ -1132,12 +1145,16 @@ const DoctorGrid = ({
+   totalDoctorCount: number;
+   visibility: DisplayDoctorVisibility;
+ }): JSX.Element => {
+-  const pageSize = getDisplayQueuePageSize(showDoctorIntroduction);
++  const pageSize = horizontalLayout ? 2 : getPortraitQueuePageSize(totalDoctorCount);
+   const visibleDoctorCount = Math.min(doctors.length, pageSize);
+-  const doctorCountClass =
+-    visibleDoctorCount === 1 && totalDoctorCount === 1
++  const portraitGridSlots = getPortraitDoctorGridSlots(totalDoctorCount);
++  const doctorCountClass = horizontalLayout
++    ? visibleDoctorCount === 1 && totalDoctorCount === 1
+       ? 'doctor-count-1-full'
+-      : `doctor-count-${visibleDoctorCount}`;
++      : `doctor-count-${visibleDoctorCount}`
++    : portraitGridSlots === 1
++      ? 'doctor-count-1-full'
++      : `doctor-count-${portraitGridSlots}`;
+ 
+   return (
+     <div
+@@ -1222,7 +1239,6 @@ const MediaPanel = ({
+   failed,
+   initialVideoUrls,
+   muted,
+-  selfServiceQr,
+ }: {
+   canRequestApi: boolean;
+   clinicCode: string;
+@@ -1230,7 +1246,6 @@ const MediaPanel = ({
+   failed: boolean;
+   initialVideoUrls: string[];
+   muted: boolean;
+-  selfServiceQr: DisplaySelfServiceQrSource | null;
+ }): JSX.Element => {
+   const [playbackState, setPlaybackState] = useState<VideoPlaybackState>(() => ({
+     index: 0,
+@@ -1723,19 +1738,6 @@ const MediaPanel = ({
+           src={CLINIC_CONSULTATION_IMAGE_SRC}
+         />
+       )}
+-      {selfServiceQr ? (
+-        <div className="self-service">
+-          <div>
+-            <span aria-hidden="true" className="self-service-arrow" />
+-            <strong>自助排隊</strong>
+-            <span>Self-Service Queuing</span>
+-          </div>
+-          <SelfServiceQr
+-            key={selfServiceQr.healsCoreId}
+-            source={selfServiceQr}
+-          />
+-        </div>
+-      ) : null}
+     </section>
+   );
+ };
+@@ -1889,7 +1891,7 @@ const DisplayScreenPage = (): JSX.Element | null => {
+   const featuredDoctor = displayData.featuredDoctor;
+   const doctorsPerPage = isHorizontalLayout
+     ? 2
+-    : getDisplayQueuePageSize(showDoctorIntroduction);
++    : getPortraitQueuePageSize(doctors.length);
+   const pages = Math.max(1, Math.ceil(doctors.length / doctorsPerPage));
+   const activePageIndex = Math.min(pageIndex, pages);
+   const pageStart = (activePageIndex - 1) * doctorsPerPage;
+@@ -2085,7 +2087,11 @@ const DisplayScreenPage = (): JSX.Element | null => {
+               <DoctorEmptyState />
+             ) : (
+               <div className="doctors-content">
+-                <FeaturedDoctor doctor={featuredDoctor} visibility={doctorVisibility} />
++                <FeaturedDoctor
++                  doctor={featuredDoctor}
++                  selfServiceQr={displaySelfServiceQr}
++                  visibility={doctorVisibility}
++                />
+                 <div className="doctor-grid-viewport">
+                   {previousPageIndex !== null ? (
+                     <DoctorGrid
+@@ -2138,7 +2144,6 @@ const DisplayScreenPage = (): JSX.Element | null => {
+             failed={options.state === 'video-error'}
+             initialVideoUrls={mediaVideoUrls}
+             muted={mediaVideoMuted}
+-            selfServiceQr={displaySelfServiceQr}
+           />
+         </div>
+       </div>
+diff --git a/src/features/display-screen/display-screen.css b/src/features/display-screen/display-screen.css
+index 6476615..b5892b8 100644
+--- a/src/features/display-screen/display-screen.css
++++ b/src/features/display-screen/display-screen.css
+@@ -356,14 +356,11 @@
+ }
+ 
+ .doctors-content {
+-  --featured-doctor-row-height: 38.006952%;
+-
+   height: 100%;
+   min-width: 0;
+   min-height: 0;
+   display: grid;
+-  grid-template-rows:
+-    minmax(0, var(--featured-doctor-row-height)) minmax(0, 1fr);
++  grid-template-rows: 19.03cqh minmax(0, 1fr);
+   gap: 0;
+ }
+ 
+@@ -380,24 +377,142 @@
+ }
+ 
+ .featured-doctor-empty {
++  align-items: stretch;
++  justify-content: stretch;
++  gap: 0;
++  padding: clamp(4px, 0.586cqh, 8px) clamp(4px, 1.042cqw, 8px);
++  container-type: size;
++}
++
++.featured-waiting-card {
++  flex: 1 1 auto;
++  width: 100%;
++  min-width: 0;
++  min-height: 0;
++  display: flex;
++  align-items: stretch;
++  gap: clamp(8px, 9.68cqh, 24px);
++  overflow: hidden;
++  padding: clamp(8px, 9.68cqh, 24px);
++  border: 1.5px solid var(--line);
++  border-radius: clamp(8px, 6.45cqh, 16px);
++  background: color-mix(in srgb, var(--brand) 10%, #ffffff);
++}
++
++.featured-waiting-copy {
++  flex: 1 1 auto;
++  min-width: 0;
++  min-height: 0;
++  display: flex;
++  flex-direction: column;
++  align-items: stretch;
+   justify-content: center;
+-  padding: clamp(12px, 2.343cqh, 32px) var(--featured-inline-padding);
+ }
+ 
+-.featured-doctor-empty p {
++.featured-waiting-card-with-qr .featured-waiting-copy {
++  justify-content: space-between;
++}
++
++.featured-waiting-heading {
++  min-width: 0;
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  gap: clamp(6px, 6.45cqh, 16px);
++}
++
++.featured-waiting-label {
++  display: flex;
++  align-items: flex-end;
++  gap: clamp(4px, 3.23cqh, 8px);
++  max-width: 100%;
++}
++
++.featured-waiting-label span {
++  overflow: hidden;
++  font-family: "Outfit", Arial, "Helvetica Neue", Helvetica, sans-serif;
++  font-style: normal;
++  font-weight: 400;
++  line-height: 1.25;
++  white-space: nowrap;
++  text-overflow: ellipsis;
++}
++
++.featured-waiting-label span:first-child {
++  color: #303133;
++  font-size: clamp(14px, 9.68cqh, 24px);
++}
++
++.featured-waiting-label span:last-child {
++  color: #606266;
++  font-size: clamp(12px, 8.06cqh, 20px);
++}
++
++.featured-waiting-heading p {
+   max-width: 100%;
+   margin: 0;
+   overflow: hidden;
+-  color: #7295a4;
+-  font-family: Roboto, Arial, "Helvetica Neue", Helvetica, sans-serif;
+-  font-size: var(--featured-label-font-size);
++  color: var(--brand);
++  font-family: "Outfit", Arial, "Helvetica Neue", Helvetica, sans-serif;
++  font-size: clamp(28px, 25.81cqh, 64px);
++  font-style: normal;
++  font-weight: 700;
++  letter-spacing: 0;
++  line-height: 1.26;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.featured-waiting-action {
++  min-width: 0;
++  display: flex;
++  align-items: center;
++  justify-content: flex-end;
++  gap: clamp(6px, 6.45cqh, 16px);
++}
++
++.featured-waiting-action p {
++  min-width: 0;
++  margin: 0;
++  overflow: hidden;
++  color: #303133;
++  font-family: "Outfit", Arial, "Helvetica Neue", Helvetica, sans-serif;
+   font-style: normal;
+   font-weight: 400;
+-  letter-spacing: 0px;
+-  line-height: 1.2;
+-  overflow-wrap: anywhere;
++  text-align: right;
+   text-overflow: ellipsis;
+-  white-space: normal;
++  white-space: nowrap;
++}
++
++.featured-waiting-action p span:first-child {
++  font-size: clamp(11px, 7.26cqh, 18px);
++  line-height: 1.44;
++}
++
++.featured-waiting-action p span:last-child {
++  font-size: clamp(11px, 7.74cqh, 19.2px);
++  line-height: 1.06;
++}
++
++.featured-waiting-arrow {
++  flex: 0 0 auto;
++  width: clamp(18px, 14.52cqh, 36px);
++  height: clamp(18px, 14.52cqh, 36px);
++}
++
++.featured-waiting-card .self-service-qr {
++  flex: 0 0 auto;
++  align-self: stretch;
++  width: auto;
++  height: 100%;
++  min-width: 0;
++  min-height: 0;
++  max-width: 46%;
++  aspect-ratio: 1;
++  margin: 0;
++  overflow: hidden;
++  border-radius: clamp(4px, 2.48cqh, 6px);
++  background: #ffffff;
+ }
+ 
+ .featured-doctor-motion {
+@@ -412,6 +527,16 @@
+   will-change: transform;
+ }
+ 
++.featured-doctor-empty .featured-doctor-motion {
++  flex: 1 1 auto;
++  align-items: stretch;
++  justify-content: stretch;
++  height: 100%;
++  min-height: 0;
++  gap: 0;
++  animation: none;
++}
++
+ .featured-doctor-profile {
+   width: 100%;
+   min-width: 0;
+@@ -654,6 +779,18 @@
+   grid-template-rows: repeat(2, minmax(0, 1fr));
+ }
+ 
++.doctor-count-5,
++.doctor-count-6 {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-rows: repeat(3, minmax(0, 1fr));
++}
++
++.doctor-count-7,
++.doctor-count-8 {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-rows: repeat(4, minmax(0, 1fr));
++}
++
+ .doctor-card {
+   min-width: 0;
+   min-height: 0;
+@@ -663,6 +800,7 @@
+   gap: 0;
+   padding: var(--card-padding-block) var(--card-padding-inline);
+   border: 1px solid var(--line);
++  border-radius: 16px;
+   background: var(--surface);
+ }
+ 
+@@ -817,6 +955,7 @@
+ 
+ .doctor-card .doctor-tags .doctor-specialty,
+ .doctor-card .doctor-tags strong {
++  border-radius: 8px;
+   padding-block: var(--card-tag-padding-y);
+   line-height: normal;
+   overflow: hidden;
+@@ -1198,6 +1337,121 @@
+   grid-row: 1;
+ }
+ 
++.doctor-count-6 .doctor-card {
++  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
++  grid-template-rows: minmax(0, 1fr) auto;
++  align-items: stretch;
++  column-gap: clamp(6px, 0.59cqh, 8px);
++  row-gap: clamp(4px, 0.59cqh, 8px);
++  padding: clamp(8px, 1.17cqh, 16px);
++}
++
++.doctor-count-6 .doctor-profile {
++  grid-column: 1;
++  grid-row: 1;
++  align-self: center;
++  grid-template-columns: clamp(28px, 2.96cqh, 40.5px) minmax(0, 1fr);
++  grid-template-rows: auto auto;
++  column-gap: clamp(8px, 0.89cqh, 12px);
++  row-gap: clamp(4px, 0.59cqh, 8px);
++}
++
++.doctor-count-6 .doctor-card .doctor-avatar {
++  flex-basis: clamp(28px, 2.96cqh, 40.5px);
++  width: clamp(28px, 2.96cqh, 40.5px);
++  height: clamp(28px, 2.96cqh, 40.5px);
++}
++
++.doctor-count-6 .video-badge {
++  width: clamp(12px, 1.02cqh, 14px);
++}
++
++.doctor-count-6 .doctor-heading h2 {
++  margin-top: clamp(2px, 0.3cqh, 4px);
++  font-size: clamp(14px, 1.46cqh, 20px);
++}
++
++.doctor-count-6 .doctor-card .doctor-tags {
++  font-size: clamp(10px, 1.02cqh, 14px);
++}
++
++.doctor-count-6 .doctor-card-name-en {
++  height: auto;
++  max-height: calc(clamp(11px, 1.02cqh, 14px) * 1.3);
++  font-size: clamp(11px, 1.02cqh, 14px);
++  white-space: nowrap;
++  -webkit-line-clamp: 1;
++}
++
++.doctor-count-6 .doctor-bio {
++  display: none;
++}
++
++.doctor-count-6 .queue-stats {
++  display: contents;
++}
++
++.doctor-count-6 .queue-stat-latest {
++  grid-column: 2;
++  grid-row: 1;
++  align-self: center;
++  align-items: flex-end;
++  justify-content: center;
++  padding-bottom: 0;
++  text-align: right;
++}
++
++.doctor-count-6 .queue-stat-latest dd {
++  min-height: 0;
++  justify-content: flex-end;
++  font-size: clamp(22px, 2.96cqh, 40.5px);
++  line-height: normal;
++  text-align: right;
++}
++
++.doctor-count-6 .queue-stat-latest dt {
++  width: 100%;
++  margin-top: 2px;
++  font-size: clamp(10px, 1.02cqh, 14px);
++  text-align: right;
++}
++
++.doctor-count-6 .queue-stat-waiting-count,
++.doctor-count-6 .queue-stat-next-ticket {
++  grid-row: 2;
++  align-self: end;
++  flex-direction: column;
++  justify-content: flex-start;
++}
++
++.doctor-count-6 .queue-stat-waiting-count {
++  grid-column: 1;
++  align-items: flex-start;
++  text-align: left;
++}
++
++.doctor-count-6 .queue-stat-next-ticket {
++  grid-column: 2;
++  align-items: flex-end;
++  text-align: right;
++}
++
++.doctor-count-6 .queue-stat-waiting-count dt,
++.doctor-count-6 .queue-stat-next-ticket dt {
++  font-size: clamp(10px, 1.02cqh, 14px);
++}
++
++.doctor-count-6 .queue-stat-waiting-count dd,
++.doctor-count-6 .queue-stat-next-ticket dd {
++  width: auto;
++  font-size: clamp(16px, 1.76cqh, 24px);
++  line-height: normal;
++}
++
++.doctor-count-6 .queue-stat-next-ticket dd {
++  text-align: right;
++}
++
+ .doctor-card-expanded .doctor-profile {
+   grid-template-columns: var(--card-avatar-size) minmax(0, 1fr);
+ }
+@@ -1731,6 +1985,10 @@
+   padding: 0 var(--featured-inline-padding);
+ }
+ 
++.display-screen-horizontal .featured-doctor.featured-doctor-empty {
++  padding: clamp(4px, 0.586cqh, 8px) clamp(4px, 1.042cqw, 8px);
++}
++
+ .display-screen-horizontal .featured-doctor .doctor-avatar {
+   display: none;
+ }
+diff --git a/src/lib/display-api.ts b/src/lib/display-api.ts
+index a04f7d2..dccb3d9 100644
+--- a/src/lib/display-api.ts
++++ b/src/lib/display-api.ts
+@@ -386,6 +386,40 @@ export const getDisplayQueuePageSize = (showDoctorIntroduction: boolean): 2 => s
+     ? DISPLAY_QUEUE_PAGE_SIZE_WITH_INTRODUCTION
+     : DISPLAY_QUEUE_PAGE_SIZE_WITHOUT_INTRODUCTION;
+ 
++export type PortraitDoctorGridSlots = 1 | 2 | 4 | 6 | 8;
++
++export const getPortraitDoctorGridSlots = (totalDoctorCount: number): PortraitDoctorGridSlots => {
++  if (totalDoctorCount <= 1) {
++    return 1;
++  }
++
++  if (totalDoctorCount === 2) {
++    return 2;
++  }
++
++  if (totalDoctorCount <= 4) {
++    return 4;
++  }
++
++  if (totalDoctorCount <= 6) {
++    return 6;
++  }
++
++  return 8;
++};
++
++export const getPortraitQueuePageSize = (totalDoctorCount: number): number => {
++  if (totalDoctorCount <= 0) {
++    return 1;
++  }
++
++  if (totalDoctorCount <= 8) {
++    return totalDoctorCount;
++  }
++
++  return 8;
++};
++
+ const mapClinicBrand = (clinicInfo: ClinicInfoPayload | null): DisplayClinicBrand | null => {
+   if (!clinicInfo) {
+     return null;
+==== STAGED ====
+==== UNTRACKED STAT ====
+public/display/self-service-queue-arrow.svg
