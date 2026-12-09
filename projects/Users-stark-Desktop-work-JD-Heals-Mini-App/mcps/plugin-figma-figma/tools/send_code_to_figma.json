@@ -1,0 +1,135 @@
+{
+  "name": "send_code_to_figma",
+  "description": "Import project source into Figma Code. Requires edit access to a standalone Code or Design file. Does not create native Design shapes.\n\nBefore choosing or creating a destination file, load figma-code-workflows.\n\nStandalone uses its empty main layer, including a starter. Design creates a new code layer on pageId (default: first page). Populated or legacy targets cannot be replaced.\n\nFinish any pending code or Figma edits first, then call with destination (omitting upload) for instructions. Follow the returned source-configuration and archive guidance; local dependency installation, dev servers, HTTP checks and builds are not required. Static HTML/CSS/JS needs no setup scripts. Archive at nextStep.localArchivePath and run nextStep.uploadCommand; once it succeeds, resume with nextStep.thenCall.arguments unchanged within 1h. upload.archivePath is Figma storage, not local. Keep makeNodeId/createLayer/pageId unchanged. Do not resume failed uploads; verify destination before requesting a fresh upload URL.\n\nFor import_pending, follow the returned continuation. After source lands, Figma verifies bootstrap in the background and repairs dependencies, preview and deploy configuration only if verification fails or setup is incomplete. Returns importReceipt, fileUrl, fileKey, nodeId and setup acknowledgment, not preview or publishing readiness. Source is preserved on setup failure. After setup acknowledgment, stop and report the file link; do not poll, repair locally or re-upload. If setup was rejected before starting, follow the returned local recovery instructions. Open the file for progress or issues. Import does not publish.\n\nFor a GitHub repo the user can read, pass github (owner, name, optional ref), not upload. To sync a Make or layer linked to it, call again with github; don't upload. Design needs github.createLayer: true for a new layer or github.nodeId for an existing one. Not repairable.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "promptId": {
+        "description": "Generate one fresh UUID for each user prompt that imports code or design into Figma. Pass that same promptId to every html_to_figma, generate_figma_design, and send_code_to_figma call (including upload continuations) for that prompt. Never reuse it for a later user prompt. This opens one Agent chat per destination file, for the first completed import. Omit it with git, which does not use it.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+      },
+      "fileKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The file key from a Figma Code /make/<fileKey> or Design /design/<fileKey> URL."
+      },
+      "name": {
+        "description": "Display name for a new code layer in a Design file. Use the imported folder name; for a loose file or archive, remove the final extension and replace dots, underscores and whitespace with spaces. Preserve an explicitly requested name. Defaults to the GitHub repository name, or Code when omitted. Supply on the initial upload request; the continuation preserves it. Ignored for existing layers and standalone files.",
+        "type": "string",
+        "minLength": 1
+      },
+      "pageId": {
+        "description": "The destination page for a new code layer in a Design file. Defaults to the first page. Omit for a standalone file.",
+        "type": "string",
+        "pattern": "^\\d+[:-]\\d+$"
+      },
+      "repairFrom": {
+        "description": "Use only to repair an unchanged needs_setup import in the same file and code layer.",
+        "type": "object",
+        "properties": {
+          "seedId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Copy the seedId from the needs_setup import receipt."
+          },
+          "makeNodeId": {
+            "description": "Copy the makeNodeId from the same needs_setup result.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          }
+        },
+        "required": [
+          "seedId",
+          "makeNodeId"
+        ],
+        "additionalProperties": false
+      },
+      "upload": {
+        "description": "Uploaded-archive reference. Omit to request upload instructions. Only after a successful upload, copy nextStep.thenCall.arguments.upload unchanged to continue the import. Keep the returned repairFrom when repairing.",
+        "type": "object",
+        "properties": {
+          "fileKey": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-zA-Z]{22,128}$",
+            "description": "Copy the file key from nextStep.thenCall.arguments.upload."
+          },
+          "makeNodeId": {
+            "description": "Copy the target layer ID from nextStep.thenCall.arguments.upload. Design uses createLayer: true for a new layer and makeNodeId for repair; never change the returned mode.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "createLayer": {
+            "description": "Copy true only when nextStep.thenCall.arguments.upload requests a new Design code layer. Mutually exclusive with makeNodeId.",
+            "type": "boolean",
+            "const": true
+          },
+          "archivePath": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Figma storage path for an uploaded .tgz, .tar.gz or .zip archive. Copy archivePath from nextStep.thenCall.arguments.upload unchanged; this is not a local filesystem path."
+          }
+        },
+        "required": [
+          "fileKey",
+          "archivePath"
+        ],
+        "additionalProperties": false
+      },
+      "github": {
+        "description": "Import a GitHub repository the user can already read, or sync a Make or code layer already linked to it: to pull, update or switch its branch, call again with the same owner and name. Single call: no upload is involved, so omit upload. Cannot be combined with upload or repairFrom.",
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "description": "GitHub account or organization that owns the repository, such as figma."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Repository name on its own, without the owner prefix."
+          },
+          "ref": {
+            "description": "Branch, tag or commit SHA to import. Defaults to the repository default branch. For a code layer linked to this repository, the GitHub branch it should be on: pulled when it already is, otherwise switched to and pulled. Defaults to its current branch.",
+            "type": "string",
+            "minLength": 1
+          },
+          "createLayer": {
+            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
+            "type": "boolean",
+            "const": true
+          },
+          "nodeId": {
+            "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6): imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          }
+        },
+        "required": [
+          "owner",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "fileKey"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}
