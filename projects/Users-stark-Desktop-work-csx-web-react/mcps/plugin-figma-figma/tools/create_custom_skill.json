@@ -1,0 +1,45 @@
+{
+  "name": "create_custom_skill",
+  "description": "Create a personal Custom Skill in an explicitly selected Figma plan. Call whoami first and offer only plans whose role is admin or member. If more than one writable plan is available, ask which plan name to use without routinely showing keys or IDs. Saving rechecks permission and product eligibility. Before every call, show the selected plan name, exact skill name, description, and complete instructions, then ask for explicit confirmation. If a name collision requires a different name, show the revised exact preview and get fresh confirmation before retrying. Describe this naturally, without saying a tool requires confirmation. The preview must use a lowercase hyphenated name of 1–64 characters, a description of 1–1024 characters, and complete instructions of 1–65536 characters. Figma validates reserved and duplicate names when saving. On success it is saved as a personal Custom Skill in the selected plan; sharing or publishing is a separate Figma UI concern. External MCP cannot search, preview bodies, or install Figma Community skills. Do not scrape figma.com/community HTML or guess from blogs. Users can install Community skills in the signed-in Figma UI. Create only from complete instructions supplied or approved by the caller. On success, returns the saved skill ID, name, description, and canonical resource URI; no readback is required. If the result says the outcome is unknown, do not retry or infer success from resource lists; ask the user to inspect Custom Skills in Figma.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "description": "Skill name, 1–64 characters: lowercase letters or numbers with single hyphens between words."
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "description": "Description of what the skill does and when to use it, 1–1024 characters."
+      },
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 65536,
+        "description": "Complete skill instructions, 1–65536 characters."
+      },
+      "planKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(team|organization)::\\d+$",
+        "description": "Destination plan key returned by whoami. The team or organization key (e.g. \"team::1234567890\" or \"organization::1234567890\"). Use the `key` field verbatim from one of the user's plans. If the user has more than one plan, ask which one to use before calling."
+      }
+    },
+    "required": [
+      "name",
+      "description",
+      "body",
+      "planKey"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}

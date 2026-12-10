@@ -1,0 +1,44 @@
+{
+  "name": "edit_custom_skill",
+  "description": "Replace all fields of a personal Custom Skill authored by the user. Discover it through resources/list or skill://index.json, then read its canonical URI with resources/read or get_figma_skill. If absent, suggest checking in Figma whether it is disabled; disabled Custom Skills are not available for MCP editing. Send the complete intended replacement, including the existing value for anything unchanged. An unambiguous user-requested rename or small literal edit authorizes that exact change; do not ask for a second confirmation. If Figma rejects a rename as taken, reserved, or invalid and a different name is proposed, show the complete revised replacement and get fresh confirmation before retrying. For generated or nontrivial instruction rewrites, show the complete replacement and get approval first. Describe this naturally, without saying a tool requires confirmation. The replacement must use a lowercase hyphenated name of 1–64 characters, a description of 1–1024 characters, and complete instructions of 1–65536 characters. Figma validates reserved and duplicate names when saving. On success it remains a personal Custom Skill in its plan; sharing or publishing is a separate Figma UI concern. External MCP cannot search, preview bodies, or install Figma Community skills. Do not scrape figma.com/community HTML or guess from blogs; users install Community skills in the signed-in Figma UI. The receipt retains the canonical resource URI for later tool/resource calls. In ordinary prose, say simply that the skill was renamed or updated and keep the URI as an implementation detail. No post-write list or read is required. If the result says the edit outcome is unknown, retry only the exact same full replacement. Returns the saved skill ID, name, description, and canonical resource URI.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "skill_id": {
+        "type": "string",
+        "pattern": "^\\d+$",
+        "description": "The id of the custom skill, from a `list_custom_skills` result."
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "description": "Short concise skill name that the user can invoke it by (e.g. \"code-review\"). Required. Only lowercase letters, numbers, and hyphens between words are allowed, max 64 chars. The name must also be unique among the user's skills and must not be a reserved word."
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "description": "Descriptive text about what the skill does and when to use it. Required. Max 1024 chars, but less than 100 is best for simple skills."
+      },
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 65536,
+        "description": "The full skill instructions: what the agent should do when the skill is invoked. Required."
+      }
+    },
+    "required": [
+      "skill_id",
+      "name",
+      "description",
+      "body"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}
