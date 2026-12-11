@@ -1,0 +1,46 @@
+{
+  "name": "save_file_version",
+  "description": "This tool saves a new agent-attributed version of a Figma design file with a title and description in the file’s version history.\nTitle limit is 255 characters.\nDescription limit is 2500 characters.\nCall this tool if you want to save a new version after updating / writing to a figma design file. Use this tool instead of `figma.saveVersionHistoryAsync` inside use_figma if you want to save the version of the file; `figma.saveVersionHistoryAsync` API is a no-op inside use_figma. IMPORTANT: This tool only works for Figma design files (URL path `/design/`). It is NOT supported for FigJam (`/board/`), Slides (`/slides/`), Specs (`/spec/`), or Figma Make (`/make/`) files. Returns the file key and file version ID.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "fileKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The key of the Figma design file to save a new version of."
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "pattern": "[^\\s\\u0085]",
+        "description": "A non-blank title for the saved version. Max character length - 255."
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2500,
+        "pattern": "[^\\s\\u0085]",
+        "description": "A non-blank summary of the changes in this version, up to 2500 characters."
+      }
+    },
+    "required": [
+      "fileKey",
+      "title",
+      "description"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}

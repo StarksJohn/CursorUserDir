@@ -1,0 +1,945 @@
+diff --git a/e2e/display-screen-config.spec.ts b/e2e/display-screen-config.spec.ts
+index c4e12e7..36b4495 100644
+--- a/e2e/display-screen-config.spec.ts
++++ b/e2e/display-screen-config.spec.ts
+@@ -19,21 +19,18 @@ const FIGMA_QUEUE_FOOTER_FONT_SIZES = {
+ } as const;
+ 
+ const getResponsiveCarouselProgressHeight = (viewportHeight: number): number =>
+-  Math.min(6, Math.max(2, viewportHeight * FIGMA_LAYOUT_RATIOS.carouselProgress));
++  Math.max(2, viewportHeight * FIGMA_LAYOUT_RATIOS.carouselProgress);
+ 
+ const getPortraitScale = (viewportWidth: number, viewportHeight: number): number =>
+-  Math.min(1, viewportWidth / FIGMA_DISPLAY_WIDTH, viewportHeight / FIGMA_DISPLAY_HEIGHT);
++  Math.min(viewportWidth / FIGMA_DISPLAY_WIDTH, viewportHeight / FIGMA_DISPLAY_HEIGHT);
+ 
+ const getResponsiveCallLabelFontSize = (
+   viewportWidth: number,
+   viewportHeight: number,
+ ): number =>
+-  Math.min(
+-    FIGMA_QUEUE_FOOTER_FONT_SIZES.label,
+-    Math.max(
+-      9,
+-      getPortraitScale(viewportWidth, viewportHeight) * FIGMA_QUEUE_FOOTER_FONT_SIZES.label,
+-    ),
++  Math.max(
++    9,
++    getPortraitScale(viewportWidth, viewportHeight) * FIGMA_QUEUE_FOOTER_FONT_SIZES.label,
+   );
+ 
+ const getResponsiveNextTicketLabelFontSize = (
+@@ -45,37 +42,31 @@ const getResponsiveNextTicketNumberFontSize = (
+   viewportWidth: number,
+   viewportHeight: number,
+ ): number =>
+-  Math.min(
+-    FIGMA_QUEUE_FOOTER_FONT_SIZES.nextTicketNumber,
+-    Math.max(
+-      24,
+-      getPortraitScale(viewportWidth, viewportHeight)
+-        * FIGMA_QUEUE_FOOTER_FONT_SIZES.nextTicketNumber,
+-    ),
++  Math.max(
++    24,
++    getPortraitScale(viewportWidth, viewportHeight)
++      * FIGMA_QUEUE_FOOTER_FONT_SIZES.nextTicketNumber,
+   );
+ 
+ const getResponsiveLatestCallNumberFontSize = (
+   viewportWidth: number,
+   viewportHeight: number,
+ ): number =>
+-  Math.min(
+-    FIGMA_QUEUE_FOOTER_FONT_SIZES.latestCallNumber,
+-    Math.max(
+-      40,
+-      getPortraitScale(viewportWidth, viewportHeight)
+-        * FIGMA_QUEUE_FOOTER_FONT_SIZES.latestCallNumber,
+-    ),
++  Math.max(
++    40,
++    getPortraitScale(viewportWidth, viewportHeight)
++      * FIGMA_QUEUE_FOOTER_FONT_SIZES.latestCallNumber,
+   );
+ 
+ const getResponsiveLatestCallBottomGap = (
+   viewportWidth: number,
+   viewportHeight: number,
+-): number => Math.min(24, Math.max(4, getPortraitScale(viewportWidth, viewportHeight) * 24));
++): number => Math.max(4, getPortraitScale(viewportWidth, viewportHeight) * 24);
+ 
+ const getResponsiveNextTicketRowHeight = (
+   viewportWidth: number,
+   viewportHeight: number,
+-): number => Math.min(82, Math.max(41, getPortraitScale(viewportWidth, viewportHeight) * 82));
++): number => Math.max(41, getPortraitScale(viewportWidth, viewportHeight) * 82);
+ 
+ const DISPLAY_PAGE_MIN_CANVAS = {
+   horizontal: {height: 720, width: 1280},
+@@ -5254,14 +5245,21 @@ test('uses the doctorChinesehName field before combined doctorName text', async
+   const englishNameFontSize = Number.parseFloat(cardNameLayout.englishNameFontSize);
+   const englishNameLineHeight = Number.parseFloat(cardNameLayout.englishNameLineHeight);
+   const englishNameMaxHeight = Number.parseFloat(cardNameLayout.englishNameMaxHeight);
++  const displayCanvas = await page.locator('.display-screen').evaluate((screen) => {
++    const rect = screen.getBoundingClientRect();
++
++    return {height: rect.height, width: rect.width};
++  });
++  const englishNameScale = getPortraitScale(displayCanvas.width, displayCanvas.height);
+   expect(englishNameFontSize).toBeGreaterThanOrEqual(12);
+-  expect(englishNameFontSize).toBeLessThanOrEqual(24);
++  expect(englishNameFontSize).toBeCloseTo(Math.max(12, 24 * englishNameScale), 0);
+   expect(cardNameLayout.englishNameFontStyle).toBe('normal');
+   expect(cardNameLayout.englishNameFontWeight).toBe('700');
+   expect(englishNameLineHeight).toBeCloseTo(englishNameFontSize * 1.3, 1);
+   expect(cardNameLayout.englishNameLineClamp).toBe('3');
+   expect(englishNameMaxHeight).toBeCloseTo(englishNameFontSize * 1.3 * 3, 1);
+-  expect(Number.parseFloat(cardNameLayout.englishNameHeight)).toBeCloseTo(englishNameMaxHeight, 1);
++  expect(Number.parseFloat(cardNameLayout.englishNameHeight)).toBeLessThanOrEqual(englishNameMaxHeight + 0.5);
++  expect(Number.parseFloat(cardNameLayout.englishNameHeight)).toBeCloseTo(englishNameFontSize * 1.3, 1);
+ });
+ 
+ test('generates the self-service registration QR and loops configured videos', async ({page}) => {
+@@ -6839,6 +6837,105 @@ test('scales every display typography token with a narrow portrait viewport', as
+   );
+ });
+ 
++test('keeps display typography proportional above the Figma canvas', async ({page}) => {
++  test.setTimeout(60_000);
++
++  const tokenNames = [
++    '--featured-number-font-size',
++    '--card-latest-call-number-font-size',
++    '--clinic-brand-font-size',
++    '--card-title-font-size',
++  ] as const;
++  const readTypography = async (): Promise<{
++    fonts: Record<(typeof tokenNames)[number], number>;
++    headerHeight: number | null;
++    height: number;
++    width: number;
++  }> => page.locator('.display-screen').evaluate((screen, variableNames) => {
++    const fonts = {} as Record<string, number>;
++
++    for (const variableName of variableNames) {
++      const probe = document.createElement('span');
++
++      probe.style.position = 'absolute';
++      probe.style.visibility = 'hidden';
++      probe.style.fontSize = `var(${variableName})`;
++      screen.append(probe);
++      fonts[variableName] = Number.parseFloat(getComputedStyle(probe).fontSize);
++      probe.remove();
++    }
++
++    const rect = screen.getBoundingClientRect();
++    const header = screen.querySelector('.queue-header');
++
++    return {
++      fonts,
++      headerHeight: header?.getBoundingClientRect().height ?? null,
++      height: rect.height,
++      width: rect.width,
++    };
++  }, tokenNames);
++
++  const expectProportionalGrowth = (
++    baseline: Awaited<ReturnType<typeof readTypography>>,
++    next: Awaited<ReturnType<typeof readTypography>>,
++    designWidth: number,
++    designHeight: number,
++  ): void => {
++    const scale = Math.min(next.width / designWidth, next.height / designHeight);
++
++    expect(scale).toBeGreaterThan(1);
++
++    for (const tokenName of tokenNames) {
++      expect(next.fonts[tokenName], tokenName).toBeCloseTo(baseline.fonts[tokenName] * scale, 0);
++    }
++
++    if (baseline.headerHeight !== null && next.headerHeight !== null) {
++      expect(next.headerHeight).toBeCloseTo(baseline.headerHeight * scale, 0);
++    }
++  };
++
++  await page.setViewportSize({width: FIGMA_DISPLAY_WIDTH, height: FIGMA_DISPLAY_HEIGHT});
++  await page.goto('./tvScreenNew/?mock=1&doctors=2');
++  await expect(page.locator('.display-screen')).toHaveAttribute('data-orientation', 'vertical');
++  const portraitBaseline = await readTypography();
++
++  expect(portraitBaseline.fonts['--featured-number-font-size']).toBeCloseTo(80, 0);
++  expect(portraitBaseline.fonts['--clinic-brand-font-size']).toBeCloseTo(16, 0);
++
++  for (const viewport of [
++    {height: 1920, width: 1080},
++    {height: 3840, width: 2160},
++  ]) {
++    await page.setViewportSize(viewport);
++    expectProportionalGrowth(portraitBaseline, await readTypography(), FIGMA_DISPLAY_WIDTH, FIGMA_DISPLAY_HEIGHT);
++  }
++
++  await page.setViewportSize({height: 765, width: 500});
++  const shrunkPortrait = await readTypography();
++
++  expect(shrunkPortrait.fonts['--featured-number-font-size']).toBeLessThan(80);
++  expect(shrunkPortrait.fonts['--featured-number-font-size']).toBeGreaterThanOrEqual(40);
++
++  await mockHorizontalPublicDisplay(page);
++  await page.setViewportSize({height: 720, width: 1280});
++  await page.goto('./tvScreenNew/?clinicCode=TV-SCALE&deviceId=tv-scale-device');
++  await expect(page.locator('.display-screen')).toHaveAttribute('data-orientation', 'horizontal');
++  await expect(page.locator('.queue-header')).toBeVisible();
++  const landscapeBaseline = await readTypography();
++
++  expect(landscapeBaseline.fonts['--featured-number-font-size']).toBeCloseTo(80, 0);
++  expect(landscapeBaseline.headerHeight).toBeCloseTo(57, 0);
++
++  for (const viewport of [
++    {height: 1080, width: 1920},
++    {height: 2160, width: 3840},
++  ]) {
++    await page.setViewportSize(viewport);
++    expectProportionalGrowth(landscapeBaseline, await readTypography(), 1280, 720);
++  }
++});
++
+ test('keeps core UI dimensions stable while the display fills browser width', async ({page}) => {
+   await page.setViewportSize({width: 1240, height: 480});
+   await page.goto('./tvScreenNew/?mock=1&doctors=8');
+@@ -7019,6 +7116,8 @@ test('matches the Figma doctor card region height ratio', async ({page}) => {
+ 
+ test('keeps carousel progress outside the adaptive media region', async ({page}) => {
+   await page.goto('./?mock=1&doctors=6');
++  await expect(page.locator('.display-screen')).toBeVisible();
++  await expect(page.locator('article.doctor-card').first()).toBeVisible();
+ 
+   const layout = await page.evaluate(() => {
+     const doctorsStage = document.querySelector('.doctors-stage')?.getBoundingClientRect();
+diff --git a/src/features/display-screen/display-screen.css b/src/features/display-screen/display-screen.css
+index f6c9b75..31a6941 100644
+--- a/src/features/display-screen/display-screen.css
++++ b/src/features/display-screen/display-screen.css
+@@ -25,130 +25,111 @@
+ .display-screen {
+   --portrait-unit: min(0.130208cqw, 0.073206cqh);
+   --display-unit: var(--portrait-unit);
+-  --figma-card-queue-label-font-size: 18px;
+-  --figma-card-next-ticket-number-font-size: 48px;
+-  --figma-card-latest-call-number-font-size: 80px;
+   --clinic-header-height: 5.856516%;
+   --queue-header-height: 4.172767%;
+   --doctors-stage-height: 67.349927%;
+   --doctors-stage-height-with-queue: 63.17716%;
+   --media-panel-height: 26.793558%;
+-  --screen-inline-padding: clamp(10px, 3.125cqw, 24px);
+-  --header-gap: clamp(4px, 1.302cqw, 10px);
+-  --brand-gap: clamp(4px, 1.042cqw, 8px);
+-  --queue-title-gap: clamp(4px, calc(var(--portrait-unit) * 10), 10px);
+-  --queue-total-padding-y: clamp(4px, calc(var(--portrait-unit) * 8), 8px);
+-  --queue-total-padding-x: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --clinic-header-padding-y: clamp(2px, 1.171cqh, 16px);
+-  --clinic-brand-mark-size: clamp(18px, 3.514cqh, 48px);
+-  --clinic-brand-font-size: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --time-font-size: clamp(12px, calc(var(--portrait-unit) * 24), 24px);
+-  --date-font-size: clamp(9px, calc(var(--portrait-unit) * 18), 18px);
+-  --queue-title-font-size: clamp(12px, calc(var(--portrait-unit) * 20), 20px);
+-  --queue-total-font-size: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --featured-avatar-size: clamp(28px, 7.028cqh, 96px);
+-  --featured-video-badge-size: clamp(12px, 2.05cqh, 28px);
+-  --featured-top-padding: clamp(2px, 1.757cqh, 24px);
+-  --featured-inline-padding: clamp(10px, 5.208cqw, 40px);
+-  --featured-content-gap: clamp(6px, 1.391cqh, 19px);
+-  --featured-divider-gap: clamp(10px, 3.125cqw, 24px);
+-  --featured-title-font-size: clamp(20px, calc(var(--portrait-unit) * 40), 40px);
+-  --featured-name-en-font-size: clamp(14px, calc(var(--portrait-unit) * 28), 28px);
+-  --featured-label-font-size: clamp(14px, calc(var(--portrait-unit) * 28), 28px);
+-  --featured-call-label-font-size: clamp(9px, calc(var(--portrait-unit) * 18), 18px);
+-  --featured-number-box-height: clamp(54px, 7.394cqh, 101px);
+-  --featured-number-box-min-width: clamp(96px, 15.081cqh, 206px);
+-  --featured-number-font-size: clamp(40px, calc(var(--portrait-unit) * 80), 80px);
+-  --tag-font-size: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --tag-padding-y: clamp(2px, 0.293cqh, 4px);
+-  --tag-padding-x: clamp(4px, 1.042cqw, 8px);
+-  --room-padding-x: clamp(3px, 1.042cqw, 8px);
+-  --card-padding-block: clamp(8px, 1.757cqh, 24px);
+-  --card-padding-inline: clamp(8px, 3.125cqw, 24px);
+-  --card-avatar-size: clamp(24px, 5.857cqh, 80px);
+-  --card-title-font-size: clamp(20px, calc(var(--portrait-unit) * 40), 40px);
+-  --card-name-en-font-size: clamp(12px, calc(var(--portrait-unit) * 24), 24px);
+-  --card-call-label-font-size: clamp(
+-    9px,
+-    calc(var(--portrait-unit) * 18),
+-    var(--figma-card-queue-label-font-size)
+-  );
+-  --card-next-ticket-label-font-size: clamp(
+-    9px,
+-    calc(var(--portrait-unit) * 18),
+-    var(--figma-card-queue-label-font-size)
+-  );
+-  --card-next-ticket-number-font-size: clamp(
+-    24px,
+-    calc(var(--portrait-unit) * 48),
+-    var(--figma-card-next-ticket-number-font-size)
+-  );
+-  --card-next-ticket-row-height: clamp(41px, calc(var(--portrait-unit) * 82), 82px);
+-  --card-label-font-size: clamp(14px, calc(var(--portrait-unit) * 28), 28px);
+-  --card-number-font-size: clamp(32px, calc(var(--portrait-unit) * 64), 64px);
+-  --card-latest-call-number-font-size: clamp(
+-    40px,
+-    calc(var(--portrait-unit) * 80),
+-    var(--figma-card-latest-call-number-font-size)
+-  );
+-  --card-tag-font-size: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --card-tag-padding-y: clamp(2px, 0.293cqh, 4px);
+-  --card-profile-main-row-height: clamp(48px, 6.442cqh, 88px);
+-  --card-profile-english-gap: clamp(8px, 1.171cqh, 16px);
+-  --card-last-call-number-box-height: clamp(56px, 10.029cqh, 137px);
+-  --card-last-call-gap: clamp(2px, 0.293cqh, 4px);
+-  --card-latest-call-bottom-gap: clamp(4px, calc(var(--portrait-unit) * 24), 24px);
+-  --card-profile-row-gap: clamp(6px, 1.171cqh, 16px);
+-  --card-profile-column-gap: clamp(12px, 1.757cqh, 24px);
+-  --doctor-bio-font-size: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --doctor-bio-gap: clamp(4px, 0.586cqh, 8px);
+-  --doctor-bio-scroll-gap: clamp(24px, 3.514cqh, 48px);
+-  --carousel-progress-height: clamp(2px, 0.439cqh, 6px);
+-  --doctor-grid-gap: clamp(4px, 1.042cqw, 8px);
+-  --doctor-grid-padding-top: clamp(4px, 0.586cqh, 8px);
+-  --doctor-card-inner-gap: clamp(2px, 0.293cqh, 4px);
+-  --carousel-label-bottom: clamp(3px, 0.512cqh, 7px);
+-  --carousel-label-gap: clamp(2px, 0.521cqw, 4px);
+-  --carousel-label-padding-y: clamp(1px, 0.146cqh, 2px);
+-  --carousel-label-padding-x: clamp(3px, 0.651cqw, 5px);
+-  --carousel-label-font-size: clamp(6px, calc(var(--portrait-unit) * 8), 8px);
+-  --media-timer-top: clamp(1px, 0.146cqh, 2px);
+-  --media-timer-offset: clamp(-10px, -0.732cqh, -3px);
+-  --media-timer-min-width: clamp(36px, 4.685cqh, 64px);
+-  --media-timer-padding-y: clamp(2px, 0.366cqh, 5px);
+-  --media-timer-padding-x: clamp(4px, 0.586cqh, 8px);
+-  --media-timer-font-size: clamp(7px, calc(var(--portrait-unit) * 13), 13px);
+-  --self-service-border-width: clamp(2px, 0.439cqh, 6px);
+-  --self-service-radius: clamp(4px, 0.732cqh, 10px);
+-  --self-service-panel-width: clamp(48px, 7.966cqh, 109px);
+-  --self-service-panel-min-height: clamp(52px, 9.142cqh, 125px);
+-  --self-service-panel-padding-top: clamp(18px, 3.148cqh, 43px);
+-  --self-service-qr-size: clamp(36px, 7.033cqh, 96px);
+-  --self-service-inner-padding: clamp(5px, 1.054cqh, 10px);
+-  --self-service-title-font-size: clamp(10px, calc(var(--portrait-unit) * 20), 20px);
+-  --self-service-body-font-size: clamp(8px, calc(var(--portrait-unit) * 15), 15px);
+-  --self-service-arrow-width: clamp(18px, 2.9cqh, 40px);
+-  --self-service-arrow-height: clamp(10px, 1.845cqh, 25px);
+-  --self-service-arrow-half-height: clamp(5px, 0.923cqh, 13px);
+-  --self-service-arrow-head-width: clamp(6px, 0.879cqh, 12px);
+-  --empty-state-gap: clamp(8px, 1.391cqh, 19px);
+-  --empty-state-padding-y: clamp(16px, 2.343cqh, 32px);
+-  --empty-state-padding-x: clamp(20px, 5.208cqw, 40px);
+-  --empty-illustration-size: clamp(72px, 11.713cqh, 160px);
+-  --empty-illustration-halo-size: clamp(48px, 8.053cqh, 110px);
+-  --empty-card-width: clamp(56px, 7.613cqh, 104px);
+-  --empty-card-height: clamp(18px, 2.196cqh, 30px);
+-  --empty-card-gap: clamp(4px, 1.042cqw, 8px);
+-  --empty-card-padding-y: clamp(3px, 0.366cqh, 5px);
+-  --empty-card-padding-x: clamp(5px, 0.659cqh, 9px);
+-  --empty-card-avatar-size: clamp(10px, 1.171cqh, 16px);
+-  --empty-card-line-height: clamp(4px, 0.512cqh, 7px);
+-  --empty-copy-font-size: clamp(8px, calc(var(--portrait-unit) * 14), 14px);
+-  --state-title-font-size: clamp(12px, calc(var(--portrait-unit) * 24), 24px);
+-  --state-copy-font-size: clamp(6px, calc(var(--portrait-unit) * 12), 12px);
+-  --state-button-gap: clamp(3px, 0.651cqw, 5px);
+-  --state-button-padding-y: clamp(4px, 0.512cqh, 7px);
+-  --state-button-padding-x: clamp(7px, 0.805cqh, 11px);
++  --screen-inline-padding: max(10px, 3.125cqw);
++  --header-gap: max(4px, 1.302cqw);
++  --brand-gap: max(4px, 1.042cqw);
++  --queue-title-gap: max(4px, calc(var(--portrait-unit) * 10));
++  --queue-total-padding-y: max(4px, calc(var(--portrait-unit) * 8));
++  --queue-total-padding-x: max(8px, calc(var(--portrait-unit) * 16));
++  --clinic-header-padding-y: max(2px, 1.171cqh);
++  --clinic-brand-mark-size: max(18px, 3.514cqh);
++  --clinic-brand-font-size: max(8px, calc(var(--portrait-unit) * 16));
++  --time-font-size: max(12px, calc(var(--portrait-unit) * 24));
++  --date-font-size: max(9px, calc(var(--portrait-unit) * 18));
++  --queue-title-font-size: max(12px, calc(var(--portrait-unit) * 20));
++  --queue-total-font-size: max(8px, calc(var(--portrait-unit) * 16));
++  --featured-avatar-size: max(28px, 7.028cqh);
++  --featured-video-badge-size: max(12px, 2.05cqh);
++  --featured-top-padding: max(2px, 1.757cqh);
++  --featured-inline-padding: max(10px, 5.208cqw);
++  --featured-content-gap: max(6px, 1.391cqh);
++  --featured-divider-gap: max(10px, 3.125cqw);
++  --featured-title-font-size: max(20px, calc(var(--portrait-unit) * 40));
++  --featured-name-en-font-size: max(14px, calc(var(--portrait-unit) * 28));
++  --featured-label-font-size: max(14px, calc(var(--portrait-unit) * 28));
++  --featured-call-label-font-size: max(9px, calc(var(--portrait-unit) * 18));
++  --featured-number-box-height: max(54px, 7.394cqh);
++  --featured-number-box-min-width: max(96px, 15.081cqh);
++  --featured-number-font-size: max(40px, calc(var(--portrait-unit) * 80));
++  --tag-font-size: max(8px, calc(var(--portrait-unit) * 16));
++  --tag-padding-y: max(2px, 0.293cqh);
++  --tag-padding-x: max(4px, 1.042cqw);
++  --room-padding-x: max(3px, 1.042cqw);
++  --card-padding-block: max(8px, 1.757cqh);
++  --card-padding-inline: max(8px, 3.125cqw);
++  --card-avatar-size: max(24px, 5.857cqh);
++  --card-title-font-size: max(20px, calc(var(--portrait-unit) * 40));
++  --card-name-en-font-size: max(12px, calc(var(--portrait-unit) * 24));
++  --card-call-label-font-size: max(9px, calc(var(--portrait-unit) * 18));
++  --card-next-ticket-label-font-size: max(9px, calc(var(--portrait-unit) * 18));
++  --card-next-ticket-number-font-size: max(24px, calc(var(--portrait-unit) * 48));
++  --card-next-ticket-row-height: max(41px, calc(var(--portrait-unit) * 82));
++  --card-label-font-size: max(14px, calc(var(--portrait-unit) * 28));
++  --card-number-font-size: max(32px, calc(var(--portrait-unit) * 64));
++  --card-latest-call-number-font-size: max(40px, calc(var(--portrait-unit) * 80));
++  --card-tag-font-size: max(8px, calc(var(--portrait-unit) * 16));
++  --card-tag-padding-y: max(2px, 0.293cqh);
++  --card-profile-main-row-height: max(48px, 6.442cqh);
++  --card-profile-english-gap: max(8px, 1.171cqh);
++  --card-last-call-number-box-height: max(56px, 10.029cqh);
++  --card-last-call-gap: max(2px, 0.293cqh);
++  --card-latest-call-bottom-gap: max(4px, calc(var(--portrait-unit) * 24));
++  --card-profile-row-gap: max(6px, 1.171cqh);
++  --card-profile-column-gap: max(12px, 1.757cqh);
++  --doctor-bio-font-size: max(8px, calc(var(--portrait-unit) * 16));
++  --doctor-bio-gap: max(4px, 0.586cqh);
++  --doctor-bio-scroll-gap: max(24px, 3.514cqh);
++  --carousel-progress-height: max(2px, 0.439cqh);
++  --doctor-grid-gap: max(4px, 1.042cqw);
++  --doctor-grid-padding-top: max(4px, 0.586cqh);
++  --doctor-card-inner-gap: max(2px, 0.293cqh);
++  --carousel-label-bottom: max(3px, 0.512cqh);
++  --carousel-label-gap: max(2px, 0.521cqw);
++  --carousel-label-padding-y: max(1px, 0.146cqh);
++  --carousel-label-padding-x: max(3px, 0.651cqw);
++  --carousel-label-font-size: max(6px, calc(var(--portrait-unit) * 8));
++  --media-timer-top: max(1px, 0.146cqh);
++  --media-timer-offset: min(-3px, -0.732cqh);
++  --media-timer-min-width: max(36px, 4.685cqh);
++  --media-timer-padding-y: max(2px, 0.366cqh);
++  --media-timer-padding-x: max(4px, 0.586cqh);
++  --media-timer-font-size: max(7px, calc(var(--portrait-unit) * 13));
++  --self-service-border-width: max(2px, 0.439cqh);
++  --self-service-radius: max(4px, 0.732cqh);
++  --self-service-panel-width: max(48px, 7.966cqh);
++  --self-service-panel-min-height: max(52px, 9.142cqh);
++  --self-service-panel-padding-top: max(18px, 3.148cqh);
++  --self-service-qr-size: max(36px, 7.033cqh);
++  --self-service-inner-padding: max(5px, 1.054cqh);
++  --self-service-title-font-size: max(10px, calc(var(--portrait-unit) * 20));
++  --self-service-body-font-size: max(8px, calc(var(--portrait-unit) * 15));
++  --self-service-arrow-width: max(18px, 2.9cqh);
++  --self-service-arrow-height: max(10px, 1.845cqh);
++  --self-service-arrow-half-height: max(5px, 0.923cqh);
++  --self-service-arrow-head-width: max(6px, 0.879cqh);
++  --empty-state-gap: max(8px, 1.391cqh);
++  --empty-state-padding-y: max(16px, 2.343cqh);
++  --empty-state-padding-x: max(20px, 5.208cqw);
++  --empty-illustration-size: max(72px, 11.713cqh);
++  --empty-illustration-halo-size: max(48px, 8.053cqh);
++  --empty-card-width: max(56px, 7.613cqh);
++  --empty-card-height: max(18px, 2.196cqh);
++  --empty-card-gap: max(4px, 1.042cqw);
++  --empty-card-padding-y: max(3px, 0.366cqh);
++  --empty-card-padding-x: max(5px, 0.659cqh);
++  --empty-card-avatar-size: max(10px, 1.171cqh);
++  --empty-card-line-height: max(4px, 0.512cqh);
++  --empty-copy-font-size: max(8px, calc(var(--portrait-unit) * 14));
++  --state-title-font-size: max(12px, calc(var(--portrait-unit) * 24));
++  --state-copy-font-size: max(6px, calc(var(--portrait-unit) * 12));
++  --state-button-gap: max(3px, 0.651cqw);
++  --state-button-padding-y: max(4px, 0.512cqh);
++  --state-button-padding-x: max(7px, 0.805cqh);
+ 
+   position: relative;
+   flex: 1 1 auto;
+@@ -249,7 +230,7 @@
+ 
+ .clinic-brand-copy span {
+   max-width: 100%;
+-  margin-top: clamp(1px, 0.146cqh, 2px);
++  margin-top: max(1px, 0.146cqh);
+   overflow: hidden;
+   font-size: var(--clinic-brand-font-size);
+   font-weight: 700;
+@@ -380,7 +361,7 @@
+   align-items: stretch;
+   justify-content: stretch;
+   gap: 0;
+-  padding: clamp(4px, 0.586cqh, 8px) clamp(4px, 1.042cqw, 8px);
++  padding: max(4px, 0.586cqh) max(4px, 1.042cqw);
+   container-type: size;
+ }
+ 
+@@ -391,11 +372,11 @@
+   min-height: 0;
+   display: flex;
+   align-items: stretch;
+-  gap: clamp(8px, 9.68cqh, 24px);
++  gap: max(8px, 9.68cqh);
+   overflow: hidden;
+-  padding: clamp(8px, 9.68cqh, 24px);
++  padding: max(8px, 9.68cqh);
+   border: 1.5px solid var(--line);
+-  border-radius: clamp(8px, 6.45cqh, 16px);
++  border-radius: max(8px, 6.45cqh);
+   background: color-mix(in srgb, var(--brand) 10%, #ffffff);
+ }
+ 
+@@ -418,13 +399,13 @@
+   display: flex;
+   flex-direction: column;
+   align-items: flex-start;
+-  gap: clamp(6px, 6.45cqh, 16px);
++  gap: max(6px, 6.45cqh);
+ }
+ 
+ .featured-waiting-label {
+   display: flex;
+   align-items: flex-end;
+-  gap: clamp(4px, 3.23cqh, 8px);
++  gap: max(4px, 3.23cqh);
+   max-width: 100%;
+ }
+ 
+@@ -440,12 +421,12 @@
+ 
+ .featured-waiting-label span:first-child {
+   color: #303133;
+-  font-size: clamp(14px, 9.68cqh, 24px);
++  font-size: max(14px, 9.68cqh);
+ }
+ 
+ .featured-waiting-label span:last-child {
+   color: #606266;
+-  font-size: clamp(12px, 8.06cqh, 20px);
++  font-size: max(12px, 8.06cqh);
+ }
+ 
+ .featured-waiting-heading p {
+@@ -454,7 +435,7 @@
+   overflow: hidden;
+   color: var(--brand);
+   font-family: "Outfit", Arial, "Helvetica Neue", Helvetica, sans-serif;
+-  font-size: clamp(28px, 25.81cqh, 64px);
++  font-size: max(28px, 25.81cqh);
+   font-style: normal;
+   font-weight: 700;
+   letter-spacing: 0;
+@@ -468,7 +449,7 @@
+   display: flex;
+   align-items: center;
+   justify-content: flex-end;
+-  gap: clamp(6px, 6.45cqh, 16px);
++  gap: max(6px, 6.45cqh);
+ }
+ 
+ .featured-waiting-action p {
+@@ -485,19 +466,19 @@
+ }
+ 
+ .featured-waiting-action p span:first-child {
+-  font-size: clamp(11px, 7.26cqh, 18px);
++  font-size: max(11px, 7.26cqh);
+   line-height: 1.44;
+ }
+ 
+ .featured-waiting-action p span:last-child {
+-  font-size: clamp(11px, 7.74cqh, 19.2px);
++  font-size: max(11px, 7.74cqh);
+   line-height: 1.06;
+ }
+ 
+ .featured-waiting-arrow {
+   flex: 0 0 auto;
+-  width: clamp(18px, 14.52cqh, 36px);
+-  height: clamp(18px, 14.52cqh, 36px);
++  width: max(18px, 14.52cqh);
++  height: max(18px, 14.52cqh);
+ }
+ 
+ .featured-waiting-card .self-service-qr {
+@@ -511,7 +492,7 @@
+   aspect-ratio: 1;
+   margin: 0;
+   overflow: hidden;
+-  border-radius: clamp(4px, 2.48cqh, 6px);
++  border-radius: max(4px, 2.48cqh);
+   background: #ffffff;
+ }
+ 
+@@ -560,7 +541,7 @@
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+-  gap: clamp(4px, 0.586cqh, 8px);
++  gap: max(4px, 0.586cqh);
+   padding-left: var(--featured-divider-gap);
+   border-left: 2px solid var(--line);
+ }
+@@ -576,7 +557,7 @@
+   max-width: 100%;
+   display: flex;
+   align-items: center;
+-  gap: clamp(4px, 0.586cqh, 8px);
++  gap: max(4px, 0.586cqh);
+   flex-wrap: nowrap;
+   overflow: hidden;
+ }
+@@ -990,7 +971,7 @@
+ }
+ 
+ .doctor-heading h2 {
+-  margin: clamp(2px, 0.586cqh, 8px) 0 0;
++  margin: max(2px, 0.586cqh) 0 0;
+   overflow: hidden;
+   color: rgba(48, 49, 51, 1);
+   font-size: var(--card-title-font-size);
+@@ -1351,44 +1332,44 @@
+   grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+   grid-template-rows: minmax(0, 1fr) auto;
+   align-items: stretch;
+-  column-gap: clamp(6px, 0.59cqh, 8px);
+-  row-gap: clamp(4px, 0.59cqh, 8px);
+-  padding: clamp(8px, 1.17cqh, 16px);
++  column-gap: max(6px, 0.59cqh);
++  row-gap: max(4px, 0.59cqh);
++  padding: max(8px, 1.17cqh);
+ }
+ 
+ .doctor-count-6 .doctor-profile {
+   grid-column: 1;
+   grid-row: 1;
+   align-self: center;
+-  grid-template-columns: clamp(28px, 2.96cqh, 40.5px) minmax(0, 1fr);
++  grid-template-columns: max(28px, 2.96cqh) minmax(0, 1fr);
+   grid-template-rows: auto auto;
+-  column-gap: clamp(8px, 0.89cqh, 12px);
+-  row-gap: clamp(4px, 0.59cqh, 8px);
++  column-gap: max(8px, 0.89cqh);
++  row-gap: max(4px, 0.59cqh);
+ }
+ 
+ .doctor-count-6 .doctor-card .doctor-avatar {
+-  flex-basis: clamp(28px, 2.96cqh, 40.5px);
+-  width: clamp(28px, 2.96cqh, 40.5px);
+-  height: clamp(28px, 2.96cqh, 40.5px);
++  flex-basis: max(28px, 2.96cqh);
++  width: max(28px, 2.96cqh);
++  height: max(28px, 2.96cqh);
+ }
+ 
+ .doctor-count-6 .video-badge {
+-  width: clamp(12px, 1.02cqh, 14px);
++  width: max(12px, 1.02cqh);
+ }
+ 
+ .doctor-count-6 .doctor-heading h2 {
+-  margin-top: clamp(2px, 0.3cqh, 4px);
+-  font-size: clamp(14px, 1.46cqh, 20px);
++  margin-top: max(2px, 0.3cqh);
++  font-size: max(14px, 1.46cqh);
+ }
+ 
+ .doctor-count-6 .doctor-card .doctor-tags {
+-  font-size: clamp(10px, 1.02cqh, 14px);
++  font-size: max(10px, 1.02cqh);
+ }
+ 
+ .doctor-count-6 .doctor-card-name-en {
+   height: auto;
+-  max-height: calc(clamp(11px, 1.02cqh, 14px) * 1.3);
+-  font-size: clamp(11px, 1.02cqh, 14px);
++  max-height: calc(max(11px, 1.02cqh) * 1.3);
++  font-size: max(11px, 1.02cqh);
+   white-space: nowrap;
+   -webkit-line-clamp: 1;
+ }
+@@ -1414,7 +1395,7 @@
+ .doctor-count-6 .queue-stat-latest dd {
+   min-height: 0;
+   justify-content: flex-end;
+-  font-size: clamp(22px, 2.96cqh, 40.5px);
++  font-size: max(22px, 2.96cqh);
+   line-height: normal;
+   text-align: right;
+ }
+@@ -1422,7 +1403,7 @@
+ .doctor-count-6 .queue-stat-latest dt {
+   width: 100%;
+   margin-top: 2px;
+-  font-size: clamp(10px, 1.02cqh, 14px);
++  font-size: max(10px, 1.02cqh);
+   text-align: right;
+ }
+ 
+@@ -1448,13 +1429,13 @@
+ 
+ .doctor-count-6 .queue-stat-waiting-count dt,
+ .doctor-count-6 .queue-stat-next-ticket dt {
+-  font-size: clamp(10px, 1.02cqh, 14px);
++  font-size: max(10px, 1.02cqh);
+ }
+ 
+ .doctor-count-6 .queue-stat-waiting-count dd,
+ .doctor-count-6 .queue-stat-next-ticket dd {
+   width: auto;
+-  font-size: clamp(16px, 1.76cqh, 24px);
++  font-size: max(16px, 1.76cqh);
+   line-height: normal;
+ }
+ 
+@@ -1466,24 +1447,24 @@
+    Sizes match the 752x591 three/four-card frame: name 20, English/tags/labels 14,
+    latest call 40, footer numbers 24, avatar 40.5. */
+ .display-screen:not(.display-screen-horizontal) .doctor-portrait-3 {
+-  --portrait-3-name-size: clamp(14px, calc(var(--portrait-unit) * 20), 20px);
+-  --portrait-3-en-size: clamp(12px, calc(var(--portrait-unit) * 14), 14px);
+-  --portrait-3-tag-size: clamp(10px, calc(var(--portrait-unit) * 14), 14px);
+-  --portrait-3-label-size: clamp(10px, calc(var(--portrait-unit) * 14), 14px);
+-  --portrait-3-call-size: clamp(22px, calc(var(--portrait-unit) * 40), 40px);
+-  --portrait-3-footer-number-size: clamp(16px, calc(var(--portrait-unit) * 24), 24px);
+-  --portrait-3-avatar-size: clamp(28px, calc(var(--portrait-unit) * 40.5), 40.5px);
+-  --portrait-3-badge-size: clamp(10px, calc(var(--portrait-unit) * 14.17), 14.17px);
+-  --portrait-3-gap: clamp(4px, calc(var(--portrait-unit) * 8), 8px);
+-  --portrait-3-padding: clamp(8px, calc(var(--portrait-unit) * 16), 16px);
+-  --portrait-3-name-gap: clamp(2px, calc(var(--portrait-unit) * 4), 4px);
+-  --portrait-3-column-gap: clamp(8px, calc(var(--portrait-unit) * 12.15), 12.15px);
+-  --portrait-3-header-gap: clamp(4px, calc(var(--portrait-unit) * 8.1), 8.1px);
+-  --portrait-3-tag-gap: clamp(1px, calc(var(--portrait-unit) * 2), 2px);
+-  --portrait-3-tag-padding-y: clamp(1px, calc(var(--portrait-unit) * 2), 2px);
+-  --portrait-3-tag-padding-x: clamp(2px, calc(var(--portrait-unit) * 4), 4px);
+-  --portrait-3-call-gap: clamp(1px, calc(var(--portrait-unit) * 2), 2px);
+-  --portrait-3-call-padding-bottom: clamp(6px, calc(var(--portrait-unit) * 12), 12px);
++  --portrait-3-name-size: max(14px, calc(var(--portrait-unit) * 20));
++  --portrait-3-en-size: max(12px, calc(var(--portrait-unit) * 14));
++  --portrait-3-tag-size: max(10px, calc(var(--portrait-unit) * 14));
++  --portrait-3-label-size: max(10px, calc(var(--portrait-unit) * 14));
++  --portrait-3-call-size: max(22px, calc(var(--portrait-unit) * 40));
++  --portrait-3-footer-number-size: max(16px, calc(var(--portrait-unit) * 24));
++  --portrait-3-avatar-size: max(28px, calc(var(--portrait-unit) * 40.5));
++  --portrait-3-badge-size: max(10px, calc(var(--portrait-unit) * 14.17));
++  --portrait-3-gap: max(4px, calc(var(--portrait-unit) * 8));
++  --portrait-3-padding: max(8px, calc(var(--portrait-unit) * 16));
++  --portrait-3-name-gap: max(2px, calc(var(--portrait-unit) * 4));
++  --portrait-3-column-gap: max(8px, calc(var(--portrait-unit) * 12.15));
++  --portrait-3-header-gap: max(4px, calc(var(--portrait-unit) * 8.1));
++  --portrait-3-tag-gap: max(1px, calc(var(--portrait-unit) * 2));
++  --portrait-3-tag-padding-y: max(1px, calc(var(--portrait-unit) * 2));
++  --portrait-3-tag-padding-x: max(2px, calc(var(--portrait-unit) * 4));
++  --portrait-3-call-gap: max(1px, calc(var(--portrait-unit) * 2));
++  --portrait-3-call-padding-bottom: max(6px, calc(var(--portrait-unit) * 12));
+ }
+ 
+ .display-screen:not(.display-screen-horizontal) .doctor-portrait-3 .doctor-card {
+@@ -1774,12 +1755,12 @@
+ }
+ 
+ .display-screen:not(.display-screen-horizontal):has(.doctor-count-1-full) .featured-doctor-empty {
+-  padding-bottom: clamp(2px, 0.293cqh, 4px);
++  padding-bottom: max(2px, 0.293cqh);
+ }
+ 
+ .display-screen:not(.display-screen-horizontal) .doctor-grid-viewport:has(.doctor-count-1-full) {
+-  --doctor-grid-padding-top: clamp(2px, 0.293cqh, 4px);
+-  --doctor-grid-bottom-gap: clamp(4px, 0.586cqh, 8px);
++  --doctor-grid-padding-top: max(2px, 0.293cqh);
++  --doctor-grid-bottom-gap: max(4px, 0.586cqh);
+ }
+ 
+ .display-screen:not(.display-screen-horizontal) .doctor-count-1-full .doctor-card {
+@@ -2254,100 +2235,80 @@
+   --landscape-unit: min(0.078125cqw, 0.138889cqh);
+   --display-unit: var(--landscape-unit);
+   --clinic-header-height: 11.111111%;
+-  --queue-header-height: 57px;
+-  --screen-inline-padding: clamp(0.5rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --header-gap: clamp(0.25rem, calc(var(--landscape-unit) * 10), 0.625rem);
+-  --brand-gap: clamp(0.25rem, calc(var(--landscape-unit) * 10), 0.625rem);
+-  --clinic-header-padding-y: clamp(0.25rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --clinic-brand-mark-size: clamp(1.5rem, calc(var(--landscape-unit) * 48), 3rem);
+-  --clinic-brand-font-size: clamp(0.625rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --time-font-size: clamp(0.75rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --date-font-size: clamp(0.625rem, calc(var(--landscape-unit) * 18), 1.125rem);
+-  --queue-title-font-size: clamp(0.75rem, calc(var(--landscape-unit) * 20), 1.25rem);
+-  --queue-title-gap: clamp(0.25rem, calc(var(--landscape-unit) * 10), 0.625rem);
+-  --queue-total-font-size: clamp(0.5rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --queue-total-padding-y: clamp(0.25rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --queue-total-padding-x: clamp(0.5rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --featured-inline-padding: clamp(0.5rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --featured-content-gap: clamp(0.375rem, calc(var(--landscape-unit) * 19), 1.1875rem);
+-  --featured-title-font-size: clamp(0.875rem, calc(var(--landscape-unit) * 40), 2.5rem);
+-  --featured-name-en-font-size: clamp(0.6875rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --featured-label-font-size: clamp(0.875rem, calc(var(--landscape-unit) * 28), 1.75rem);
+-  --featured-call-label-font-size: clamp(0.625rem, calc(var(--landscape-unit) * 18), 1.125rem);
+-  --featured-number-box-height: clamp(2.75rem, calc(var(--landscape-unit) * 101), 6.3125rem);
+-  --featured-number-box-min-width: clamp(5rem, calc(var(--landscape-unit) * 206), 12.875rem);
+-  --featured-number-font-size: clamp(2rem, calc(var(--landscape-unit) * 80), 5rem);
+-  --tag-font-size: clamp(0.5625rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --tag-padding-y: clamp(0.125rem, calc(var(--landscape-unit) * 4), 0.25rem);
+-  --tag-padding-x: clamp(0.25rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --room-padding-x: clamp(0.25rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --card-padding-block: clamp(0.5rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --card-padding-inline: clamp(0.5rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --card-avatar-size: clamp(1.75rem, calc(var(--landscape-unit) * 80), 5rem);
+-  --featured-video-badge-size: clamp(0.75rem, calc(var(--landscape-unit) * 28), 1.75rem);
+-  --card-title-font-size: clamp(0.8125rem, calc(var(--landscape-unit) * 40), 2.5rem);
+-  --card-name-en-font-size: clamp(0.6875rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --card-call-label-font-size: clamp(
+-    0.625rem,
+-    calc(var(--landscape-unit) * 18),
+-    var(--figma-card-queue-label-font-size)
+-  );
+-  --card-next-ticket-label-font-size: clamp(
+-    0.75rem,
+-    calc(var(--landscape-unit) * 18),
+-    var(--figma-card-queue-label-font-size)
+-  );
+-  --card-next-ticket-number-font-size: clamp(
+-    1.75rem,
+-    calc(var(--landscape-unit) * 48),
+-    var(--figma-card-next-ticket-number-font-size)
+-  );
+-  --card-label-font-size: clamp(0.875rem, calc(var(--landscape-unit) * 28), 1.75rem);
+-  --card-number-font-size: clamp(1.5rem, calc(var(--landscape-unit) * 64), 4rem);
+-  --card-latest-call-number-font-size: clamp(
+-    2rem,
+-    calc(var(--landscape-unit) * 80),
+-    var(--figma-card-latest-call-number-font-size)
+-  );
+-  --card-tag-font-size: clamp(0.5625rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --card-tag-padding-y: clamp(0.125rem, calc(var(--landscape-unit) * 4), 0.25rem);
+-  --card-profile-main-row-height: clamp(3rem, calc(var(--landscape-unit) * 88), 5.5rem);
+-  --card-profile-english-gap: clamp(0.375rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --card-profile-row-gap: clamp(0.375rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --card-profile-column-gap: clamp(0.5rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --card-last-call-number-box-height: clamp(3.5rem, calc(var(--landscape-unit) * 137), 8.5625rem);
+-  --card-last-call-gap: clamp(0.125rem, calc(var(--landscape-unit) * 4), 0.25rem);
+-  --card-latest-call-bottom-gap: clamp(
+-    0.25rem,
+-    calc(var(--landscape-unit) * 24),
+-    1.5rem
+-  );
+-  --card-next-ticket-row-height: clamp(3.125rem, calc(var(--landscape-unit) * 82), 5.125rem);
+-  --doctor-bio-font-size: clamp(0.5625rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --doctor-bio-gap: clamp(0.25rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --doctor-bio-scroll-gap: clamp(1rem, calc(var(--landscape-unit) * 32), 2rem);
+-  --carousel-progress-height: clamp(0.125rem, calc(var(--landscape-unit) * 6), 0.375rem);
+-  --carousel-label-font-size: clamp(0.375rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --media-timer-font-size: clamp(0.4375rem, calc(var(--landscape-unit) * 13), 0.8125rem);
+-  --self-service-border-width: clamp(0.125rem, calc(var(--landscape-unit) * 4), 0.25rem);
+-  --self-service-radius: clamp(0.25rem, calc(var(--landscape-unit) * 6.3), 0.39375rem);
+-  --self-service-panel-width: clamp(3rem, calc(var(--landscape-unit) * 90.92), 5.6825rem);
+-  --self-service-panel-min-height: clamp(3rem, calc(var(--landscape-unit) * 82), 5.125rem);
+-  --self-service-panel-padding-top: clamp(1rem, calc(var(--landscape-unit) * 25), 1.5625rem);
+-  --self-service-qr-size: clamp(2.25rem, calc(var(--landscape-unit) * 63.08), 3.9425rem);
+-  --self-service-inner-padding: clamp(0.3125rem, calc(var(--landscape-unit) * 10), 0.625rem);
+-  --self-service-title-font-size: clamp(0.625rem, calc(var(--landscape-unit) * 17), 1.0625rem);
+-  --self-service-body-font-size: clamp(0.5rem, calc(var(--landscape-unit) * 12.6), 0.7875rem);
+-  --empty-copy-font-size: clamp(0.5rem, calc(var(--landscape-unit) * 14), 0.875rem);
+-  --state-title-font-size: clamp(0.75rem, calc(var(--landscape-unit) * 24), 1.5rem);
+-  --state-copy-font-size: clamp(0.375rem, calc(var(--landscape-unit) * 12), 0.75rem);
+-  --self-service-arrow-width: clamp(1rem, calc(var(--landscape-unit) * 26), 1.625rem);
+-  --self-service-arrow-height: clamp(0.625rem, calc(var(--landscape-unit) * 16.6), 1.0375rem);
+-  --self-service-arrow-half-height: clamp(0.3125rem, calc(var(--landscape-unit) * 8.3), 0.51875rem);
+-  --self-service-arrow-head-width: clamp(0.3125rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --landscape-stage-padding: clamp(0.125rem, calc(var(--landscape-unit) * 8), 0.5rem);
+-  --landscape-column-gap: clamp(0.25rem, calc(var(--landscape-unit) * 16), 1rem);
+-  --landscape-row-gap: clamp(0.1875rem, calc(var(--landscape-unit) * 10), 0.625rem);
++  --queue-header-height: calc(var(--landscape-unit) * 57);
++  --screen-inline-padding: max(0.5rem, calc(var(--landscape-unit) * 24));
++  --header-gap: max(0.25rem, calc(var(--landscape-unit) * 10));
++  --brand-gap: max(0.25rem, calc(var(--landscape-unit) * 10));
++  --clinic-header-padding-y: max(0.25rem, calc(var(--landscape-unit) * 16));
++  --clinic-brand-mark-size: max(1.5rem, calc(var(--landscape-unit) * 48));
++  --clinic-brand-font-size: max(0.625rem, calc(var(--landscape-unit) * 16));
++  --time-font-size: max(0.75rem, calc(var(--landscape-unit) * 24));
++  --date-font-size: max(0.625rem, calc(var(--landscape-unit) * 18));
++  --queue-title-font-size: max(0.75rem, calc(var(--landscape-unit) * 20));
++  --queue-title-gap: max(0.25rem, calc(var(--landscape-unit) * 10));
++  --queue-total-font-size: max(0.5rem, calc(var(--landscape-unit) * 16));
++  --queue-total-padding-y: max(0.25rem, calc(var(--landscape-unit) * 8));
++  --queue-total-padding-x: max(0.5rem, calc(var(--landscape-unit) * 16));
++  --featured-inline-padding: max(0.5rem, calc(var(--landscape-unit) * 24));
++  --featured-content-gap: max(0.375rem, calc(var(--landscape-unit) * 19));
++  --featured-title-font-size: max(0.875rem, calc(var(--landscape-unit) * 40));
++  --featured-name-en-font-size: max(0.6875rem, calc(var(--landscape-unit) * 24));
++  --featured-label-font-size: max(0.875rem, calc(var(--landscape-unit) * 28));
++  --featured-call-label-font-size: max(0.625rem, calc(var(--landscape-unit) * 18));
++  --featured-number-box-height: max(2.75rem, calc(var(--landscape-unit) * 101));
++  --featured-number-box-min-width: max(5rem, calc(var(--landscape-unit) * 206));
++  --featured-number-font-size: max(2rem, calc(var(--landscape-unit) * 80));
++  --tag-font-size: max(0.5625rem, calc(var(--landscape-unit) * 16));
++  --tag-padding-y: max(0.125rem, calc(var(--landscape-unit) * 4));
++  --tag-padding-x: max(0.25rem, calc(var(--landscape-unit) * 8));
++  --room-padding-x: max(0.25rem, calc(var(--landscape-unit) * 8));
++  --card-padding-block: max(0.5rem, calc(var(--landscape-unit) * 24));
++  --card-padding-inline: max(0.5rem, calc(var(--landscape-unit) * 24));
++  --card-avatar-size: max(1.75rem, calc(var(--landscape-unit) * 80));
++  --featured-video-badge-size: max(0.75rem, calc(var(--landscape-unit) * 28));
++  --card-title-font-size: max(0.8125rem, calc(var(--landscape-unit) * 40));
++  --card-name-en-font-size: max(0.6875rem, calc(var(--landscape-unit) * 24));
++  --card-call-label-font-size: max(0.625rem, calc(var(--landscape-unit) * 18));
++  --card-next-ticket-label-font-size: max(0.75rem, calc(var(--landscape-unit) * 18));
++  --card-next-ticket-number-font-size: max(1.75rem, calc(var(--landscape-unit) * 48));
++  --card-label-font-size: max(0.875rem, calc(var(--landscape-unit) * 28));
++  --card-number-font-size: max(1.5rem, calc(var(--landscape-unit) * 64));
++  --card-latest-call-number-font-size: max(2rem, calc(var(--landscape-unit) * 80));
++  --card-tag-font-size: max(0.5625rem, calc(var(--landscape-unit) * 16));
++  --card-tag-padding-y: max(0.125rem, calc(var(--landscape-unit) * 4));
++  --card-profile-main-row-height: max(3rem, calc(var(--landscape-unit) * 88));
++  --card-profile-english-gap: max(0.375rem, calc(var(--landscape-unit) * 16));
++  --card-profile-row-gap: max(0.375rem, calc(var(--landscape-unit) * 16));
++  --card-profile-column-gap: max(0.5rem, calc(var(--landscape-unit) * 24));
++  --card-last-call-number-box-height: max(3.5rem, calc(var(--landscape-unit) * 137));
++  --card-last-call-gap: max(0.125rem, calc(var(--landscape-unit) * 4));
++  --card-latest-call-bottom-gap: max(0.25rem, calc(var(--landscape-unit) * 24));
++  --card-next-ticket-row-height: max(3.125rem, calc(var(--landscape-unit) * 82));
++  --doctor-bio-font-size: max(0.5625rem, calc(var(--landscape-unit) * 16));
++  --doctor-bio-gap: max(0.25rem, calc(var(--landscape-unit) * 8));
++  --doctor-bio-scroll-gap: max(1rem, calc(var(--landscape-unit) * 32));
++  --carousel-progress-height: max(0.125rem, calc(var(--landscape-unit) * 6));
++  --carousel-label-font-size: max(0.375rem, calc(var(--landscape-unit) * 8));
++  --media-timer-font-size: max(0.4375rem, calc(var(--landscape-unit) * 13));
++  --self-service-border-width: max(0.125rem, calc(var(--landscape-unit) * 4));
++  --self-service-radius: max(0.25rem, calc(var(--landscape-unit) * 6.3));
++  --self-service-panel-width: max(3rem, calc(var(--landscape-unit) * 90.92));
++  --self-service-panel-min-height: max(3rem, calc(var(--landscape-unit) * 82));
++  --self-service-panel-padding-top: max(1rem, calc(var(--landscape-unit) * 25));
++  --self-service-qr-size: max(2.25rem, calc(var(--landscape-unit) * 63.08));
++  --self-service-inner-padding: max(0.3125rem, calc(var(--landscape-unit) * 10));
++  --self-service-title-font-size: max(0.625rem, calc(var(--landscape-unit) * 17));
++  --self-service-body-font-size: max(0.5rem, calc(var(--landscape-unit) * 12.6));
++  --empty-copy-font-size: max(0.5rem, calc(var(--landscape-unit) * 14));
++  --state-title-font-size: max(0.75rem, calc(var(--landscape-unit) * 24));
++  --state-copy-font-size: max(0.375rem, calc(var(--landscape-unit) * 12));
++  --self-service-arrow-width: max(1rem, calc(var(--landscape-unit) * 26));
++  --self-service-arrow-height: max(0.625rem, calc(var(--landscape-unit) * 16.6));
++  --self-service-arrow-half-height: max(0.3125rem, calc(var(--landscape-unit) * 8.3));
++  --self-service-arrow-head-width: max(0.3125rem, calc(var(--landscape-unit) * 8));
++  --landscape-stage-padding: max(0.125rem, calc(var(--landscape-unit) * 8));
++  --landscape-column-gap: max(0.25rem, calc(var(--landscape-unit) * 16));
++  --landscape-row-gap: max(0.1875rem, calc(var(--landscape-unit) * 10));
+ 
+   grid-template-rows:
+     var(--clinic-header-height) minmax(0, 1fr);
+@@ -2393,7 +2354,7 @@
+ }
+ 
+ .display-screen-horizontal .featured-doctor.featured-doctor-empty {
+-  padding: clamp(4px, 0.586cqh, 8px) clamp(4px, 1.042cqw, 8px);
++  padding: max(4px, 0.586cqh) max(4px, 1.042cqw);
+ }
+ 
+ .display-screen-horizontal .featured-doctor .doctor-avatar {
+@@ -2499,8 +2460,8 @@
+ }
+ 
+ .display-screen-horizontal .self-service {
+-  right: clamp(0.1875rem, calc(var(--landscape-unit) * 7), 0.4375rem);
+-  bottom: clamp(0.1875rem, calc(var(--landscape-unit) * 11), 0.6875rem);
++  right: max(0.1875rem, calc(var(--landscape-unit) * 7));
++  bottom: max(0.1875rem, calc(var(--landscape-unit) * 11));
+ }
+ 
+ @media (prefers-reduced-motion: reduce) {
+==== STAGED ====
+==== UNTRACKED STAT ====
