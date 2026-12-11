@@ -124,6 +124,8 @@ description: >-
     <!-- - 我把 `/Users/stark/.codex/skills/csx-web-react/CSX顯示屏配置技术文档.md` 的 792 行开始的问题发给运维后, 他回复 ``; -->
       <!-- - 根据项目最新状态和技术文档,帮我在`/Users/stark/Desktop/work/csx-web-react/README.md`里总结出,把当前项目部署到`csx-k8`系统的dev环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),运维配置了什么;这样如果以后部署到csx-k8系统的prod环境时,可以借鉴 -->
 - figma 相关:
+  - 别忘了`csx-web-react`项目的所有页面的布局都需要响应式布局,需要适配不同大小和分辨率的浏览器,避免出现某个UI元素显示不下或者被截断的情况,所有字体、图片,svg等HTML的UI元素都需要基于 Figma 基准的 CSS 变量 + clamp()，桌面仍贴近 Figma，小屏自动收缩字体大小或者svg/图片大小，避免溢出或显示不下被截断的情况。也就是用响应式 CSS 变量和 clamp() 随浏览器尺寸和不同分辨率进行适配。避免把任意HTML UI元素的样式写成固定`px` ;
+
    <!-- - 把当前项目的页面的布局改成响应式布局的样式,适配不同大小和分辨率的浏览器,避免出现某个元素显示不下或者被截断的情况,外层如图![img_161601.png](img_161601.png)![img_161613.png](img_161613.png)![img_161622.png](img_161622.png)![img_161629.png](img_161629.png) 这4 个大区高度继续等比例匹配 Figma；区内所有容易溢出的字体、头像、卡片、二维码等用响应式 CSS 变量和 clamp() 随浏览器尺寸适配。也就是说不是压缩某个大区，而是在对应大区内部自适应。 -->
   <!-- - 使用当前Mac系统的cursor里的codex插件的`figma`mcp拿到 `https://www.figma.com/design/R2iu3VINGNezIvRMdUjucV/CSX?node-id=17462-134442&m=dev` 这个 Figma 节点数据 -->
   <!-- -  在 `/Users/<你的用户名>/Desktop/work/RN/csx-mobile/src/pages/Diagnosis/DiagnosisPage.tsx` 页面 的 `2018` 行 ,设计实现 和当前项目代码风格一致的 组件 -->

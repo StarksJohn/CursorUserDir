@@ -1,0 +1,21 @@
+---
+pid: 35732
+cwd: "/Users/stark/Desktop/work/Heals Plus Mini App"
+command: "python3 -c \"import socket; print('\\n'.join(sorted({x[4][0] for x in socket.getaddrinfo('heals-patient-gateway-dev.heals.asia', 443)})))\""
+title: "Look up the dev gateway IP addresses"
+status: failed   
+started_at: 2026-12-11T08:46:12.661Z
+running_for_ms: 30704    
+---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/socket.py", line 962, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 8] nodename nor servname provided, or not known
+
+---
+exit_code: 1
+elapsed_ms: 30704
+ended_at: 2026-12-11T08:46:43.365Z
+---
