@@ -4,11 +4,31 @@
   "arguments": {
     "type": "object",
     "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
       "nodeId": {
         "description": "The ID of the node in the Figma document, eg. \"123:456\" or \"123-456\". This should be a valid node ID in the Figma document. Do not pass an empty string for node_id.",
-        "type": "string",
-        "minLength": 1,
-        "pattern": "^(?:\\d+[:-]\\d+|[IT]\\d+[:-]\\d+(?:;\\d+[:-]\\d+)*)$"
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^I\\d+[:-]\\d+(?:;\\d+[:-]\\d+)*$"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^T\\d+[:-]\\d+(?:;\\d+[:-]\\d+){2}$"
+          }
+        ]
       },
       "fileKey": {
         "type": "string",
@@ -33,8 +53,18 @@
         "description": "Whether Code Connect should be used to get the design context. Only set this when the user directly requests to disable Code Connect."
       },
       "skillNames": {
-        "type": "string",
-        "description": "A comma-separated list of Figma skill names being followed, if any (e.g. \"figma-design-to-code\", \"figma-design-to-code,figma-code-connect\"). Only pass this when explicitly instructed to by skill documentation. Used for logging purposes. If the skill was loaded via a skill-content MCP resource, prefix the skill name with \"resource:\". (e.g. \"resource:figma-design-to-code\", \"resource:figma-design-to-code,resource:figma-code-connect\")"
+        "description": "A comma-separated list of Figma skill names being followed, if any (e.g. \"figma-design-to-code\", \"figma-design-to-code,figma-code-connect\"). Only pass this when explicitly instructed to by skill documentation. Used for logging purposes. If the skill was loaded via a skill-content MCP resource, prefix the skill name with \"resource:\". (e.g. \"resource:figma-design-to-code\", \"resource:figma-design-to-code,resource:figma-code-connect\")",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
       },
       "excludeScreenshot": {
         "type": "boolean",

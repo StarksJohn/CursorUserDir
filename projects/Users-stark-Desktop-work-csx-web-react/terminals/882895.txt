@@ -5,7 +5,7 @@ command: "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; echo \"
 title: "Start csx-web-react against 29 dev API"
 status: running  
 started_at: 2026-12-12T07:15:43.578Z
-running_for_ms: 7688159  
+running_for_ms: 11828728 
 ---
 Found '/Users/stark/Desktop/work/csx-web-react/.nvmrc' with version <20>
 Now using node v20.20.2 (npm v10.8.2)
@@ -245,3 +245,107 @@ Import trace for requested module:
  GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 284ms (compile: 7ms, render: 277ms)
  GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 304ms (compile: 5ms, render: 299ms)
  GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 195ms (compile: 46ms, render: 149ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 795ms (compile: 277ms, render: 519ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 804ms (compile: 283ms, render: 520ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 431ms (compile: 46ms, render: 385ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 514ms (compile: 39ms, render: 475ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 515ms (compile: 38ms, render: 477ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⨯ ReferenceError: showTemporaryLandscapeFakeDoctor is not defined
+    at DisplayScreenPage (src/features/display-screen/DisplayScreenPage.tsx:2147:36)
+  2145 |     && displayData.dataVersion > 0
+  2146 |     && displayData.doctors.length === TEMPORARY_PORTRAIT_API_DOCTOR_COUNT;
+> 2147 |   const temporaryLandscapeDoctor = showTemporaryLandscapeFakeDoctor
+       |                                    ^
+  2148 |     ? {
+  2149 |       ...temporaryLandscapeFakeDoctor,
+  2150 |       latestCall: pickFirstVisibleCallNumber( {
+  digest: '1030494095'
+}
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 500 in 1453ms (compile: 1106ms, render: 347ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 481ms (compile: 386ms, render: 95ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 344ms (compile: 106ms, render: 238ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 355ms (compile: 115ms, render: 240ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 350ms (compile: 107ms, render: 243ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 130ms (compile: 7ms, render: 124ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 104ms (compile: 12ms, render: 91ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 206ms (compile: 86ms, render: 120ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 208ms (compile: 87ms, render: 121ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 207ms (compile: 84ms, render: 123ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 124ms (compile: 3ms, render: 121ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 164ms (compile: 6ms, render: 158ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 140ms (compile: 20ms, render: 121ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 288ms (compile: 146ms, render: 142ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 286ms (compile: 141ms, render: 145ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 298ms (compile: 152ms, render: 147ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 246ms (compile: 122ms, render: 124ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 246ms (compile: 121ms, render: 125ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 252ms (compile: 124ms, render: 127ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 194ms (compile: 4ms, render: 190ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 155ms (compile: 2ms, render: 152ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 115ms (compile: 5ms, render: 110ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 268ms (compile: 126ms, render: 142ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 259ms (compile: 115ms, render: 144ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 265ms (compile: 119ms, render: 146ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 143ms (compile: 8ms, render: 135ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 160ms (compile: 7ms, render: 153ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 159ms (compile: 4ms, render: 155ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 655ms (compile: 387ms, render: 268ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 660ms (compile: 390ms, render: 270ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 657ms (compile: 385ms, render: 272ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 336ms (compile: 185ms, render: 151ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 340ms (compile: 188ms, render: 152ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 337ms (compile: 184ms, render: 153ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 172ms (compile: 58ms, render: 114ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 173ms (compile: 57ms, render: 116ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 172ms (compile: 56ms, render: 116ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 1193ms (compile: 192ms, render: 1001ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 462ms (compile: 8ms, render: 455ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 187ms (compile: 9ms, render: 178ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 484ms (compile: 315ms, render: 169ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 485ms (compile: 313ms, render: 172ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 485ms (compile: 313ms, render: 173ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 795ms (compile: 378ms, render: 417ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 278ms (compile: 4ms, render: 273ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 286ms (compile: 4ms, render: 282ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 325ms (compile: 3ms, render: 322ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 350ms (compile: 2ms, render: 348ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 322ms (compile: 8ms, render: 314ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 836ms (compile: 387ms, render: 449ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 843ms (compile: 390ms, render: 453ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 880ms (compile: 398ms, render: 482ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 456ms (compile: 130ms, render: 326ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 467ms (compile: 139ms, render: 328ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 469ms (compile: 140ms, render: 328ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 278ms (compile: 105ms, render: 173ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 284ms (compile: 108ms, render: 176ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 282ms (compile: 102ms, render: 181ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 381ms (compile: 4ms, render: 377ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 122ms (compile: 8ms, render: 114ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 126ms (compile: 8ms, render: 118ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 407ms (compile: 154ms, render: 253ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 408ms (compile: 152ms, render: 256ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 1105ms (compile: 946ms, render: 159ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 77ms (compile: 4ms, render: 73ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 426ms (compile: 245ms, render: 181ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 424ms (compile: 240ms, render: 183ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor+Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 92ms (compile: 34ms, render: 58ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 422ms (compile: 5ms, render: 417ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 186ms (compile: 3ms, render: 182ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=9d97ae86-2a47-4891-8c18-53b8699433d2 200 in 148ms (compile: 15ms, render: 133ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 47ms (compile: 3ms, render: 44ms)
+ GET /tvScreenNew/?clinicCode=0-Doctor%20Lee&deviceId=b6f004b4-e6e8-417d-8606-b8dd55009142 200 in 53ms (compile: 4ms, render: 49ms)

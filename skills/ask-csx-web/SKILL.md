@@ -221,3 +221,10 @@ description: >-
     <!-- - 点击新增的这个`显示屏配置`入口后,如果当前页面是从本地 localhost 启动的, 比如 `http://localhost:1024/#/ManagementSettings/ProgramSettings`,则新增浏览器标签跳转到`http://localhost:3000/display-screen-config/management-settings/program-settings/display-screen-config/`;如果当前页面是部署后的release页面,比如csx-k8系统的poc环境域名`https://csx-poc.clinicsolution.hk/#/ManagementSettings/ProgramSettings`,则点击这个`显示屏配置`入口后,新增浏览器标签跳转到`https://csx-poc.clinicsolution.hk/display-screen-config/management-settings/program-settings/display-screen-config/`;csx-k8系统的本地和部署后的prod环境,以及csx系统的本地和部署后的poc和prod环境,也都按这个跳转逻辑 -->
 - 部署相关
   <!-- - 帮我调研下当前项目在csx-k8系统的poc环境的部署流程,部署后的Poc页面是`https://csx-poc.clinicsolution.hk/#/login` -->
+  - 旧csx系统:
+    - 内网 `192.168.99.29` dev 环境:
+      <!-- - 把 csx-web 部署到旧 csx 内网 dev `http://192.168.99.29:8083`。仅当用户明确要求执行本流程时才做；只调用入口或“继续”时不要自动 push `dev`、不要在 Jenkins 点发布。
+        - 29 不交给 release owner。发布源码必须是已推送的 `csx-web` `dev`。不手工 build `dist/`，不打前后端合包，不直接改服务器目录。不要把 `dev` merge 回需求分支或 `master`，也不要走旧 csx POC/Prod 的 `master` 流程，或 csx-k8 的 `deploy-to-dev` / `deploy-to-prd`。
+        - 第一步：在 `/Users/stark/Desktop/work/csx-web` 确认工作区干净。切到本地 `dev`，先与 `origin/dev` 同步；再把要发布的需求分支 merge 到本地 `dev`。无冲突、方向和文件差异正确后再 push 本地 `dev`。push 前若远程 `dev` 又有更新，先把 `origin/dev` 同步进本地 `dev` 并重新核对。未进入 `dev` 的提交不会被 29 发布。这次没有新的 `csx-web` 改动、只是重发当前 `origin/dev` 时，跳过 merge，直接做第二步。
+        - 第二步：自己打开 `http://192.168.99.29:8080/job/CSX/job/CSX-WEB-DEV/` 重新构建。按 `#551` 的脚本，这个 job 只拉取 `https://bitbucket.org/healshealthcare/csx-web.git` 的 `*/dev`，执行 `npm install & npm run build:dev`，删掉 `E:\publish\CSX_6\CSXWeb\static` 后把 Vue `dist\*.*` 复制到 `E:\publish\CSX_6\CSXWeb\`。同一脚本还会删除 `E:\publish\CSX_6\CSXWeb\display-screen-config`，并下载当时的 `csx-web-react-old-poc-main-latest.zip` 解压到同一目录；它不会构建 `csx-web-react` 的新分支。`https://lj3cs48f-8083.jpe1.devtunnels.ms` 只是同一 29 站点的外网入口，不是另一次发布。
+        - 第三步：打开 `http://192.168.99.29:8083/ui/index.html#/login` 和本次改动页面。Network 里的页面、`/ui/**` 和业务 `/api/**` 都要来自 `http://192.168.99.29:8083`，且页面对得上刚 push 的 `dev` commit。不要把 `poc.demo.clinicsolution.hk`、`api-poc.clinicsolution.hk`、`api.clinicsolution.hk` 或 Prod API 当成这次验收。不要改 csx-k8 或旧 csx 公网 POC/Prod 的已有配置。 -->
