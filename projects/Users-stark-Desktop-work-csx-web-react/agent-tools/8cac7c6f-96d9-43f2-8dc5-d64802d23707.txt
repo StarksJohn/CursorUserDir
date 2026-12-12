@@ -1,0 +1,1970 @@
+diff --git a/e2e/display-screen-config.spec.ts b/e2e/display-screen-config.spec.ts
+index 36b4495..4454136 100644
+--- a/e2e/display-screen-config.spec.ts
++++ b/e2e/display-screen-config.spec.ts
+@@ -69,7 +69,8 @@ const getResponsiveNextTicketRowHeight = (
+ ): number => Math.max(41, getPortraitScale(viewportWidth, viewportHeight) * 82);
+ 
+ const DISPLAY_PAGE_MIN_CANVAS = {
+-  horizontal: {height: 720, width: 1280},
++  // 1280 * 500/768 and 720 * 765/1366, matching the portrait floor ratios.
++  horizontal: {height: 403, width: 833},
+   vertical: {height: 765, width: 500},
+ } as const;
+ const MANAGEMENT_PAGE_MIN_CANVAS = {height: 720, width: 1024} as const;
+@@ -6934,6 +6935,35 @@ test('keeps display typography proportional above the Figma canvas', async ({pag
+     await page.setViewportSize(viewport);
+     expectProportionalGrowth(landscapeBaseline, await readTypography(), 1280, 720);
+   }
++
++  const shrunkLandscapeViewport = {height: 540, width: 960};
++  await page.setViewportSize(shrunkLandscapeViewport);
++  const shrunkLandscape = await readTypography();
++  const shrunkLandscapeScale = Math.min(
++    shrunkLandscapeViewport.width / 1280,
++    shrunkLandscapeViewport.height / 720,
++  );
++
++  expect(shrunkLandscape.fonts['--featured-number-font-size']).toBeLessThan(80);
++  expect(shrunkLandscape.fonts['--featured-number-font-size']).toBeCloseTo(80 * shrunkLandscapeScale, 0);
++  expect(shrunkLandscape.headerHeight).toBeCloseTo((landscapeBaseline.headerHeight ?? 57) * shrunkLandscapeScale, 0);
++
++  const landscapeFloor = DISPLAY_PAGE_MIN_CANVAS.horizontal;
++  await page.setViewportSize({height: 360, width: 640});
++  const flooredLandscape = await readTypography();
++  const flooredLandscapeScale = Math.min(landscapeFloor.width / 1280, landscapeFloor.height / 720);
++  const flooredDocument = await page.evaluate(() => ({
++    clientHeight: document.documentElement.clientHeight,
++    clientWidth: document.documentElement.clientWidth,
++    scrollHeight: document.documentElement.scrollHeight,
++    scrollWidth: document.documentElement.scrollWidth,
++  }));
++
++  expect(flooredLandscape.width).toBeCloseTo(landscapeFloor.width, 0);
++  expect(flooredLandscape.height).toBeCloseTo(landscapeFloor.height, 0);
++  expect(flooredLandscape.fonts['--featured-number-font-size']).toBeCloseTo(80 * flooredLandscapeScale, 0);
++  expect(flooredDocument.scrollWidth).toBeGreaterThan(flooredDocument.clientWidth + 1);
++  expect(flooredDocument.scrollHeight).toBeGreaterThan(flooredDocument.clientHeight + 1);
+ });
+ 
+ test('keeps core UI dimensions stable while the display fills browser width', async ({page}) => {
+@@ -9262,8 +9292,10 @@ test('keeps horizontal and vertical displays responsive through dynamic browser
+ 
+   for (const viewport of [
+     {width: 1280, height: 720},
++    {width: 960, height: 540},
+     {width: 900, height: 420},
+     {width: 640, height: 900},
++    {width: 640, height: 360},
+   ]) {
+     await page.setViewportSize(viewport);
+     await assertResponsiveLayout('horizontal');
+diff --git a/src/features/display-screen/DisplayScreenPage.tsx b/src/features/display-screen/DisplayScreenPage.tsx
+index c8495a7..de839d7 100644
+--- a/src/features/display-screen/DisplayScreenPage.tsx
++++ b/src/features/display-screen/DisplayScreenPage.tsx
+@@ -60,6 +60,29 @@ const VIDEO_CONSULTATION_BADGE_SRC = withAppBasePath('/display/video-consultatio
+ const VIDEO_CONSULTATION_BADGE_HREF =
+   `${VIDEO_CONSULTATION_BADGE_SRC}#${VIDEO_CONSULTATION_BADGE_SYMBOL_ID}`;
+ 
++// Landscape carousel frames. Each total uses the matching frame, and every
++// page of that total keeps the same frame. Seven or more doctors page by eight.
++const getLandscapeCarousel = (doctorCount: number): { className: string; pageSize: number } => {
++  if (doctorCount <= 1) {
++    return {className: 'landscape-one-doctor', pageSize: 1};
++  }
++
++  if (doctorCount === 2) {
++    return {className: 'landscape-two-doctor', pageSize: 2};
++  }
++
++  if (doctorCount <= 4) {
++    return {className: 'landscape-two-doctor landscape-four-doctor', pageSize: 4};
++  }
++
++  if (doctorCount <= 6) {
++    return {className: 'landscape-two-doctor landscape-six-doctor', pageSize: 6};
++  }
++
++  return {className: 'landscape-two-doctor landscape-eight-doctor', pageSize: 8};
++};
++
++
+ type ScreenState = 'normal' | 'empty' | 'error' | 'video-error';
+ 
+ type AutoFitTextElement = 'dd' | 'dt' | 'h2' | 'p' | 'span' | 'strong';
+@@ -1158,7 +1181,11 @@ const DoctorGrid = ({
+       ? 'doctor-count-1-full'
+       : `doctor-count-${portraitGridSlots}`;
+   const portraitThreeDoctorClass =
+-    !horizontalLayout && totalDoctorCount === 3 ? 'doctor-portrait-3' : '';
++    !horizontalLayout && (totalDoctorCount === 3 || totalDoctorCount === 4)
++      ? 'doctor-portrait-3'
++      : '';
++  const portraitEightLayout = !horizontalLayout && totalDoctorCount >= 7;
++  const portraitEightClass = portraitEightLayout ? 'doctor-portrait-8' : '';
+ 
+   return (
+     <div
+@@ -1166,6 +1193,7 @@ const DoctorGrid = ({
+         'doctor-grid',
+         doctorCountClass,
+         portraitThreeDoctorClass,
++        portraitEightClass,
+         motion ? `doctor-grid-${motion}` : '',
+       ]
+         .filter(Boolean)
+@@ -1174,9 +1202,13 @@ const DoctorGrid = ({
+     >
+       {doctors.map((doctor) => (
+         <DoctorCard
+-          bioVisibleLineCount={horizontalLayout || doctors.length <= 2 ? 2 : 1}
++          bioVisibleLineCount={horizontalLayout || (!portraitEightLayout && doctors.length <= 2) ? 2 : 1}
+           doctor={doctor}
+-          expanded={showDoctorIntroduction && (doctors.length === 1 || doctors.length === 2)}
++          expanded={
++            showDoctorIntroduction
++            && !portraitEightLayout
++            && (doctors.length === 1 || doctors.length === 2)
++          }
+           horizontalLayout={horizontalLayout}
+           key={doctor.id}
+           visibility={visibility}
+@@ -1852,9 +1884,7 @@ const DisplayScreenPage = (): JSX.Element | null => {
+   const showClinicChineseName = deviceConfiguration?.clinic.chineseNameDisplay ?? true;
+   const showClinicEnglishName = deviceConfiguration?.clinic.englishNameDisplay ?? true;
+   const showClinicTime = deviceConfiguration?.clinic.timeDisplay ?? true;
+-  const showTotalQueueCount =
+-    deviceConfiguration?.clinic.totalQueueCountDisplay === true;
+-  const doctorVisibility: DisplayDoctorVisibility = {
++  const configuredDoctorVisibility: DisplayDoctorVisibility = {
+     avatar: deviceConfiguration?.doctor.avatarDisplay ?? true,
+     bio: deviceConfiguration?.doctor.bioDisplay === true,
+     chineseName: deviceConfiguration?.doctor.chineseNameDisplay ?? true,
+@@ -1865,8 +1895,10 @@ const DisplayScreenPage = (): JSX.Element | null => {
+       deviceConfiguration?.doctor.onlineConsultationIconDisplay ?? true,
+     waitingCount: deviceConfiguration?.doctor.waitingCountDisplay ?? false,
+   };
+-  const showDoctorIntroduction =
+-    deviceConfiguration?.doctor.bioDisplay ?? displayData.showDoctorIntroduction;
++  const isHorizontalLayout = deviceConfiguration?.horizontal === true;
++  const showTotalQueueCount = deviceConfiguration?.clinic.totalQueueCountDisplay === true;
++  const doctorVisibility = configuredDoctorVisibility;
++  const showDoctorIntroduction = deviceConfiguration?.doctor.bioDisplay ?? displayData.showDoctorIntroduction;
+   const configuredVideoUrls =
+     deviceConfiguration?.clinic.promotionalVideoLinkUrls ?? [];
+   const useConfiguredVideoPlaylist = Boolean(
+@@ -1882,11 +1914,9 @@ const DisplayScreenPage = (): JSX.Element | null => {
+   const mediaVideoMuted = showPromotionalVideo && useConfiguredVideoPlaylist
+     ? deviceConfiguration?.clinic.promotionalVideoMute ?? DISPLAY_VIDEO_DEFAULT_MUTED
+     : DISPLAY_VIDEO_DEFAULT_MUTED;
+-  const displaySelfServiceQr =
+-    (deviceConfiguration?.clinic.selfCheckInQrCodeDisplay ?? true)
+-      ? displayData.selfServiceQr
+-      : null;
+-  const isHorizontalLayout = deviceConfiguration?.horizontal === true;
++  const displaySelfServiceQr = deviceConfiguration?.clinic.selfCheckInQrCodeDisplay ?? true
++    ? displayData.selfServiceQr
++    : null;
+   const displayShellStyle = deviceConfiguration?.themeColor
+     ? ({'--brand': deviceConfiguration.themeColor} as CSSProperties)
+     : undefined;
+@@ -1895,8 +1925,10 @@ const DisplayScreenPage = (): JSX.Element | null => {
+   const showClinicBrand = Boolean(displayData.clinicBrand && (clinicLogoSrc || clinicNameEn || clinicNameZh));
+   const doctors = displayData.doctors;
+   const featuredDoctor = displayData.featuredDoctor;
++  const queueHeaderTotal = displayData.totalQueued;
++  const landscapeCarousel = getLandscapeCarousel(doctors.length);
+   const doctorsPerPage = isHorizontalLayout
+-    ? 2
++    ? landscapeCarousel.pageSize
+     : getPortraitQueuePageSize(doctors.length);
+   const pages = Math.max(1, Math.ceil(doctors.length / doctorsPerPage));
+   const activePageIndex = Math.min(pageIndex, pages);
+@@ -2019,6 +2051,7 @@ const DisplayScreenPage = (): JSX.Element | null => {
+         className={[
+           'display-screen',
+           isHorizontalLayout ? 'display-screen-horizontal' : '',
++          isHorizontalLayout ? landscapeCarousel.className : '',
+           showTotalQueueCount ? 'display-screen-with-queue-header' : '',
+         ].filter(Boolean).join(' ')}
+         data-orientation={isHorizontalLayout ? 'horizontal' : 'vertical'}
+@@ -2078,7 +2111,7 @@ const DisplayScreenPage = (): JSX.Element | null => {
+               <span>WAITING QUEUE</span>
+             </div>
+             <p className="queue-header-total">
+-              總排隊人數 Total Queued <strong>{displayData.totalQueued}</strong>
++              總排隊人數 Total Queued <strong>{queueHeaderTotal}</strong>
+             </p>
+           </section>
+         ) : null}
+diff --git a/src/features/display-screen/display-screen.css b/src/features/display-screen/display-screen.css
+index 31a6941..14ac2f7 100644
+--- a/src/features/display-screen/display-screen.css
++++ b/src/features/display-screen/display-screen.css
+@@ -17,9 +17,11 @@
+   background: var(--screen-background);
+ }
+ 
++/* Scale the 1280x720 frame with the window, using the portrait floor ratios
++   (500/768 width, 765/1366 height). Below 833x403 the document scrolls. */
+ .display-shell:has(.display-screen-horizontal) {
+-  --csx-page-min-width: 1280px;
+-  --csx-page-min-height: 720px;
++  --csx-page-min-width: 833px;
++  --csx-page-min-height: 403px;
+ }
+ 
+ .display-screen {
+@@ -1385,16 +1387,22 @@
+ .doctor-count-6 .queue-stat-latest {
+   grid-column: 2;
+   grid-row: 1;
++  display: flex;
++  flex-direction: column;
+   align-self: center;
+-  align-items: flex-end;
++  align-items: stretch;
+   justify-content: center;
++  justify-items: end;
+   padding-bottom: 0;
+   text-align: right;
+ }
+ 
+ .doctor-count-6 .queue-stat-latest dd {
++  width: 100%;
+   min-height: 0;
++  align-self: stretch;
+   justify-content: flex-end;
++  justify-self: end;
+   font-size: max(22px, 2.96cqh);
+   line-height: normal;
+   text-align: right;
+@@ -1402,6 +1410,9 @@
+ 
+ .doctor-count-6 .queue-stat-latest dt {
+   width: 100%;
++  max-width: 100%;
++  align-self: stretch;
++  justify-self: end;
+   margin-top: 2px;
+   font-size: max(10px, 1.02cqh);
+   text-align: right;
+@@ -1443,10 +1454,290 @@
+   text-align: right;
+ }
+ 
+-/* Portrait cards when exactly three doctors are on screen.
++/* Portrait cards for seven or eight doctors. Matches the 752x591, 4x2 frame:
++   card padding 16, top row gap 16, footer gap 4, avatar 40.5, footer type 14. */
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 {
++  --portrait-8-avatar-size: clamp(calc(var(--portrait-unit) * 28), calc(var(--portrait-unit) * 40.5), calc(var(--portrait-unit) * 40.5));
++  --portrait-8-name-size: clamp(calc(var(--portrait-unit) * 12), calc(var(--portrait-unit) * 16), calc(var(--portrait-unit) * 16));
++  --portrait-8-en-size: clamp(calc(var(--portrait-unit) * 11), calc(var(--portrait-unit) * 14), calc(var(--portrait-unit) * 14));
++  --portrait-8-label-size: clamp(calc(var(--portrait-unit) * 10), calc(var(--portrait-unit) * 12), calc(var(--portrait-unit) * 12));
++  --portrait-8-number-size: clamp(calc(var(--portrait-unit) * 14), calc(var(--portrait-unit) * 20), calc(var(--portrait-unit) * 20));
++  --portrait-8-footer-size: clamp(calc(var(--portrait-unit) * 11), calc(var(--portrait-unit) * 14), calc(var(--portrait-unit) * 14));
++  gap: clamp(calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 8));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) auto auto;
++  grid-template-rows: minmax(0, 1fr) auto;
++  align-content: stretch;
++  align-items: start;
++  column-gap: clamp(calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 16), calc(var(--portrait-unit) * 16));
++  row-gap: clamp(calc(var(--portrait-unit) * 2), calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 4));
++  padding: clamp(calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 16), calc(var(--portrait-unit) * 16));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card:has(.queue-stats-next-only),
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card:has(.queue-stats-no-latest-call) {
++  grid-template-columns: minmax(0, 1fr) auto;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card:has(.queue-stats-hidden),
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card:has(.queue-stats-next-only.queue-stats-no-latest-call) {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-with-bio,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-no-english,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-with-bio.doctor-profile-no-english {
++  grid-column: 1;
++  grid-row: 1;
++  align-self: stretch;
++  min-width: 0;
++  min-height: 0;
++  overflow: hidden;
++  align-items: center;
++  grid-template-columns: var(--portrait-8-avatar-size) minmax(0, 1fr);
++  grid-template-rows: minmax(0, 1fr) auto;
++  column-gap: clamp(calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 8));
++  row-gap: clamp(calc(var(--portrait-unit) * 1), calc(var(--portrait-unit) * 2), calc(var(--portrait-unit) * 2));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-no-avatar {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card .doctor-avatar {
++  grid-column: 1;
++  grid-row: 1;
++  align-self: center;
++  flex-basis: var(--portrait-8-avatar-size);
++  width: var(--portrait-8-avatar-size);
++  height: var(--portrait-8-avatar-size);
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .video-badge {
++  width: clamp(calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 10.12), calc(var(--portrait-unit) * 10.12));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile .doctor-heading,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-no-avatar .doctor-heading {
++  grid-column: 2;
++  grid-row: 1;
++  align-self: stretch;
++  display: flex;
++  flex-direction: column;
++  justify-content: center;
++  min-width: 0;
++  min-height: 0;
++  overflow: hidden;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-no-avatar .doctor-heading {
++  grid-column: 1;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-heading h2 {
++  flex: 0 0 auto;
++  margin-top: clamp(calc(var(--portrait-unit) * 1), calc(var(--portrait-unit) * 2), calc(var(--portrait-unit) * 2));
++  font-size: var(--portrait-8-name-size);
++  line-height: 1.25;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card .doctor-tags {
++  align-self: flex-start;
++  max-width: 100%;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card .doctor-tags,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card .doctor-tag-row {
++  flex: 0 1 auto;
++  gap: clamp(calc(var(--portrait-unit) * 2), calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 4));
++  min-width: 0;
++  min-height: 0;
++  overflow: hidden;
++  flex-wrap: nowrap;
++  align-items: center;
++  justify-content: flex-start;
++  font-size: clamp(calc(var(--portrait-unit) * 9), calc(var(--portrait-unit) * 12), calc(var(--portrait-unit) * 12));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card .doctor-tags .doctor-specialty,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card-limited-departments .doctor-tags .doctor-specialty {
++  flex: 0 1 auto;
++  min-width: 0;
++  max-width: 100%;
++  padding: clamp(calc(var(--portrait-unit) * 1), calc(var(--portrait-unit) * 2), calc(var(--portrait-unit) * 2)) clamp(calc(var(--portrait-unit) * 3), calc(var(--portrait-unit) * 6), calc(var(--portrait-unit) * 6));
++  font-size: clamp(calc(var(--portrait-unit) * 9), calc(var(--portrait-unit) * 12), calc(var(--portrait-unit) * 12));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card .doctor-tags strong {
++  flex: 0 0 auto;
++  max-width: none;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card-name-en,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-profile-with-bio .doctor-card-name-en {
++  grid-column: 1 / -1;
++  grid-row: 2;
++  height: auto;
++  max-height: calc(var(--portrait-8-en-size) * 1.3);
++  font-size: var(--portrait-8-en-size);
++  font-weight: 700;
++  line-height: 1.3;
++  white-space: nowrap;
++  -webkit-line-clamp: 1;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-bio {
++  display: none;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stats,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stats-both,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stats-next-only,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stats-waiting-only,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stats-hidden,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stats-no-latest-call {
++  display: contents;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-waiting-count,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest {
++  grid-row: 1;
++  align-self: start;
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  justify-content: flex-start;
++  min-width: 0;
++  min-height: 0;
++  padding-bottom: 0;
++  text-align: right;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-waiting-count {
++  grid-column: 2;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest {
++  grid-column: 3;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card:has(.queue-stats-next-only) .queue-stat-latest,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .doctor-card:has(.queue-stats-no-latest-call) .queue-stat-waiting-count {
++  grid-column: 2;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-waiting-count dt,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest dt,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-waiting-count dd,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest dd {
++  order: 0;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-waiting-count dt,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest dt {
++  width: auto;
++  max-width: clamp(calc(var(--portrait-unit) * 48), calc(var(--portrait-unit) * 72), calc(var(--portrait-unit) * 72));
++  margin-top: 0;
++  overflow: hidden;
++  color: #606266;
++  font-size: var(--portrait-8-label-size);
++  font-weight: 400;
++  line-height: 1.2;
++  white-space: normal;
++  text-align: right;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-waiting-count dd,
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest dd {
++  width: auto;
++  min-height: 0;
++  justify-content: flex-end;
++  color: #303133;
++  font-size: var(--portrait-8-number-size);
++  font-weight: 700;
++  line-height: 1.15;
++  text-align: right;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-latest dd {
++  color: var(--brand);
++}
++
++/* Figma waiting-count frame for every portrait page once the doctor total is at least seven. */
++.display-screen:not(.display-screen-horizontal) .doctor-portrait-8 .queue-stat-waiting-count {
++  align-items: flex-start;
++  align-self: stretch;
++  justify-self: start;
++  gap: clamp(calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 8));
++  width: max-content;
++  text-align: left;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-portrait-8 .doctor-card:has(.queue-stat-waiting-count) .queue-stat-latest {
++  margin-inline-start: clamp(calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 8));
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-portrait-8 .queue-stat-waiting-count dt {
++  max-width: clamp(calc(var(--portrait-unit) * 40), calc(var(--portrait-unit) * 48), calc(var(--portrait-unit) * 48));
++  text-align: left;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-portrait-8 .queue-stat-waiting-count dd {
++  justify-content: flex-start;
++  text-align: left;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-next-ticket {
++  grid-column: 1 / -1;
++  grid-row: 2;
++  align-self: end;
++  display: flex;
++  flex-direction: row;
++  align-items: flex-end;
++  justify-content: space-between;
++  gap: clamp(calc(var(--portrait-unit) * 4), calc(var(--portrait-unit) * 8), calc(var(--portrait-unit) * 8));
++  min-width: 0;
++  min-height: 0;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-next-ticket dt {
++  display: flex;
++  flex-direction: row;
++  align-items: flex-end;
++  gap: 0.25em;
++  min-width: 0;
++  color: #606266;
++  font-family: Roboto, Arial, "Helvetica Neue", Helvetica, sans-serif;
++  font-size: var(--portrait-8-footer-size);
++  font-weight: 400;
++  line-height: 1.2;
++  white-space: nowrap;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-next-ticket dt span {
++  display: inline;
++}
++
++.display-screen:not(.display-screen-horizontal) .doctor-count-8 .queue-stat-next-ticket dd {
++  width: auto;
++  min-height: 0;
++  flex: 0 0 auto;
++  color: #303133;
++  font-size: var(--portrait-8-footer-size);
++  font-weight: 700;
++  line-height: normal;
++  text-align: right;
++}
++
++/* Portrait cards when three or four doctors are on screen.
+    Sizes match the 752x591 three/four-card frame: name 20, English/tags/labels 14,
+-   latest call 40, footer numbers 24, avatar 40.5. */
++   latest call 40, footer numbers 24, avatar 40.5, grid gap 8. */
+ .display-screen:not(.display-screen-horizontal) .doctor-portrait-3 {
++  gap: var(--portrait-3-gap);
+   --portrait-3-name-size: max(14px, calc(var(--portrait-unit) * 20));
+   --portrait-3-en-size: max(12px, calc(var(--portrait-unit) * 14));
+   --portrait-3-tag-size: max(10px, calc(var(--portrait-unit) * 14));
+@@ -1544,8 +1835,14 @@
+   line-height: normal;
+ }
+ 
++.display-screen:not(.display-screen-horizontal) .doctor-portrait-3 .doctor-card .doctor-tags {
++  width: auto;
++  max-width: 100%;
++  justify-content: flex-start;
++}
++
+ .display-screen:not(.display-screen-horizontal) .doctor-portrait-3 .doctor-card .doctor-tag-row {
+-  flex: 1 1 auto;
++  flex: 0 1 auto;
+   min-width: 0;
+   overflow: hidden;
+ }
+@@ -2464,6 +2761,1406 @@
+   bottom: max(0.1875rem, calc(var(--landscape-unit) * 11));
+ }
+ 
++/* Landscape, one doctor. Figma frame 1280x720: doctor card on the left,
++   latest-call banner above the video on the right. Sizes track the
++   landscape unit and clamp down with the screen. */
++.display-screen-horizontal.landscape-one-doctor {
++  --ls1: var(--landscape-unit);
++  --ls1-gap: clamp(calc(var(--ls1) * 4), calc(var(--ls1) * 8), calc(var(--ls1) * 8));
++  --ls1-pad: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 24), calc(var(--ls1) * 24));
++  --ls1-radius: clamp(calc(var(--ls1) * 8), calc(var(--ls1) * 16), calc(var(--ls1) * 16));
++  --ls1-avatar: clamp(calc(var(--ls1) * 48), calc(var(--ls1) * 80), calc(var(--ls1) * 80));
++  --ls1-badge: clamp(calc(var(--ls1) * 16), calc(var(--ls1) * 28), calc(var(--ls1) * 28));
++  --ls1-tag: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 16), calc(var(--ls1) * 16));
++  --ls1-name: clamp(calc(var(--ls1) * 24), calc(var(--ls1) * 40), calc(var(--ls1) * 40));
++  --ls1-name-en: clamp(calc(var(--ls1) * 16), calc(var(--ls1) * 24), calc(var(--ls1) * 24));
++  --ls1-bio: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 16), calc(var(--ls1) * 16));
++  --ls1-call: clamp(calc(var(--ls1) * 40), calc(var(--ls1) * 80), calc(var(--ls1) * 80));
++  --ls1-label: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 18), calc(var(--ls1) * 18));
++  --ls1-footer-number: clamp(calc(var(--ls1) * 28), calc(var(--ls1) * 48), calc(var(--ls1) * 48));
++  --ls1-banner-title: clamp(calc(var(--ls1) * 16), calc(var(--ls1) * 24), calc(var(--ls1) * 24));
++  --ls1-banner-title-en: clamp(calc(var(--ls1) * 14), calc(var(--ls1) * 20), calc(var(--ls1) * 20));
++  --ls1-banner-call: clamp(calc(var(--ls1) * 22), calc(var(--ls1) * 40), calc(var(--ls1) * 40));
++  --ls1-banner-action: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 18), calc(var(--ls1) * 18));
++  --ls1-banner-action-en: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 19.2), calc(var(--ls1) * 19.2));
++  --ls1-arrow: clamp(calc(var(--ls1) * 20), calc(var(--ls1) * 36), calc(var(--ls1) * 36));
++  --ls1-qr: clamp(calc(var(--ls1) * 96), calc(var(--ls1) * 200), calc(var(--ls1) * 200));
++}
++
++.display-screen-horizontal.landscape-one-doctor .display-body,
++.display-screen-horizontal.landscape-one-doctor .doctors-content {
++  grid-template-columns: minmax(0, 1fr) minmax(0, min(39.398734%, calc(var(--ls1) * 498)));
++  grid-template-rows: minmax(0, 278fr) minmax(0, 281fr);
++  column-gap: var(--ls1-gap);
++  row-gap: var(--ls1-gap);
++}
++
++.display-screen-horizontal.landscape-one-doctor .display-body {
++  padding: var(--ls1-gap);
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-doctor,
++.display-screen-horizontal.landscape-one-doctor .featured-doctor.featured-doctor-empty {
++  grid-column: 2;
++  grid-row: 1;
++  height: 100%;
++  min-height: 0;
++  padding: 0;
++  /* Keep landscape units tied to the screen, not this banner box. */
++  container-type: normal;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-grid-viewport {
++  grid-column: 1;
++  grid-row: 1 / -1;
++  height: 100%;
++  min-height: 0;
++  padding: 0;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-grid-incoming,
++.display-screen-horizontal.landscape-one-doctor .doctor-grid-outgoing {
++  top: 0;
++  right: 0;
++  bottom: 0;
++  left: 0;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-grid,
++.display-screen-horizontal.landscape-one-doctor .doctor-card {
++  height: 100%;
++  min-height: 0;
++}
++
++.display-screen-horizontal.landscape-one-doctor .media-panel {
++  grid-column: 2;
++  grid-row: 2;
++  border-radius: var(--ls1-radius);
++}
++
++.display-screen-horizontal.landscape-one-doctor .media-panel > img,
++.display-screen-horizontal.landscape-one-doctor .media-panel > video,
++.display-screen-horizontal.landscape-one-doctor .media-panel > .media-video-placeholder {
++  border-radius: inherit;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-card {
++  grid-template-columns: minmax(0, 1fr);
++  grid-template-rows: auto minmax(0, 1fr);
++  align-content: stretch;
++  padding: var(--ls1-pad);
++  border-radius: var(--ls1-radius);
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-profile,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-with-bio,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-no-english,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-with-bio.doctor-profile-no-english,
++.display-screen-horizontal.landscape-one-doctor .doctor-card-expanded .doctor-profile {
++  align-items: center;
++  grid-template-columns: var(--ls1-avatar) minmax(0, 1fr);
++  grid-template-rows: auto auto auto;
++  column-gap: clamp(calc(var(--ls1) * 12), calc(var(--ls1) * 24), calc(var(--ls1) * 24));
++  row-gap: clamp(calc(var(--ls1) * 8), calc(var(--ls1) * 16), calc(var(--ls1) * 16));
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-no-avatar,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-no-avatar.doctor-profile-with-bio {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-card .doctor-avatar,
++.display-screen-horizontal.landscape-one-doctor .doctor-card-expanded .doctor-avatar {
++  flex-basis: var(--ls1-avatar);
++  width: var(--ls1-avatar);
++  height: var(--ls1-avatar);
++}
++
++.display-screen-horizontal.landscape-one-doctor .video-badge {
++  width: var(--ls1-badge);
++  height: var(--ls1-badge);
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-profile .doctor-heading,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-no-avatar .doctor-heading {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  justify-content: center;
++  gap: clamp(calc(var(--ls1) * 4), calc(var(--ls1) * 8), calc(var(--ls1) * 8));
++  min-width: 0;
++  padding: 0;
++  border: 0;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-card .doctor-tags,
++.display-screen-horizontal.landscape-one-doctor .doctor-card .doctor-tag-row {
++  max-width: 100%;
++  max-height: none;
++  overflow: visible;
++  flex-wrap: wrap;
++  gap: clamp(calc(var(--ls1) * 2), calc(var(--ls1) * 4), calc(var(--ls1) * 4));
++  font-size: var(--ls1-tag);
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-card .doctor-tags .doctor-specialty,
++.display-screen-horizontal.landscape-one-doctor .doctor-card .doctor-tags strong {
++  padding: clamp(calc(var(--ls1) * 2), calc(var(--ls1) * 4), calc(var(--ls1) * 4))
++    clamp(calc(var(--ls1) * 4), calc(var(--ls1) * 8), calc(var(--ls1) * 8));
++  border-radius: clamp(calc(var(--ls1) * 4), calc(var(--ls1) * 8), calc(var(--ls1) * 8));
++  font-size: var(--ls1-tag);
++  line-height: 1.25;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-card .doctor-tags strong {
++  background: #000000;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-heading h2,
++.display-screen-horizontal.landscape-one-doctor .doctor-card-expanded .doctor-heading h2 {
++  margin: 0;
++  font-size: var(--ls1-name);
++  line-height: 1.3;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-card-name-en,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-with-bio .doctor-card-name-en,
++.display-screen-horizontal.landscape-one-doctor .doctor-card-expanded .doctor-card-name-en {
++  grid-column: 1 / -1;
++  grid-row: 2;
++  height: auto;
++  max-height: calc(var(--ls1-name-en) * 1.3 * 2);
++  margin: 0;
++  font-size: var(--ls1-name-en);
++  line-height: 1.3;
++  -webkit-line-clamp: 2;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-bio,
++.display-screen-horizontal.landscape-one-doctor .doctor-profile-with-bio .doctor-bio {
++  grid-column: 1 / -1;
++  grid-row: 3;
++  min-width: 0;
++  max-width: 100%;
++  margin: 0;
++  font-size: var(--ls1-bio);
++  line-height: 1.3;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-bio[data-scroll-axis="vertical"] {
++  --doctor-bio-font-size: var(--ls1-bio);
++  height: calc(var(--ls1-bio) * 2.6);
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-bio-viewport,
++.display-screen-horizontal.landscape-one-doctor .doctor-bio-track,
++.display-screen-horizontal.landscape-one-doctor .doctor-bio-track span {
++  width: 100%;
++  max-width: 100%;
++  min-width: 0;
++  white-space: normal;
++  overflow-wrap: anywhere;
++}
++
++.display-screen-horizontal.landscape-one-doctor .doctor-bio-track span {
++  display: block;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stats,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-next-only,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-waiting-only,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-no-latest-call,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-hidden {
++  height: 100%;
++  min-height: 0;
++  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
++  grid-template-rows: minmax(0, 1fr) auto;
++  row-gap: 0;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-latest,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-latest {
++  grid-column: 1 / -1;
++  grid-row: 1;
++  align-items: center;
++  justify-content: center;
++  min-height: 0;
++  padding-bottom: clamp(calc(var(--ls1) * 8), calc(var(--ls1) * 24), calc(var(--ls1) * 24));
++  row-gap: clamp(calc(var(--ls1) * 2), calc(var(--ls1) * 4), calc(var(--ls1) * 4));
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-latest dd,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-latest dd {
++  width: 100%;
++  min-height: 0;
++  font-size: var(--ls1-call);
++  line-height: 1.05;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-latest dt,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-latest dt {
++  max-width: 100%;
++  margin-top: 0;
++  font-size: var(--ls1-label);
++  line-height: 1.2;
++  text-align: center;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-one-doctor .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-no-latest-call .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-no-latest-call .queue-stat-next-ticket {
++  grid-row: 2;
++  flex-direction: column;
++  justify-content: flex-start;
++  min-width: 0;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-waiting-count {
++  grid-column: 1;
++  align-items: flex-start;
++  text-align: left;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-next-ticket {
++  grid-column: 2;
++  align-items: flex-end;
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-one-doctor .queue-stat-next-ticket dt,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  max-width: 100%;
++  font-size: var(--ls1-label);
++  line-height: 1.2;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-one-doctor .queue-stat-next-ticket dd,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-one-doctor .queue-stats-both .queue-stat-next-ticket dd {
++  width: auto;
++  max-width: 100%;
++  font-size: var(--ls1-footer-number);
++  line-height: 1.1;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-waiting-count dd {
++  text-align: left;
++}
++
++.display-screen-horizontal.landscape-one-doctor .queue-stat-next-ticket dd {
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-card {
++  align-items: center;
++  gap: clamp(calc(var(--ls1) * 8), calc(var(--ls1) * 16), calc(var(--ls1) * 16));
++  padding: var(--ls1-pad);
++  border-width: clamp(calc(var(--ls1) * 1), calc(var(--ls1) * 1.537), calc(var(--ls1) * 1.537));
++  border-radius: var(--ls1-radius);
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-copy {
++  align-self: stretch;
++  justify-content: space-between;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-heading {
++  gap: clamp(calc(var(--ls1) * 8), calc(var(--ls1) * 16), calc(var(--ls1) * 16));
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-label {
++  gap: clamp(calc(var(--ls1) * 4), calc(var(--ls1) * 8), calc(var(--ls1) * 8));
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-label span:first-child {
++  font-size: var(--ls1-banner-title);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-label span:last-child {
++  font-size: var(--ls1-banner-title-en);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-heading p {
++  font-size: var(--ls1-banner-call);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-action {
++  justify-content: flex-start;
++  align-items: center;
++  min-width: 0;
++  max-width: 100%;
++  gap: clamp(calc(var(--ls1) * 8), calc(var(--ls1) * 18.443), calc(var(--ls1) * 18.443));
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-action p {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  min-width: 0;
++  max-width: 100%;
++  font-size: 0;
++  text-align: right;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-action p span:first-child {
++  font-size: var(--ls1-banner-action);
++  line-height: 1.44;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-action p span:last-child {
++  font-size: var(--ls1-banner-action-en);
++  line-height: 1.06;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-arrow {
++  width: var(--ls1-arrow);
++  height: var(--ls1-arrow);
++}
++
++.display-screen-horizontal.landscape-one-doctor .featured-waiting-card .self-service-qr {
++  width: min(46%, var(--ls1-qr));
++  height: auto;
++  aspect-ratio: 1;
++  min-width: 0;
++  min-height: 0;
++  max-width: min(46%, var(--ls1-qr));
++  max-height: 100%;
++  margin: 0;
++  align-self: center;
++  flex: 0 0 auto;
++  border-radius: clamp(calc(var(--ls1) * 4), calc(var(--ls1) * 6.148), calc(var(--ls1) * 6.148));
++}
++
++/* Landscape preview, two fake doctors. Figma frame 1280x720: two cards on the
++   left, latest-call banner above the video on the right. Sizes track the
++   landscape unit and clamp with the screen. Scoped so other doctor counts
++   keep their existing layout. */
++.display-screen-horizontal.landscape-two-doctor {
++  --ls2: var(--landscape-unit);
++  --ls2-gap: clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 8), calc(var(--ls2) * 8));
++  --ls2-pad: clamp(calc(var(--ls2) * 12), calc(var(--ls2) * 24), calc(var(--ls2) * 24));
++  --ls2-radius: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 16), calc(var(--ls2) * 16));
++  --ls2-avatar: clamp(calc(var(--ls2) * 40), calc(var(--ls2) * 72), calc(var(--ls2) * 72));
++  --ls2-badge: clamp(calc(var(--ls2) * 14), calc(var(--ls2) * 24), calc(var(--ls2) * 24));
++  --ls2-tag: clamp(calc(var(--ls2) * 10), calc(var(--ls2) * 14), calc(var(--ls2) * 14));
++  --ls2-name: clamp(calc(var(--ls2) * 16), calc(var(--ls2) * 32), calc(var(--ls2) * 32));
++  --ls2-name-en: clamp(calc(var(--ls2) * 12), calc(var(--ls2) * 18), calc(var(--ls2) * 18));
++  --ls2-call: clamp(calc(var(--ls2) * 32), calc(var(--ls2) * 72), calc(var(--ls2) * 72));
++  --ls2-label: clamp(calc(var(--ls2) * 11), calc(var(--ls2) * 16), calc(var(--ls2) * 16));
++  --ls2-footer-number: clamp(calc(var(--ls2) * 20), calc(var(--ls2) * 40), calc(var(--ls2) * 40));
++  --ls2-banner-title: clamp(calc(var(--ls2) * 16), calc(var(--ls2) * 24), calc(var(--ls2) * 24));
++  --ls2-banner-title-en: clamp(calc(var(--ls2) * 14), calc(var(--ls2) * 20), calc(var(--ls2) * 20));
++  --ls2-banner-call: clamp(calc(var(--ls2) * 22), calc(var(--ls2) * 40), calc(var(--ls2) * 40));
++  --ls2-banner-action: clamp(calc(var(--ls2) * 12), calc(var(--ls2) * 18), calc(var(--ls2) * 18));
++  --ls2-banner-action-en: clamp(calc(var(--ls2) * 12), calc(var(--ls2) * 19.2), calc(var(--ls2) * 19.2));
++  --ls2-arrow: clamp(calc(var(--ls2) * 20), calc(var(--ls2) * 36), calc(var(--ls2) * 36));
++  --ls2-qr: clamp(calc(var(--ls2) * 96), calc(var(--ls2) * 200), calc(var(--ls2) * 200));
++}
++
++.display-screen-horizontal.landscape-two-doctor .display-body,
++.display-screen-horizontal.landscape-two-doctor .doctors-content {
++  grid-template-columns: minmax(0, 1fr) minmax(0, min(39.398734%, calc(var(--ls2) * 498)));
++  grid-template-rows: minmax(0, 278fr) minmax(0, 281fr);
++  column-gap: var(--ls2-gap);
++  row-gap: var(--ls2-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor .display-body {
++  padding: var(--ls2-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-doctor,
++.display-screen-horizontal.landscape-two-doctor .featured-doctor.featured-doctor-empty {
++  grid-column: 2;
++  grid-row: 1;
++  height: 100%;
++  min-height: 0;
++  padding: 0;
++  container-type: normal;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-doctor-motion,
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-card {
++  height: 100%;
++  min-height: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-grid-viewport {
++  grid-column: 1;
++  grid-row: 1 / -1;
++  height: 100%;
++  min-height: 0;
++  padding: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-grid-incoming,
++.display-screen-horizontal.landscape-two-doctor .doctor-grid-outgoing {
++  top: 0;
++  right: 0;
++  bottom: 0;
++  left: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-grid {
++  height: 100%;
++  min-height: 0;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-rows: minmax(0, 1fr);
++  gap: var(--ls2-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor .media-panel {
++  grid-column: 2;
++  grid-row: 2;
++  border-radius: var(--ls2-radius);
++}
++
++.display-screen-horizontal.landscape-two-doctor .media-panel > img,
++.display-screen-horizontal.landscape-two-doctor .media-panel > video,
++.display-screen-horizontal.landscape-two-doctor .media-panel > .media-video-placeholder {
++  border-radius: inherit;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card {
++  height: 100%;
++  min-height: 0;
++  grid-template-columns: minmax(0, 1fr);
++  grid-template-rows: auto minmax(0, 1fr);
++  align-content: stretch;
++  gap: 0;
++  padding: var(--ls2-pad);
++  border-width: calc(var(--ls2) * 1);
++  border-radius: var(--ls2-radius);
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-profile,
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-with-bio,
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-no-english,
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-with-bio.doctor-profile-no-english,
++.display-screen-horizontal.landscape-two-doctor .doctor-card-expanded .doctor-profile {
++  align-items: center;
++  align-content: start;
++  grid-template-columns: var(--ls2-avatar) minmax(0, 1fr);
++  grid-template-rows: auto auto;
++  column-gap: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 16), calc(var(--ls2) * 16));
++  row-gap: clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 8), calc(var(--ls2) * 8));
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-no-avatar,
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-no-avatar.doctor-profile-with-bio {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-avatar,
++.display-screen-horizontal.landscape-two-doctor .doctor-card-expanded .doctor-avatar {
++  flex-basis: var(--ls2-avatar);
++  width: var(--ls2-avatar);
++  height: var(--ls2-avatar);
++  max-width: none;
++}
++
++.display-screen-horizontal.landscape-two-doctor .video-badge {
++  width: var(--ls2-badge);
++  height: var(--ls2-badge);
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-profile .doctor-heading,
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-no-avatar .doctor-heading {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  justify-content: center;
++  gap: clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 8), calc(var(--ls2) * 8));
++  min-width: 0;
++  padding: 0;
++  border: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-tags,
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-tag-row {
++  max-width: 100%;
++  max-height: none;
++  overflow: visible;
++  flex-wrap: wrap;
++  gap: clamp(calc(var(--ls2) * 2), calc(var(--ls2) * 4), calc(var(--ls2) * 4));
++  font-size: var(--ls2-tag);
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-tags .doctor-specialty,
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-tags strong {
++  padding: clamp(calc(var(--ls2) * 2), calc(var(--ls2) * 4), calc(var(--ls2) * 4))
++    clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 8), calc(var(--ls2) * 8));
++  border-radius: clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 8), calc(var(--ls2) * 8));
++  font-size: var(--ls2-tag);
++  line-height: 1.25;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-tags .doctor-specialty {
++  background: color-mix(in srgb, var(--brand) 16%, #ffffff);
++  color: var(--brand);
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card .doctor-tags strong {
++  background: #000000;
++  color: #ffffff;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-heading h2,
++.display-screen-horizontal.landscape-two-doctor .doctor-card-expanded .doctor-heading h2 {
++  margin: 0;
++  font-size: var(--ls2-name);
++  line-height: 1.3;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-card-name-en,
++.display-screen-horizontal.landscape-two-doctor .doctor-profile-with-bio .doctor-card-name-en,
++.display-screen-horizontal.landscape-two-doctor .doctor-card-expanded .doctor-card-name-en {
++  grid-column: 1 / -1;
++  grid-row: 2;
++  height: auto;
++  max-height: calc(var(--ls2-name-en) * 1.3);
++  margin: 0;
++  color: #606266;
++  font-size: var(--ls2-name-en);
++  font-weight: 400;
++  line-height: 1.3;
++  -webkit-line-clamp: 1;
++}
++
++.display-screen-horizontal.landscape-two-doctor .doctor-bio {
++  display: none;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stats,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-next-only,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-waiting-only,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-no-latest-call,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-hidden {
++  height: 100%;
++  min-height: 0;
++  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
++  grid-template-rows: minmax(0, 1fr) auto;
++  column-gap: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 12), calc(var(--ls2) * 12));
++  row-gap: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-latest,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-latest {
++  display: flex;
++  flex-direction: column;
++  grid-column: 1 / -1;
++  grid-row: 1;
++  align-items: center;
++  align-self: stretch;
++  justify-content: center;
++  min-height: 0;
++  padding-bottom: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 16), calc(var(--ls2) * 16));
++  row-gap: clamp(calc(var(--ls2) * 2), calc(var(--ls2) * 4), calc(var(--ls2) * 4));
++  gap: clamp(calc(var(--ls2) * 2), calc(var(--ls2) * 4), calc(var(--ls2) * 4));
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-latest dd,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-latest dd {
++  flex: 0 0 auto;
++  align-self: center;
++  width: 100%;
++  height: auto;
++  min-height: 0;
++  font-size: var(--ls2-call);
++  line-height: 1.3;
++  overflow: visible;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-latest dt,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-latest dt {
++  flex: 0 0 auto;
++  align-self: center;
++  max-width: 100%;
++  margin-top: 0;
++  font-size: var(--ls2-label);
++  line-height: 1.2;
++  text-align: center;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-no-latest-call .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-no-latest-call .queue-stat-next-ticket {
++  grid-row: 2;
++  flex-direction: column;
++  justify-content: flex-start;
++  min-width: 0;
++  max-width: 100%;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-waiting-count {
++  grid-column: 1;
++  align-items: flex-start;
++  text-align: left;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-next-ticket {
++  grid-column: 2;
++  align-items: flex-end;
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-two-doctor .queue-stat-next-ticket dt,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  max-width: 100%;
++  font-size: var(--ls2-label);
++  line-height: 1.2;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-two-doctor .queue-stat-next-ticket dd,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-two-doctor .queue-stats-both .queue-stat-next-ticket dd {
++  width: auto;
++  max-width: 100%;
++  min-height: 0;
++  font-size: var(--ls2-footer-number);
++  line-height: 1.25;
++  overflow: visible;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-waiting-count dd {
++  text-align: left;
++}
++
++.display-screen-horizontal.landscape-two-doctor .queue-stat-next-ticket dd {
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-card {
++  align-items: center;
++  gap: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 16), calc(var(--ls2) * 16));
++  padding: var(--ls2-pad);
++  border-width: clamp(calc(var(--ls2) * 1), calc(var(--ls2) * 1.537), calc(var(--ls2) * 1.537));
++  border-radius: var(--ls2-radius);
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-copy {
++  align-self: stretch;
++  justify-content: space-between;
++  min-width: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-heading {
++  gap: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 16), calc(var(--ls2) * 16));
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-label {
++  gap: clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 8), calc(var(--ls2) * 8));
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-label span:first-child {
++  font-size: var(--ls2-banner-title);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-label span:last-child {
++  font-size: var(--ls2-banner-title-en);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-heading p {
++  font-size: var(--ls2-banner-call);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-action {
++  justify-content: flex-start;
++  align-items: center;
++  min-width: 0;
++  max-width: 100%;
++  gap: clamp(calc(var(--ls2) * 8), calc(var(--ls2) * 18.443), calc(var(--ls2) * 18.443));
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-action p {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-end;
++  min-width: 0;
++  max-width: 100%;
++  font-size: 0;
++  text-align: right;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-action p span:first-child {
++  font-size: var(--ls2-banner-action);
++  line-height: 1.44;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-action p span:last-child {
++  font-size: var(--ls2-banner-action-en);
++  line-height: 1.06;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-arrow {
++  width: var(--ls2-arrow);
++  height: var(--ls2-arrow);
++}
++
++.display-screen-horizontal.landscape-two-doctor .featured-waiting-card .self-service-qr {
++  width: min(46%, var(--ls2-qr));
++  height: auto;
++  aspect-ratio: 1;
++  min-width: 0;
++  min-height: 0;
++  max-width: min(46%, var(--ls2-qr));
++  max-height: 100%;
++  margin: 0;
++  align-self: center;
++  flex: 0 0 auto;
++  border-radius: clamp(calc(var(--ls2) * 4), calc(var(--ls2) * 6.148), calc(var(--ls2) * 6.148));
++}
++
++/* Four fake doctors in the four-slot landscape frame. Reuses the two-doctor
++   shell and call banner, then tightens every card to the 2x2 Figma metrics. */
++.display-screen-horizontal.landscape-four-doctor {
++  --ls3: var(--landscape-unit);
++  --ls3-pad: clamp(calc(var(--ls3) * 8), calc(var(--ls3) * 16), calc(var(--ls3) * 16));
++  --ls3-radius: clamp(calc(var(--ls3) * 4), calc(var(--ls3) * 8), calc(var(--ls3) * 8));
++  --ls3-avatar: clamp(calc(var(--ls3) * 24), calc(var(--ls3) * 40.5), calc(var(--ls3) * 40.5));
++  --ls3-badge: clamp(calc(var(--ls3) * 8), calc(var(--ls3) * 14.17), calc(var(--ls3) * 14.17));
++  --ls3-tag: clamp(calc(var(--ls3) * 10), calc(var(--ls3) * 14), calc(var(--ls3) * 14));
++  --ls3-name: clamp(calc(var(--ls3) * 12), calc(var(--ls3) * 20), calc(var(--ls3) * 20));
++  --ls3-name-en: clamp(calc(var(--ls3) * 10), calc(var(--ls3) * 14), calc(var(--ls3) * 14));
++  --ls3-call: clamp(calc(var(--ls3) * 20), calc(var(--ls3) * 40), calc(var(--ls3) * 40));
++  --ls3-label: clamp(calc(var(--ls3) * 10), calc(var(--ls3) * 14), calc(var(--ls3) * 14));
++  --ls3-footer-number: clamp(calc(var(--ls3) * 14), calc(var(--ls3) * 24), calc(var(--ls3) * 24));
++  --ls3-profile-gap: clamp(calc(var(--ls3) * 6), calc(var(--ls3) * 12), calc(var(--ls3) * 12));
++  --ls3-heading-gap: clamp(calc(var(--ls3) * 2), calc(var(--ls3) * 4), calc(var(--ls3) * 4));
++  --ls3-tag-gap: clamp(calc(var(--ls3) * 1), calc(var(--ls3) * 2), calc(var(--ls3) * 2));
++  --ls3-tag-pad-y: clamp(calc(var(--ls3) * 1), calc(var(--ls3) * 2), calc(var(--ls3) * 2));
++  --ls3-tag-pad-x: clamp(calc(var(--ls3) * 2), calc(var(--ls3) * 4), calc(var(--ls3) * 4));
++  --ls3-tag-radius: clamp(calc(var(--ls3) * 2), calc(var(--ls3) * 4), calc(var(--ls3) * 4));
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-grid {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-rows: repeat(2, minmax(0, 1fr));
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-card {
++  padding: var(--ls3-pad);
++  border-radius: var(--ls3-radius);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-profile,
++.display-screen-horizontal.landscape-four-doctor .doctor-profile-with-bio,
++.display-screen-horizontal.landscape-four-doctor .doctor-profile-no-english,
++.display-screen-horizontal.landscape-four-doctor .doctor-profile-with-bio.doctor-profile-no-english,
++.display-screen-horizontal.landscape-four-doctor .doctor-card-expanded .doctor-profile {
++  grid-template-columns: var(--ls3-avatar) minmax(0, 1fr);
++  column-gap: var(--ls3-profile-gap);
++  row-gap: var(--ls3-heading-gap);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-card .doctor-avatar,
++.display-screen-horizontal.landscape-four-doctor .doctor-card-expanded .doctor-avatar {
++  flex-basis: var(--ls3-avatar);
++  width: var(--ls3-avatar);
++  height: var(--ls3-avatar);
++}
++
++.display-screen-horizontal.landscape-four-doctor .video-badge {
++  width: var(--ls3-badge);
++  height: var(--ls3-badge);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-profile .doctor-heading,
++.display-screen-horizontal.landscape-four-doctor .doctor-profile-no-avatar .doctor-heading {
++  gap: var(--ls3-heading-gap);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-card .doctor-tags,
++.display-screen-horizontal.landscape-four-doctor .doctor-card .doctor-tag-row {
++  gap: var(--ls3-tag-gap);
++  font-size: var(--ls3-tag);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-card .doctor-tags .doctor-specialty,
++.display-screen-horizontal.landscape-four-doctor .doctor-card .doctor-tags strong {
++  padding: var(--ls3-tag-pad-y) var(--ls3-tag-pad-x);
++  border-radius: var(--ls3-tag-radius);
++  font-size: var(--ls3-tag);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-heading h2,
++.display-screen-horizontal.landscape-four-doctor .doctor-card-expanded .doctor-heading h2 {
++  font-size: var(--ls3-name);
++}
++
++.display-screen-horizontal.landscape-four-doctor .doctor-card-name-en,
++.display-screen-horizontal.landscape-four-doctor .doctor-profile-with-bio .doctor-card-name-en,
++.display-screen-horizontal.landscape-four-doctor .doctor-card-expanded .doctor-card-name-en {
++  max-height: calc(var(--ls3-name-en) * 1.3);
++  font-size: var(--ls3-name-en);
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stat-latest,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-latest {
++  padding-bottom: var(--ls3-heading-gap);
++  row-gap: var(--ls3-heading-gap);
++  gap: var(--ls3-heading-gap);
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stat-latest dd,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-latest dd {
++  font-size: var(--ls3-call);
++  line-height: 1.25;
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stat-latest dt,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-latest dt {
++  font-size: var(--ls3-label);
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-four-doctor .queue-stat-next-ticket dt,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  font-size: var(--ls3-label);
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-four-doctor .queue-stat-next-ticket dd,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-next-ticket dd {
++  font-size: var(--ls3-footer-number);
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-next-ticket dt span {
++  display: inline;
++}
++
++.display-screen-horizontal.landscape-four-doctor .queue-stats-both .queue-stat-next-ticket dt span + span::before {
++  content: " ";
++}
++
++.display-screen-horizontal.landscape-four-doctor .featured-waiting-action p span:last-child {
++  line-height: 1.25;
++}
++
++/* Six fake doctors fill the 2x3 landscape frame. Reuses the two-doctor shell
++   and call banner. Card metrics follow the Figma frame and scale with the
++   landscape unit. Scoped so other doctor counts keep their layout. */
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor {
++  --ls6: var(--landscape-unit);
++  --ls6-gap: clamp(calc(var(--ls6) * 4), calc(var(--ls6) * 8), calc(var(--ls6) * 8));
++  --ls6-pad: clamp(calc(var(--ls6) * 8), calc(var(--ls6) * 16), calc(var(--ls6) * 16));
++  --ls6-radius: clamp(calc(var(--ls6) * 8), calc(var(--ls6) * 16), calc(var(--ls6) * 16));
++  --ls6-avatar: clamp(calc(var(--ls6) * 24), calc(var(--ls6) * 40.494), calc(var(--ls6) * 40.494));
++  --ls6-badge: clamp(calc(var(--ls6) * 8), calc(var(--ls6) * 14.173), calc(var(--ls6) * 14.173));
++  --ls6-tag: clamp(calc(var(--ls6) * 10), calc(var(--ls6) * 14), calc(var(--ls6) * 14));
++  --ls6-name: clamp(calc(var(--ls6) * 14), calc(var(--ls6) * 20), calc(var(--ls6) * 20));
++  --ls6-name-en: clamp(calc(var(--ls6) * 10), calc(var(--ls6) * 14), calc(var(--ls6) * 14));
++  --ls6-call: clamp(calc(var(--ls6) * 22), calc(var(--ls6) * 40.494), calc(var(--ls6) * 40.494));
++  --ls6-label: clamp(calc(var(--ls6) * 10), calc(var(--ls6) * 14), calc(var(--ls6) * 14));
++  --ls6-footer-number: clamp(calc(var(--ls6) * 14), calc(var(--ls6) * 24), calc(var(--ls6) * 24));
++  --ls6-identity-gap: clamp(calc(var(--ls6) * 6), calc(var(--ls6) * 12.148), calc(var(--ls6) * 12.148));
++  --ls6-heading-gap: clamp(calc(var(--ls6) * 2), calc(var(--ls6) * 4.049), calc(var(--ls6) * 4.049));
++  --ls6-name-gap: clamp(calc(var(--ls6) * 4), calc(var(--ls6) * 8), calc(var(--ls6) * 8));
++  --ls6-section-gap: clamp(calc(var(--ls6) * 4), calc(var(--ls6) * 8), calc(var(--ls6) * 8));
++  --ls6-call-gap: clamp(calc(var(--ls6) * 4), calc(var(--ls6) * 8.099), calc(var(--ls6) * 8.099));
++  --ls6-call-inner-gap: clamp(calc(var(--ls6) * 1), calc(var(--ls6) * 2.025), calc(var(--ls6) * 2.025));
++  --ls6-call-pad-bottom: clamp(calc(var(--ls6) * 6), calc(var(--ls6) * 12.148), calc(var(--ls6) * 12.148));
++  --ls6-tag-gap: clamp(calc(var(--ls6) * 1), calc(var(--ls6) * 2.025), calc(var(--ls6) * 2.025));
++  --ls6-tag-pad-y: clamp(calc(var(--ls6) * 1), calc(var(--ls6) * 2.025), calc(var(--ls6) * 2.025));
++  --ls6-tag-pad-x: clamp(calc(var(--ls6) * 2), calc(var(--ls6) * 4.049), calc(var(--ls6) * 4.049));
++  --ls6-tag-radius: clamp(calc(var(--ls6) * 2), calc(var(--ls6) * 4.049), calc(var(--ls6) * 4.049));
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-grid {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-rows: repeat(3, minmax(0, 1fr));
++  gap: var(--ls6-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
++  grid-template-rows: auto auto;
++  align-content: start;
++  column-gap: var(--ls6-call-gap);
++  row-gap: var(--ls6-section-gap);
++  height: 100%;
++  min-height: 0;
++  padding: var(--ls6-pad);
++  border-radius: var(--ls6-radius);
++  border-width: calc(var(--ls6) * 1);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-next-only,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-waiting-only,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-no-latest-call,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-hidden {
++  display: contents;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile-with-bio,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile-no-english,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile-with-bio.doctor-profile-no-english,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card-expanded .doctor-profile {
++  grid-column: 1;
++  grid-row: 1;
++  align-items: center;
++  align-content: start;
++  grid-template-columns: var(--ls6-avatar) minmax(0, 1fr);
++  grid-template-rows: auto auto;
++  column-gap: var(--ls6-identity-gap);
++  row-gap: var(--ls6-name-gap);
++  min-width: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card .doctor-avatar,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card-expanded .doctor-avatar {
++  flex-basis: var(--ls6-avatar);
++  width: var(--ls6-avatar);
++  height: var(--ls6-avatar);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .video-badge {
++  width: var(--ls6-badge);
++  height: var(--ls6-badge);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile .doctor-heading,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile-no-avatar .doctor-heading {
++  gap: var(--ls6-heading-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card .doctor-tags,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card .doctor-tag-row {
++  gap: var(--ls6-tag-gap);
++  font-size: var(--ls6-tag);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card .doctor-tags .doctor-specialty,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card .doctor-tags strong {
++  padding: var(--ls6-tag-pad-y) var(--ls6-tag-pad-x);
++  border-radius: var(--ls6-tag-radius);
++  font-size: var(--ls6-tag);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card .doctor-tags .doctor-specialty {
++  background: var(--brand);
++  color: #ffffff;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-heading h2,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card-expanded .doctor-heading h2 {
++  font-size: var(--ls6-name);
++  line-height: 1.3;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card-name-en,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-profile-with-bio .doctor-card-name-en,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .doctor-card-expanded .doctor-card-name-en {
++  grid-column: 1 / -1;
++  grid-row: 2;
++  max-height: calc(var(--ls6-name-en) * 1.3);
++  color: #303133;
++  font-size: var(--ls6-name-en);
++  font-weight: 700;
++  line-height: 1.3;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-latest,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-latest {
++  display: flex;
++  flex-direction: column;
++  grid-column: 2;
++  grid-row: 1;
++  align-items: flex-end;
++  align-self: start;
++  justify-content: flex-start;
++  justify-self: end;
++  min-width: 0;
++  max-width: 100%;
++  padding-bottom: var(--ls6-call-pad-bottom);
++  row-gap: var(--ls6-call-inner-gap);
++  gap: var(--ls6-call-inner-gap);
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-latest dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-latest dd {
++  align-self: flex-end;
++  width: auto;
++  max-width: 100%;
++  min-height: 0;
++  height: auto;
++  font-size: var(--ls6-call);
++  line-height: normal;
++  text-align: right;
++  justify-content: flex-end;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-latest dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-latest dt {
++  max-width: 100%;
++  margin-top: 0;
++  font-size: var(--ls6-label);
++  line-height: 1.2;
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket {
++  grid-row: 2;
++  align-self: start;
++  min-width: 0;
++  max-width: 100%;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-waiting-count {
++  grid-column: 1;
++  align-items: flex-start;
++  text-align: left;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket {
++  grid-column: 2;
++  align-items: flex-end;
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-next-ticket dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  max-width: 100%;
++  font-size: var(--ls6-label);
++  line-height: 1.2;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stat-next-ticket dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket dd {
++  width: auto;
++  max-width: 100%;
++  min-height: 0;
++  font-size: var(--ls6-footer-number);
++  line-height: normal;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket dt span {
++  display: inline;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-six-doctor .queue-stats-both .queue-stat-next-ticket dt span + span::before {
++  content: " ";
++}
++
++/* Landscape pages with seven or more doctors. Each carousel page uses the
++   2x4 eight-slot frame and the two-doctor shell. Fewer doctors keep their
++   own layout. Sizes track the landscape unit. */
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor {
++  --ls7: var(--landscape-unit);
++  --ls7-gap: clamp(calc(var(--ls7) * 4), calc(var(--ls7) * 8), calc(var(--ls7) * 8));
++  --ls7-pad: clamp(calc(var(--ls7) * 8), calc(var(--ls7) * 16), calc(var(--ls7) * 16));
++  --ls7-radius: clamp(calc(var(--ls7) * 8), calc(var(--ls7) * 16), calc(var(--ls7) * 16));
++  --ls7-avatar: clamp(calc(var(--ls7) * 20), calc(var(--ls7) * 40.494), calc(var(--ls7) * 40.494));
++  --ls7-badge: clamp(calc(var(--ls7) * 8), calc(var(--ls7) * 14.173), calc(var(--ls7) * 14.173));
++  --ls7-tag: clamp(calc(var(--ls7) * 10), calc(var(--ls7) * 14), calc(var(--ls7) * 14));
++  --ls7-name: clamp(calc(var(--ls7) * 12), calc(var(--ls7) * 16), calc(var(--ls7) * 16));
++  --ls7-name-en: clamp(calc(var(--ls7) * 12), calc(var(--ls7) * 14), calc(var(--ls7) * 14));
++  --ls7-name-en-line: calc(16 / 14);
++  --ls7-stat-number: clamp(calc(var(--ls7) * 12), calc(var(--ls7) * 20), calc(var(--ls7) * 20));
++  --ls7-label: clamp(calc(var(--ls7) * 10), calc(var(--ls7) * 14), calc(var(--ls7) * 14));
++  --ls7-footer-number: clamp(calc(var(--ls7) * 12), calc(var(--ls7) * 16), calc(var(--ls7) * 16));
++  --ls7-avatar-gap: clamp(calc(var(--ls7) * 6), calc(var(--ls7) * 12.148), calc(var(--ls7) * 12.148));
++  --ls7-heading-gap: clamp(calc(var(--ls7) * 2), calc(var(--ls7) * 4.049), calc(var(--ls7) * 4.049));
++  --ls7-name-gap: clamp(calc(var(--ls7) * 4), calc(var(--ls7) * 8), calc(var(--ls7) * 8));
++  --ls7-section-gap: clamp(calc(var(--ls7) * 4), calc(var(--ls7) * 8), calc(var(--ls7) * 8));
++  --ls7-profile-gap: clamp(calc(var(--ls7) * 8), calc(var(--ls7) * 16), calc(var(--ls7) * 16));
++  --ls7-stat-gap: clamp(calc(var(--ls7) * 12), calc(var(--ls7) * 24), calc(var(--ls7) * 24));
++  --ls7-queued-col: clamp(calc(var(--ls7) * 36), calc(var(--ls7) * 60), calc(var(--ls7) * 60));
++  --ls7-call-col: clamp(calc(var(--ls7) * 44), calc(var(--ls7) * 74), calc(var(--ls7) * 74));
++  --ls7-tag-gap: clamp(calc(var(--ls7) * 1), calc(var(--ls7) * 2.025), calc(var(--ls7) * 2.025));
++  --ls7-tag-pad-y: clamp(calc(var(--ls7) * 1), calc(var(--ls7) * 2.025), calc(var(--ls7) * 2.025));
++  --ls7-tag-pad-x: clamp(calc(var(--ls7) * 2), calc(var(--ls7) * 4.049), calc(var(--ls7) * 4.049));
++  --ls7-tag-radius: clamp(calc(var(--ls7) * 4), calc(var(--ls7) * 8), calc(var(--ls7) * 8));
++  --ls7-stat-inner-gap: clamp(calc(var(--ls7) * 2), calc(var(--ls7) * 8), calc(var(--ls7) * 8));
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-grid {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  grid-template-rows: repeat(4, minmax(0, 1fr));
++  gap: var(--ls7-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) var(--ls7-queued-col) var(--ls7-call-col);
++  grid-template-rows: auto auto;
++  align-content: space-between;
++  align-items: start;
++  column-gap: var(--ls7-profile-gap);
++  row-gap: var(--ls7-section-gap);
++  height: 100%;
++  min-height: 0;
++  padding: var(--ls7-pad);
++  border-radius: var(--ls7-radius);
++  border-width: calc(var(--ls7) * 1);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-next-only,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-waiting-only,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-no-latest-call,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-hidden {
++  display: contents;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile-with-bio,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile-no-english,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile-with-bio.doctor-profile-no-english,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card-expanded .doctor-profile {
++  grid-column: 1;
++  grid-row: 1;
++  align-items: center;
++  align-content: start;
++  grid-template-columns: var(--ls7-avatar) minmax(0, 1fr);
++  grid-template-rows: auto auto;
++  column-gap: var(--ls7-avatar-gap);
++  row-gap: var(--ls7-name-gap);
++  min-width: 0;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card .doctor-avatar,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card-expanded .doctor-avatar {
++  flex-basis: var(--ls7-avatar);
++  width: var(--ls7-avatar);
++  height: var(--ls7-avatar);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .video-badge {
++  width: var(--ls7-badge);
++  height: var(--ls7-badge);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile .doctor-heading,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile-no-avatar .doctor-heading {
++  gap: var(--ls7-heading-gap);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card .doctor-tags,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card .doctor-tag-row {
++  gap: var(--ls7-tag-gap);
++  font-size: var(--ls7-tag);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card .doctor-tags .doctor-specialty,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card .doctor-tags strong {
++  padding: var(--ls7-tag-pad-y) var(--ls7-tag-pad-x);
++  border-radius: var(--ls7-tag-radius);
++  font-size: var(--ls7-tag);
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card .doctor-tags .doctor-specialty {
++  background: var(--brand);
++  color: #ffffff;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-heading h2,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card-expanded .doctor-heading h2 {
++  font-size: var(--ls7-name);
++  line-height: 1.3;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card-name-en,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-profile-with-bio .doctor-card-name-en,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .doctor-card-expanded .doctor-card-name-en {
++  grid-column: 1 / -1;
++  grid-row: 2;
++  align-self: start;
++  justify-self: stretch;
++  width: 100%;
++  height: auto;
++  min-height: calc(var(--ls7-name-en) * var(--ls7-name-en-line));
++  max-height: none;
++  margin: 0;
++  display: block;
++  overflow: hidden;
++  -webkit-line-clamp: unset;
++  line-clamp: unset;
++  color: #303133;
++  font-size: var(--ls7-name-en);
++  font-weight: 700;
++  line-height: var(--ls7-name-en-line);
++  white-space: nowrap;
++  overflow-wrap: normal;
++  word-break: normal;
++  text-overflow: ellipsis;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-waiting-count,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-waiting-count {
++  display: flex;
++  flex-direction: column;
++  grid-column: 2;
++  grid-row: 1;
++  align-items: center;
++  align-self: start;
++  justify-content: flex-start;
++  min-width: 0;
++  max-width: 100%;
++  gap: var(--ls7-stat-inner-gap);
++  text-align: center;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-latest,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-latest {
++  display: flex;
++  flex-direction: column;
++  grid-column: 3;
++  grid-row: 1;
++  align-items: center;
++  align-self: start;
++  justify-content: flex-start;
++  min-width: 0;
++  max-width: 100%;
++  margin-left: calc(var(--ls7-stat-gap) - var(--ls7-profile-gap));
++  padding-bottom: 0;
++  gap: var(--ls7-stat-inner-gap);
++  row-gap: var(--ls7-stat-inner-gap);
++  text-align: center;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-latest dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-waiting-count dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-latest dt {
++  order: 0;
++  width: 100%;
++  max-width: 100%;
++  margin-top: 0;
++  overflow: visible;
++  font-size: var(--ls7-label);
++  line-height: 1.2;
++  white-space: normal;
++  overflow-wrap: normal;
++  word-break: keep-all;
++  text-overflow: clip;
++  text-align: center;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-latest dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-waiting-count dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-latest dd {
++  order: 1;
++  align-self: center;
++  width: 100%;
++  max-width: 100%;
++  min-height: 0;
++  height: auto;
++  font-size: var(--ls7-stat-number);
++  line-height: 1.25;
++  text-align: center;
++  justify-content: center;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-next-ticket,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-next-ticket {
++  display: flex;
++  flex-direction: row;
++  grid-column: 1 / -1;
++  grid-row: 2;
++  align-items: center;
++  align-self: end;
++  justify-content: space-between;
++  width: 100%;
++  min-width: 0;
++  max-width: 100%;
++  text-align: left;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-next-ticket dt,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-next-ticket dt {
++  display: block;
++  flex: 1 1 auto;
++  width: auto;
++  max-width: 100%;
++  min-width: 0;
++  font-size: var(--ls7-label);
++  line-height: 1.2;
++  text-align: left;
++  white-space: nowrap;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stat-next-ticket dd,
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-next-ticket dd {
++  flex: 0 0 auto;
++  width: auto;
++  max-width: 40%;
++  min-height: 0;
++  font-size: var(--ls7-footer-number);
++  line-height: 1.25;
++  text-align: right;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-next-ticket dt span {
++  display: inline;
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .queue-stats-both .queue-stat-next-ticket dt span + span::before {
++  content: " ";
++}
++
++.display-screen-horizontal.landscape-two-doctor.landscape-eight-doctor .featured-waiting-action p span:last-child {
++  line-height: 1.25;
++}
++
+ @media (prefers-reduced-motion: reduce) {
+   .carousel-status div {
+     animation-timing-function: linear;
+---- STAGED ----
+---- UNTRACKED STAT ----
