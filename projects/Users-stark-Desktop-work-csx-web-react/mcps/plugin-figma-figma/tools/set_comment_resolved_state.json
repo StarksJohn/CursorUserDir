@@ -1,0 +1,42 @@
+{
+  "name": "set_comment_resolved_state",
+  "description": "Resolve a comment thread, or pass `resolved: false` to reopen it. Only do this when the user asks. For Figma Design (`/design/`), FigJam (`/board/`), Slides (`/slides/`), and Make (`/make/`), use the `uuid` of the root comment (`parentId: null`) from `get_comments`. For Specs (`/spec/`), use `use_figma` to read the root UUID from the `[comment:<uuid>]` marker in `figma.spec.getContent()`. Other file types are unsupported. Returns JSON with `fileKey`, `threadId`, the resulting `resolved` state, and `resolvedAt` (the resolution timestamp, or null for an open thread).",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "fileKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The key of the Figma file containing the comment thread."
+      },
+      "threadId": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+        "description": "The root comment UUID from get_comments or, for Specs, from a [comment:<uuid>] marker."
+      },
+      "resolved": {
+        "default": true,
+        "description": "Set to true to resolve the thread or false to reopen it. Defaults to true.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "fileKey",
+      "threadId"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}

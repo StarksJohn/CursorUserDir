@@ -12,11 +12,11 @@ environments:
 ---
 # Create an Agent SDK agent
 
-1. **Sign in (local only).** In a local terminal, run `npx --yes "@grok/agent-sdk@0.7.9" whoami`
-   and run `npx --yes "@grok/agent-sdk@0.7.9" login` only when it reports no credential. In a
+1. **Sign in (local only).** In a local terminal, run `npx --yes "@grok/agent-sdk@0.7.10" whoami`
+   and run `npx --yes "@grok/agent-sdk@0.7.10" login` only when it reports no credential. In a
    Cloud Agent with `cursor-agent-sdk` MCP tools, skip CLI login.
 2. **Interview.** Two `AskQuestion` rounds, then a plan gate.
-3. **Scaffold.** `npx --yes "@grok/agent-sdk@0.7.9" init` (pass `--json` in a Cloud Agent so it
+3. **Scaffold.** `npx --yes "@grok/agent-sdk@0.7.10" init` (pass `--json` in a Cloud Agent so it
    skips login), then shape the files.
 4. **Verify.** `validate` / `info` / `tool call`, then a model turn
    locally or a test branch deploy in a Cloud Agent.
@@ -50,7 +50,7 @@ If a linked skill is not available, read its docs page instead:
 - If `AskQuestion` is missing or the user skips, state defaults
   in one list and proceed.
 
-<!-- interview:start (generated from the npx --yes "@grok/agent-sdk@0.7.9" init questions; do not edit by hand) -->
+<!-- interview:start (generated from the npx --yes "@grok/agent-sdk@0.7.10" init questions; do not edit by hand) -->
 ### Round 1: identity
 
 | Question | Options | Guidance |
@@ -75,6 +75,63 @@ workspace). In a Cloud Agent with `cursor-agent-sdk` MCP tools, keep
 the project inside the repository checkout (for example `./<slug>`) so
 you can commit and push it on a branch.
 
+GitHub channel: take the GitHub repositories the agent watches
+(`owner/name`, all under one GitHub owner) from what the person already
+said. If they named none, ask which ones. When the request or round 1
+already points to GitHub (PR / repo automation), put the question in
+the round 2 form itself, after the channels question. Ask it on its own
+right after round 2 only when GitHub is first picked there. The
+question has one of two fixed prompts, given below with its options.
+Use the prompt word for word and add nothing to it. Never offer or imply
+the repository that holds the agent's source as a choice, in an option,
+in the prompt or in the text around the question, unless its remote is
+a GitHub repository: it can be on a host the GitHub channel cannot
+watch. When the person named the repositories themselves, tell them
+Cursor's GitHub App must be installed on each one for their team.
+
+Options for that question: before you ask it, when
+`cursor-github-list_my_repositories` is available, call it once with
+`sort: "pushed"` and `direction: "desc"`. Read the accounts in the
+order returned and each account's repositories in the order returned.
+Skip archived repositories. If the person named a GitHub owner, also
+skip every other owner's. Offer the first five that remain, in that
+order, as options the person can pick several of. Do not reorder them
+and do not skip one for any other reason: not for its owner and not for
+what it seems to hold. The five can be under several owners; the check
+after the answer handles that. Each label is exactly the repository's
+`full_name` as returned. After them give "Other (I'll type
+the repository names)" and "Leave the GitHub channel out". Never write
+an option for a repository the tool did not return, and never change a
+name it returned. With repositories offered, the prompt is exactly:
+"Which GitHub repositories should the agent watch? Pick them, or type
+others as owner/name, all under one GitHub owner. Cursor's GitHub App
+must be installed on each one for your team." When the tool is absent,
+fails or leaves no repository to offer, give exactly these two options
+and no others: "I'll type the repository names" and "Leave the GitHub
+channel out". The prompt is then exactly: "Which GitHub repositories
+should the agent watch? Type them as owner/name, all under one GitHub
+owner. Cursor's GitHub App must be installed on each one for your team."
+Add nothing to any option label, not even "(Recommended)". When you
+offer repositories, say in one sentence before the form that they are
+ones the person's GitHub account can reach, not the ones the team's
+GitHub App covers, so a pick can still fail the deploy's access check.
+
+After the answer, ask again in chat when the person chose to type names
+and typed none, when the repositories are under more than one GitHub
+owner (ask which owner's to keep), or when "Leave the GitHub channel
+out" was picked together with a repository (ask which they meant).
+
+Typo check, before deploying, for names the person typed: when
+`cursor-github-list_my_repositories` is available, look for each typed
+repository among the repositories the person's account can reach. Page
+through the results, or look the name up with
+`cursor-github-get_repository`; one page is not the whole list. If a
+name is not found, say so in chat and ask for the right name. Keep the
+name if the person confirms it: the list is what their account can
+reach, not what the team's GitHub App covers. When every name is found,
+say nothing about the check and add no question. Without the tool, skip
+the check. A name that passes can still fail the deploy's access check.
+
 Close with the plan and file tree, then "Scaffold it" / "Adjust
 something". Write files only after approval.
 
@@ -82,10 +139,10 @@ something". Write files only after approval.
 
 | Purpose | Shape |
 | --- | --- |
-| Slack chat | `slackChannel({ envPrefix })` + suggested prompts. `npx --yes "@grok/agent-sdk@0.7.9" slack create` mints the bot. Prefix: `~/.cursor/skills-cursor/agent-sdk-setup-slack/SKILL.md` |
-| Teams chat | `teamsChannel()`, or `teamsChannel({ envPrefix })` for one bot per agent. `npx --yes "@grok/agent-sdk@0.7.9" channels teams init` writes it for the user's Azure Bot. Setup: `~/.cursor/skills-cursor/agent-sdk-setup-teams/SKILL.md` |
+| Slack chat | `slackChannel({ envPrefix })` + suggested prompts. `npx --yes "@grok/agent-sdk@0.7.10" slack create` mints the bot. Prefix: `~/.cursor/skills-cursor/agent-sdk-setup-slack/SKILL.md` |
+| Teams chat | `teamsChannel()`, or `teamsChannel({ envPrefix })` for one bot per agent. `npx --yes "@grok/agent-sdk@0.7.10" channels teams init` writes it for the user's Azure Bot. Setup: `~/.cursor/skills-cursor/agent-sdk-setup-teams/SKILL.md` |
 | PR review with host prep | Channel `callTool` into a trimmed workspace `pr/` tree |
-| GitHub automation | `githubChannel()` hooks, replay fixtures |
+| GitHub automation | `githubChannel({ cursorAccount: { repos: [...] } })` with the watched repositories, hooks, replay fixtures |
 | Domain assistant | Server tools + one MCP connection + a skill |
 | Wrap an existing pipeline | GitHub `{ task }` over a thin `bot/lib/` loop |
 
@@ -129,7 +186,7 @@ Smells: prose builders in `.ts` (write `.md`); `bot/lib/` +
 ## Scaffold
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.9" init ./<slug> --json
+npx --yes "@grok/agent-sdk@0.7.10" init ./<slug> --json
 ```
 
 `--json` writes the project, runs `npm install`, and never blocks on
@@ -140,10 +197,10 @@ if you want the interactive sign-in prompt. Then shape it:
 2. Real `instructions.md`. Replace `echo.ts`.
 3. Chosen `channels/`, `mcp-connections/`, `skills/`,
    `subagents/<id>/` (needs `description`), `schedules/`, `hooks/`.
-   Slack: `npx --yes "@grok/agent-sdk@0.7.9" slack create --dir ./<slug> --name "<Name>"`,
+   Slack: `npx --yes "@grok/agent-sdk@0.7.10" slack create --dir ./<slug> --name "<Name>"`,
    not a hand-written channel. Manual Slack app:
-   `npx --yes "@grok/agent-sdk@0.7.9" slack init --manual` (Slack CLI, or paste at
-   api.slack.com). Teams: `npx --yes "@grok/agent-sdk@0.7.9" channels teams init --dir ./<slug>
+   `npx --yes "@grok/agent-sdk@0.7.10" slack init --manual` (Slack CLI, or paste at
+   api.slack.com). Teams: `npx --yes "@grok/agent-sdk@0.7.10" channels teams init --dir ./<slug>
    --app-id <id> --tenant-id <id>` with the client secret on stdin,
    not a hand-written channel.
 4. Blank init writes `evals/evals.config.ts` (`maxConcurrency: 20`,
@@ -157,10 +214,10 @@ Stay on deps the Agent SDK already ships (`zod`,
 ## Verify
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.9" validate --dir ./<slug>
-npx --yes "@grok/agent-sdk@0.7.9" info --dir ./<slug> --json
-npx --yes "@grok/agent-sdk@0.7.9" tool call <tool> --dir ./<slug> --input '{…}'
-npx --yes "@grok/agent-sdk@0.7.9" eval --dir ./<slug> --list
+npx --yes "@grok/agent-sdk@0.7.10" validate --dir ./<slug>
+npx --yes "@grok/agent-sdk@0.7.10" info --dir ./<slug> --json
+npx --yes "@grok/agent-sdk@0.7.10" tool call <tool> --dir ./<slug> --input '{…}'
+npx --yes "@grok/agent-sdk@0.7.10" eval --dir ./<slug> --list
 npx tsc --noEmit -p ./<slug>
 ```
 
@@ -170,7 +227,7 @@ values: object literals or `type` aliases, not `interface` types.
 ### Cloud Agent (with `cursor-agent-sdk` MCP tools)
 
 Cloud Agent VMs do not carry a local Cursor credential, so skip
-`npx --yes "@grok/agent-sdk@0.7.9" run` and `npx --yes "@grok/agent-sdk@0.7.9" eval` in the VM. Never ask the user to
+`npx --yes "@grok/agent-sdk@0.7.10" run` and `npx --yes "@grok/agent-sdk@0.7.10" eval` in the VM. Never ask the user to
 add `CURSOR_SERVICE_ACCOUNT_KEY` or any `CURSOR_*` secret to a Cloud
 Agent environment.
 
@@ -181,11 +238,17 @@ Agent environment.
    any embedded userinfo or tokens and never print a remote URL that
    contains credentials). Ask the user in chat to confirm deploying that
    test branch now with `cursor-agent-sdk-deploy_agent`, naming the
-   `slug`, credential-free `repositoryUrl`, pushed `ref`, and
-   repo-relative `agentDir`.
+   `slug`, credential-free `repositoryUrl`, pushed `ref`,
+   repo-relative `agentDir`, and the watched `repositories` of a GitHub
+   channel.
 4. After the user confirms, call `cursor-agent-sdk-deploy_agent` with
    `slug`, the credential-free `repositoryUrl`, `ref`, and `agentDir`
-   (plus `teamId` only if the user named a team).
+   (plus `teamId` only if the user named a team). For a GitHub channel,
+   also pass `repositories`: each repository the channel declares, as
+   `github.com/<owner>/<name>`. The hosted deployment watches the list
+   passed here, not the list in the channel file. Without it the deploy
+   watches only the source repository, and a GitHub channel on a source
+   that is not on GitHub watches nothing.
 5. If `status` is not yet terminal (`pending`, `accepted`, or
    `deploying`), poll `cursor-agent-sdk-get_deployment` with `slug` (and
    `teamId` if passed) until `status` is `running`, `failed`, or
@@ -195,21 +258,24 @@ Agent environment.
    `cursor-agent-sdk-get_deployment` verbatim (do not construct URLs by
    hand) so the user can chat with the agent immediately. The MCP
    response omits any alias token, so no secret enters the transcript.
-   On `failed` or `stopped`, report `status` and `lastError`.
+   On `failed` or `stopped`, report `status` and `lastError`. When the
+   error names a watched repository, ask the user to install Cursor's
+   GitHub App on it or to name another repository. Do not redeploy
+   unchanged.
 
 ### Local terminal fallback
 
 Without `cursor-agent-sdk` MCP tools, model turns need a Cursor
 credential (`CURSOR_API_KEY`, then `CURSOR_API_KEY_FILE`, then
-`CURSOR_SERVICE_ACCOUNT_KEY`, then `npx --yes "@grok/agent-sdk@0.7.9" login`). Without one,
+`CURSOR_SERVICE_ACCOUNT_KEY`, then `npx --yes "@grok/agent-sdk@0.7.10" login`). Without one,
 finish the key-free checks, confirm `run` fails with only the API-key
 error, and hand these over:
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.9" run --dir ./<slug> --message "<fixture prompt>"
-npx --yes "@grok/agent-sdk@0.7.9" serve --dir ./<slug> --mode single --dev
+npx --yes "@grok/agent-sdk@0.7.10" run --dir ./<slug> --message "<fixture prompt>"
+npx --yes "@grok/agent-sdk@0.7.10" serve --dir ./<slug> --mode single --dev
 # http://127.0.0.1:3000/playground
-npx --yes "@grok/agent-sdk@0.7.9" eval --dir ./<slug>
+npx --yes "@grok/agent-sdk@0.7.10" eval --dir ./<slug>
 ```
 
 Serve only this agent's directory. Session files land in the
@@ -219,9 +285,9 @@ Finish gate (local). Before the report, these pass. Fix each error
 first:
 
 ```bash
-npx --yes "@grok/agent-sdk@0.7.9" validate --dir ./<slug>
+npx --yes "@grok/agent-sdk@0.7.10" validate --dir ./<slug>
 npx tsc --noEmit -p ./<slug>
-npx --yes "@grok/agent-sdk@0.7.9" run --dir ./<slug> --message "<realistic first message>"
+npx --yes "@grok/agent-sdk@0.7.10" run --dir ./<slug> --message "<realistic first message>"
 ```
 
 Show the reply word for word. Without a credential, `run` may fail
@@ -273,21 +339,21 @@ Without `cursor-agent-sdk` MCP tools (local terminal fallback):
 
 ## Test it locally
 
-Commands for `npx --yes "@grok/agent-sdk@0.7.9" dev ./<slug>` (playground URL) and
-`npx --yes "@grok/agent-sdk@0.7.9" eval --dir ./<slug>`, and what the person sees.
+Commands for `npx --yes "@grok/agent-sdk@0.7.10" dev ./<slug>` (playground URL) and
+`npx --yes "@grok/agent-sdk@0.7.10" eval --dir ./<slug>`, and what the person sees.
 
 ## Deploy it
 
 1. If the project is not in a git repository, create one and
    add a remote.
 2. Commit the project and push it to a branch.
-3. Slack only: run `npx --yes "@grok/agent-sdk@0.7.9" slack create --dir ./<slug> --env prod`.
-4. Run `npx --yes "@grok/agent-sdk@0.7.9" validate --dir ./<slug>`, then
-   `npx --yes "@grok/agent-sdk@0.7.9" deploy --dir ./<slug> --dry-run`.
-5. Run `npx --yes "@grok/agent-sdk@0.7.9" deploy --dir ./<slug>` in your own terminal.
+3. Slack only: run `npx --yes "@grok/agent-sdk@0.7.10" slack create --dir ./<slug> --env prod`.
+4. Run `npx --yes "@grok/agent-sdk@0.7.10" validate --dir ./<slug>`, then
+   `npx --yes "@grok/agent-sdk@0.7.10" deploy --dir ./<slug> --dry-run`.
+5. Run `npx --yes "@grok/agent-sdk@0.7.10" deploy --dir ./<slug>` in your own terminal.
    The first deploy prints an alias token one time. Save it in
    a password manager.
-6. Run `npx --yes "@grok/agent-sdk@0.7.9" session create --slug <slug> --message "<test>" --wait`.
+6. Run `npx --yes "@grok/agent-sdk@0.7.10" session create --slug <slug> --message "<test>" --wait`.
 7. Manage the agent at https://cursor.com/dashboard/deployed-agents.
 ```
 
@@ -304,13 +370,13 @@ Agree fixtures, success criteria, and a freeze line, then follow
 
 - **Local terminal:** once a local smoke turn passes, seed from the
   smoke session under the project state directory.
-- **Cloud Agent:** because the VM skips `npx --yes "@grok/agent-sdk@0.7.9" run` and
-  `npx --yes "@grok/agent-sdk@0.7.9" eval`, no local smoke session exists in the state
+- **Cloud Agent:** because the VM skips `npx --yes "@grok/agent-sdk@0.7.10" run` and
+  `npx --yes "@grok/agent-sdk@0.7.10" eval`, no local smoke session exists in the state
   directory; seed fixtures from the prompts and replies you tested in
-  the hosted playground (or run `npx --yes "@grok/agent-sdk@0.7.9" run` in a local terminal).
+  the hosted playground (or run `npx --yes "@grok/agent-sdk@0.7.10" run` in a local terminal).
 
 GitHub: snapshot
-`npx --yes "@grok/agent-sdk@0.7.9" github replay ... --dry-run --fixtures-dir fixtures/github`.
+`npx --yes "@grok/agent-sdk@0.7.10" github replay ... --dry-run --fixtures-dir fixtures/github`.
 
 Do not deploy or post to real Slack/GitHub beyond the smoke the
 user asked for. If the plan grows past ~10 files, cut scope.
