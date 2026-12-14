@@ -1,0 +1,15 @@
+---
+pid: 28370
+cwd: "/Users/stark/Desktop/work/JD Heals Mini App"
+command: "osascript <<'EOF'\ntell application \"System Events\"\n  tell (first process whose unix id is 23759)\n    set out to \"windows=\" & (name of every window as text) & linefeed\n    tell window 1\n      set hits to {}\n      set allUI to entire contents\n      repeat with el in allUI\n        try\n          set v to value of el as text\n          if v contains \"加载\" or v contains \"调试器\" or v contains \"不加载\" then\n            set end of hits to (role of el as text) & \": \" & v\n          end if\n        end try\n        try\n          set d to description of el as text\n          if d contains \"加载\" or d contains \"调试器\" or d contains \"Close\" or d contains \"关闭\" then\n            set end of hits to (role of el as text) & \" desc: \" & d\n          end if\n        end try\n      end repeat\n    end tell\n    if (count of hits) is 0 then\n      return out & \"NO_MATCH\"\n    end if\n    set joined to \"\"\n    repeat with h in hits\n      set joined to joined & h & linefeed\n    end repeat\n    return out & joined\n  end tell\nend tell\nEOF"
+title: "Find debugger autoload option in DevTools window"
+status: failed   
+started_at: 2026-12-14T06:41:45.929Z
+running_for_ms: 34977    
+---
+
+---
+exit_code: unknown
+elapsed_ms: 34977
+ended_at: 2026-12-14T06:42:20.907Z
+---
