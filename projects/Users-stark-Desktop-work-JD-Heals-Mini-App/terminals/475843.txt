@@ -1,0 +1,21 @@
+---
+pid: 41536
+cwd: "/Users/stark/Desktop/work/JD Heals Mini App"
+command: "osascript <<'EOF' | python3 -c '\nimport sys, re\nseen = []\nfor line in sys.stdin:\n    for m in re.finditer(r\"(?i)(?:^|[^A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]{1,40})(?=\\s*:)\", line):\n        key = m.group(1)\n        if key not in seen and key.lower() not in {\"pos\", \"size\", \"role\"}:\n            seen.append(key)\nprint(\"\\n\".join(seen))\n'\ntell application \"System Events\"\n  tell process \"Electron\"\n    set w to window \"真机调试\"\n    set els to entire contents of w\n    set out to \"\"\n    repeat with el in els\n      try\n        if role of el is \"AXRow\" or role of el is \"AXStaticText\" then\n          set v to \"\"\n          try\n            set v to name of el as text\n          end try\n          if v is \"\" then\n            try\n              set v to value of el as text\n            end try\n          end if\n          if v is not \"\" and v contains \":\" then\n            set out to out & v & linefeed\n          end if\n        end if\n      end try\n    end repeat\n    return out\n  end tell\nend tell\nEOF"
+title: "Extract phone-login response keys only"
+status: succeeded
+started_at: 2026-12-14T09:29:00.273Z
+running_for_ms: 37817    
+---
+Name
+success
+entity
+id
+name
+dependents
+
+---
+exit_code: 0
+elapsed_ms: 37817
+ended_at: 2026-12-14T09:29:38.090Z
+---
