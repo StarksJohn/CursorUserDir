@@ -12,8 +12,9 @@ export interface FloatingProps {
     align?: FloatingAlign;
     /**
      * Draws the row as a bar on the page's raised surface, for a row of
-     * several controls; off, the default, for one control that is its own
-     * surface, such as a `Button`.
+     * several controls; off, the default, for one control such as a `Button`,
+     * which gets only a solid backdrop of its own shape behind it so the page
+     * doesn't show through its tint.
      */
     bar?: boolean;
     /** The controls that float: a `BackToTop`, a `Button`, a `Segmented`. */
@@ -41,4 +42,4 @@ export interface BackToTopProps {
  * have scrolled a screen or so down and hidden at the top. Put it in a
  * `Floating` at the bottom edge, where it stays within reach.
  */
-export declare function BackToTop({ label }: BackToTopProps): JSX.Element | null;
+export declare function BackToTop({ label: ownLabel }: BackToTopProps): JSX.Element | null;

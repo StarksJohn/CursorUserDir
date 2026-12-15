@@ -104,7 +104,7 @@ export { Audio, Video } from "./media.js";
 /** Layout, view switching, and headline figures. */
 export type { GridColumns, GridProps, Metric, MetricsProps, SegmentedOption, SegmentedProps, } from "./layout.js";
 export { Grid, Metrics, Segmented } from "./layout.js";
-/** A field and a pressable for a tool page (the pressable is `quiet` (tinted) or `primary` (filled), one `primary` per row), the pick and switch of a filter row, and the tick, which shows a recorded status and is read-only on the page. */
+/** A field and a pressable for a tool page, the pick and switch of a filter row, and the tick, which shows a recorded status and is read-only on the page. The pressable has a one- or two-word label and an optional glyph, and is `quiet` (tinted) or `primary` (filled), one `primary` per section. A field that sends what is typed takes its own button at its end. */
 export type { ButtonProps, ButtonVariant, CheckboxProps, InputProps, SelectOption, SelectProps, StepperProps, ToggleProps, } from "./controls.js";
 export { Button, Checkbox, Input, Select, Stepper, Toggle } from "./controls.js";
 /** A question before an action, inline or as a dialog: a button that asks, or one the page opens. */
@@ -154,6 +154,13 @@ export { Equation, Frac, Paren, Pow, Sqrt, Sum } from "./equation.js";
 /** Live sources: the value of a connector read or routine slot the page declares in its `cursor-canvas-sources` block, the caption saying how current it is, and the ask for a fresh read. */
 export type { LiveSource, SourceJson, SourceStampProps } from "./live-sources.js";
 export { SourceStamp, refreshSources, useSource } from "./live-sources.js";
+/** Page data's loading pieces: a read's value and every state before it, and the line saying how current it is. */
+export type { AwaitProps, StampProps } from "./live-sources.js";
+export { Await, Stamp } from "./live-sources.js";
+/** Page data: the tools and routines a page declares once in `definePage`, each a promise call over one cache. */
+export type { DefinedPage, PageDeclaration, PageError, PageErrorCode, PageFixedTool, PageJson, PageOpenTool, PageRoutine, } from "./page.js";
+export { definePage } from "./page.js";
+export type { PageMutation, PageQuery, PageQueryOptions } from "./page-hooks.js";
 /** Page width. */
 export type { PageWidth } from "./width.js";
 /** Tokens. */

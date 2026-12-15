@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { type KitL10n } from "./kit-l10n.js";
 /**
  * A person as an initials tile, alone or overlapped into a stack. Photos
  * would need images the canvas can load, so initials on palette tiles are

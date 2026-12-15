@@ -118,19 +118,6 @@ export interface SectionProps {
      */
     children?: ReactNode;
 }
-/**
- * One section of a page: a heading, its blocks, and an optional caption
- * under the first figure among them, or under the heading when there is no
- * figure, spaced by what they are: paragraphs 16 px apart, a list 24 px from
- * the prose around it, a figure 32 px, a strip of metrics 40 px, two charts
- * 16 px apart. Directly in the `Page` the heading is the section heading;
- * inside another `Section` it is the smaller sub-section heading; in a grid
- * cell it is the card's title, and the cell's blocks start under it at the
- * same gap as in every other card. `actions` end the heading line and wrap
- * under it on a narrow page; a `collapsible` section folds its blocks behind
- * a chevron, and a caption under a figure folds with them while a subtitle
- * stays with the heading and presses with it.
- */
 export declare function Section(props: SectionProps): JSX.Element | null;
 export interface TextProps {
     /** One paragraph of plain sentences. */

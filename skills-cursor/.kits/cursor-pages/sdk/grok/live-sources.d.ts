@@ -1,4 +1,15 @@
-import { type JSX } from "react";
+import { type JSX, type ReactNode } from "react";
+import { type KitL10n } from "./kit-l10n.js";
+import type { PageQuery } from "./page-hooks.js";
+import { type ReadNote } from "./refresh-press.js";
+/**
+ * Live sources on a page. A page declares the connector reads it depends on
+ * in a `cursor-canvas-sources` block at the top of its source; the compiler
+ * embeds each source's authoring snapshot in the bundle, and the page shell
+ * swaps fresher values in over the frame's host state when a viewer opens
+ * the page. `useSource(id)` reads whichever is current, so the first paint
+ * shows the snapshot and a refresh re-renders only what changed.
+ */
 /**
  * A JSON value as a connector returned it.
  *
@@ -52,9 +63,15 @@ export declare function useSource<T = SourceJson>(id: string): LiveSource<T>;
  * its own schedule, and the values arrive through `useSource`, which
  * reports `updating` meanwhile. A no-op outside a page frame.
  *
+ * Call it from a `Button`'s `onClick` and the button shows the read: busy
+ * while it runs, a check when it lands, its own label when it fails, and
+ * locked when the reader is not allowed it. Its tooltip says how current
+ * its reads are, and why when one failed or is not allowed. A press made
+ * too soon after the last is held and sent, not dropped.
+ *
  * @example
  * ```tsx
- * <Button onClick={() => refreshSources(["incidents"])}>Refresh incidents</Button>
+ * <Button label="Refresh" icon="refresh" onClick={() => refreshSources(["incidents"])} />
  * ```
  *
  * @kitFeature live-sources Listed only for an author whose host teaches the declaration block.
@@ -63,17 +80,73 @@ export declare function refreshSources(ids: readonly string[]): void;
 export interface SourceStampProps {
     /** The source whose stamp to show, as `useSource` returned it. */
     source: LiveSource<unknown>;
+    /**
+     * Shows the line. Left out, the stamp draws nothing: the refresh
+     * button's tooltip already says how current its reads are. Set it only
+     * when the person asks to see the time on the page.
+     */
+    visible?: boolean;
 }
 /**
- * One quiet caption line saying how current a source's value is: `Updated
- * 12 s ago` once a refresh landed, `As of Oct 19, 2026, 3:04 PM` while the
- * page shows its authoring snapshot. After a refresh that failed, the
- * stamp keeps the snapshot date and a quiet status pill beside it says the
- * page is showing the last value (or which app to connect). It ticks so
- * the relative age stays true while the page is open, and its tooltip is
- * always the exact time of the read. Put it under the block that shows
- * the value.
+ * One quiet caption line saying how current a source's value is, shown
+ * only with `visible`: `Updated 12 s ago` once a refresh landed, `As of
+ * Oct 19, 2026, 3:04 PM` while the page shows its authoring snapshot.
+ * While a read runs it says `Updating…`. After a refresh that failed it
+ * leads with `Couldn't update` and keeps the age of the value still shown,
+ * and for an app the reader has to connect it leads with which one. It is
+ * plain text. It ticks so the relative age stays true while the page is
+ * open, and its tooltip is always the exact time of the read. Put it under
+ * the block that shows the value.
  *
  * @kitFeature live-sources Listed only for an author whose host teaches the declaration block.
  */
-export declare function SourceStamp({ source }: SourceStampProps): JSX.Element;
+export declare function SourceStamp({ source, visible }: SourceStampProps): JSX.Element | null;
+export interface StampProps {
+    /** The read whose stamp to show, as its `useQuery()` returned it. */
+    of: PageQuery<unknown>;
+    /**
+     * Shows the line. Left out, the stamp draws nothing: the refresh
+     * button's tooltip already says how current its reads are. Set it only
+     * when the person asks to see the time on the page.
+     */
+    visible?: boolean;
+}
+/**
+ * `SourceStamp` for a page read: one quiet caption line, shown only with
+ * `visible`, saying how current the value `useQuery()` returned is. `As of`
+ * the snapshot's date, `Updated 12 s ago` once a read landed, `Updating…`
+ * while one runs, and `Couldn't update`, the app to connect, or
+ * `You declined this` when it did not go through, beside the age of the
+ * value still shown. Put it under the
+ * block that shows the value.
+ *
+ * @kitFeature page-data Listed only for an author whose host teaches `definePage`.
+ */
+export declare function Stamp({ of, visible }: StampProps): JSX.Element | null;
+export interface AwaitProps<T> {
+    /** The read to wait for, as its `useQuery()` returned it. */
+    of: PageQuery<T>;
+    /** Draws the value once the Page has one. */
+    children: (data: T) => ReactNode;
+    /** How many placeholder rows stand in for the value while the read runs. Default 3. */
+    rows?: number;
+}
+/**
+ * Draws a page read's value, and every state before it has one, so a Page
+ * writes no spinner, skeleton or error branch. With a value (the snapshot
+ * first, then each read) it calls `children` with it, and keeps it while a
+ * newer read runs or after one fails; `Stamp` says so. With none yet it
+ * draws placeholder rows while a read runs, which app to connect when the
+ * reader has not connected it, `Live data is off` when the host does not
+ * read it or the app does not run the Page, `You declined this` when the reader declined the read, and
+ * `Couldn't load this` when the read failed. The retry is a
+ * `Button` that calls `refetch()`.
+ *
+ * @example
+ * ```tsx
+ * <Await of={issues}>{(data) => <IssueRows rows={data.issues} />}</Await>
+ * ```
+ *
+ * @kitFeature page-data Listed only for an author whose host teaches `definePage`.
+ */
+export declare function Await<T>({ of, children, rows }: AwaitProps<T>): JSX.Element;

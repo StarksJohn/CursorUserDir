@@ -22,7 +22,7 @@ export interface PropertiesProps {
  * ```tsx
  * <Properties
  *   items={[
- *     { label: "Owner", value: "Peng Zheng" },
+ *     { label: "Owner", value: "Alice Example" },
  *     { label: "Status", value: <Status tone="success">On track</Status> },
  *     { label: "Due", value: "Oct 27, 2026" },
  *   ]}

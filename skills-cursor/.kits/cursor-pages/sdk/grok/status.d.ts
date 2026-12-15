@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode } from "react";
 /** The color of a status pill: a tone for a state, `neutral` for one that is neither good nor bad. */
 export type StatusTone = "success" | "warning" | "danger" | "accent" | "neutral";
 export interface StatusProps {

@@ -44,9 +44,9 @@ Metric { value: string; label: string; detail?: string; tone?: Tone }
 SegmentedOption<T extends string = string> { value: T; label: string; count?: number }
 
 ## Controls
-<Button> { label: string; onClick: () => void; variant?: ButtonVariant; disabled?: boolean } — `variant="primary"` fills the one action a row leads with; the rest stay on the quiet default.
+<Button> { label: string; onClick: () => unknown; variant?: ButtonVariant; disabled?: boolean; icon?: "arrow-up" | "calendar" | "play" | "plus" | "refresh" }
 <Checkbox> { label?: string; value: boolean; disabled?: boolean } — Shows recorded status; the viewer cannot tick it. Phrase copy as status ("as of…"), and edit the page when it changes.
-<Input> { label?: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: "text" | "number" }
+<Input> { label?: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: "text" | "number"; action?: ButtonProps }
 <Select<T extends string = string>> { label?: string; options: (T | SelectOption<T>)[]; value: T; onChange: (value: T) => void; placeholder?: string; disabled?: boolean }
 <Toggle> { label?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }
 ButtonVariant = "primary" | "quiet"

@@ -166,7 +166,7 @@ export type TableProps = {
  * </Card>
  * ```
  */
-export declare function Table({ headers, rows, columnAlign, rowTone, framed, striped, stickyHeader, style, emptyMessage, }: TableProps): JSX.Element;
+export declare function Table({ headers, rows, columnAlign, rowTone, framed, striped, stickyHeader, style, emptyMessage: ownEmptyMessage, }: TableProps): JSX.Element;
 export type TextWeight = "normal" | "medium" | "semibold" | "bold";
 export type TextProps = {
     children?: ReactNode;
@@ -312,11 +312,12 @@ export type CardVariant = "default" | "borderless";
 /**
  * Inline chevron SVG used by disclosure-style controls (collapsible cards,
  * expandable list items, etc.). Shared by `Card` and `todo-list.tsx` so
- * every disclosure in the canvas SDK uses the same glyph.
+ * every disclosure in the canvas SDK uses the same glyph. Typed here rather
+ * than re-exported, so the staged declarations import nothing from `internal/`.
  */
-export declare function CanvasChevron({ expanded }: {
+export declare const CanvasChevron: (props: {
     expanded: boolean;
-}): JSX.Element;
+}) => JSX.Element;
 export type CardProps = {
     children?: ReactNode;
     /** Default: bordered surface with radius; `borderless` removes both. */

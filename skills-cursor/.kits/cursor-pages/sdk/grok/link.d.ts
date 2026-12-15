@@ -9,9 +9,9 @@ export interface LinkButtonProps {
     href: string;
     /**
      * `button`, the default, is a full-width quiet pill, for "View" under a
-     * product or two side by side in a `Grid`; `text` is the words in the
-     * link color, for "Read more" under a paragraph or "See all" at a
-     * section's foot.
+     * product or two side by side in a `Grid`; `text` is the words alone,
+     * underlined like any link, for "Read more" under a paragraph or "See
+     * all" at a section's foot.
      */
     variant?: LinkButtonVariant;
     /** The site's own small mark (its favicon) before the words, as `asset:<name>`. */
@@ -20,7 +20,7 @@ export interface LinkButtonProps {
 /**
  * A link to the store's, the site's or the booking's own page, its words
  * ending in an arrow, after the site's mark when it has one: a quiet pill,
- * or the words alone in the link color. Opens in a new tab. No label or no
+ * or the words alone, underlined like any link. Opens in a new tab. No label or no
  * address draws nothing.
  *
  * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
@@ -35,7 +35,7 @@ export interface TextLinkProps {
     mark?: string;
 }
 /**
- * Linked words inside a line, in the link color and ending in an arrow,
+ * Linked words inside a line, underlined and ending in an arrow,
  * such as a `Properties` value ("Sold by" The Oblist) or a line under a
  * hero. Opens in a new tab. Without an address it is the words alone.
  *

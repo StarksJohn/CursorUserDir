@@ -16,6 +16,8 @@ export interface ImageProps {
      * (default), `cover` fills the box and crops. On a phone page, unset or
      * `cover` fills the box with the picture as it reads best: a product shot
      * on a plain backdrop is kept whole on that backdrop, and a photo crops.
+     * A picture kept whole in a box of another shape sits over its own
+     * blurred copy, so the box never shows bare bands beside it.
      */
     fit?: "contain" | "cover";
     /** The picture's width: a CSS width (`320`, `"50%"`). Unset, it spans the column and never exceeds it. */

@@ -5,7 +5,7 @@ export interface ReplyButtonProps {
     label: string;
     /** The text the reply is filled in with, when it should say more than the label. */
     reply?: string;
-    /** Same as `Button`'s: `primary` for the one option a row leads with. */
+    /** Same as `Button`'s: `primary` for the one option a section leads with. */
     variant?: ButtonVariant;
 }
 /**

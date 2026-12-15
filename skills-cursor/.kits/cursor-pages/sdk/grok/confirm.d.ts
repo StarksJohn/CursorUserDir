@@ -47,7 +47,7 @@ export interface ConfirmDetail {
 /**
  * A rare third button beside the confirm and Cancel, such as "Save and leave".
  * A question has two buttons; add this only when the flow cannot work without
- * a third answer. It takes the same pill as Cancel.
+ * a third answer. It takes the same button as Cancel.
  *
  * @kitFeature page-writes
  */
@@ -95,11 +95,16 @@ export interface ConfirmProps {
     dontAskAgain?: ConfirmDontAskAgain;
     /**
      * The answer itself. Return a promise to keep the question open, its
-     * confirm busy, until it settles. A rejection keeps it open with
-     * `failedText` so the reader can try again or cancel.
+     * confirm busy, until it settles and every write it sent has an outcome.
+     * A rejection, or any write it sent that did not go through, keeps it open
+     * with `failedText` so the reader can try again or cancel. A confirm
+     * pressed again sends only the writes that did not go through.
      */
     onConfirm: () => void | Promise<unknown>;
-    /** The line when the answer fails: what went wrong and what is unchanged. */
+    /**
+     * The line when the answer fails: what went wrong and what is unchanged.
+     * Left out, a page call that failed says why in the kit's words.
+     */
     failedText?: string;
     /** `inline` by default. */
     presentation?: ConfirmPresentation;
@@ -170,8 +175,11 @@ export declare function Confirm(props: ConfirmProps): JSX.Element | null;
  * ticked `dontAskAgain`, the press acts without asking, except for a
  * `destructive` intent, which always asks. `status` then shows the write in
  * the button's place: the button busy, a line once it landed, or what failed
- * with Try again, which repeats the write the reader confirmed without asking
- * again.
+ * with Try again. Try again does not ask again, and sends again only the
+ * writes that did not go through. A write the host does not run for a
+ * standing reason, such as a mobile app that does not run it yet, shows the
+ * reason without Try again. The button stays busy until every write its
+ * press sent has an outcome.
  *
  * @example
  * ```tsx

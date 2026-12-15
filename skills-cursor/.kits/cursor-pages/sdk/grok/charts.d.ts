@@ -1,4 +1,5 @@
 import { type JSX } from "react";
+import { type KitL10n } from "./kit-l10n.js";
 /**
  * Charts for the common shapes: neutral text, brand-colored data marks. Marks
  * take `useGrokTheme().dataviz`; every label, value, and tick stays on the
