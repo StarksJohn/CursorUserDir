@@ -1,0 +1,64 @@
+{
+  "name": "get_interaction_context",
+  "description": "Get prototype interaction data for a Figma node. Overview mode provides a compact summary of interactions in markdown, while detail mode enumerates every supported field in JSON. Both modes traverse the entire subtree of the provided node.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "nodeId": {
+        "description": "The ID of the node whose subtree to inspect.",
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          {
+            "type": "string",
+            "pattern": "^I\\d+[:-]\\d+(?:;\\d+[:-]\\d+)*$"
+          },
+          {
+            "type": "string",
+            "pattern": "^T\\d+[:-]\\d+(?:;\\d+[:-]\\d+){2}$"
+          }
+        ]
+      },
+      "fileKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The key of the Figma file to use. If the URL is provided, extract the file key from the URL. The given URL must be in the format https://figma.com/design/:fileKey/:fileName?node-id=:int1-:int2. The extracted fileKey would be `:fileKey`."
+      },
+      "mode": {
+        "default": "overview",
+        "description": "The output mode: overview for a compact summary, or detail for every supported field.",
+        "type": "string",
+        "enum": [
+          "overview",
+          "detail"
+        ]
+      },
+      "limit": {
+        "default": 100,
+        "description": "Maximum number of interaction occurrences to return. Defaults to 100; maximum 1000.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      }
+    },
+    "required": [
+      "nodeId",
+      "fileKey"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}
