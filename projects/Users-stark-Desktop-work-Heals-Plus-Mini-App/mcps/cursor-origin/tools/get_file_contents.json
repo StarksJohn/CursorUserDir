@@ -1,6 +1,6 @@
 {
   "name": "get_file_contents",
-  "description": "Read one path at a ref in an Origin-hosted repository. Files larger than the byte cap are truncated. A directory returns type dir and its immediate children as entries (name, path, type, sha, and size for files) instead of content; entries past the cap are dropped and truncated is set.",
+  "description": "Read one path at a ref in an Origin-hosted repository. Files larger than the byte cap are truncated. A file too large to return whole is refused unless startLine and endLine select a line range. Files past the streamed-read limit are refused even with a line range. A directory returns type dir and its immediate children as entries (name, path, type, sha, and size for files) instead of content; entries past the cap are dropped and truncated is set.",
   "arguments": {
     "type": "object",
     "properties": {
@@ -19,9 +19,11 @@
         "type": "string"
       },
       "startLine": {
+        "description": "1-based inclusive first line to read. Requires endLine.",
         "type": "number"
       },
       "endLine": {
+        "description": "1-based inclusive last line to read. Requires startLine.",
         "type": "number"
       }
     },
