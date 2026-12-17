@@ -1,0 +1,43 @@
+{
+  "name": "list_library_guidelines",
+  "description": "Use only when the user asks to find, review, or edit the guideline files of a Figma design library. List the files to find the names to pass to `get_library_guidelines`. Returns the resolved `version` and `files` with each filename (`name`) and byte size (`sizeBytes`). For `version: 'latest'`, also returns `versionToken` and `hasUnpublishedChanges`. Use latest when the user asks to inspect unpublished guidelines or edit the guideline files. Supports Figma Design (`/design/`). FigJam (`/board/`), Slides (`/slides/`), Specs (`/spec/`), and Figma Make (`/make/`) are unsupported.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "fileKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The key of the Figma file to use. If the URL is provided, extract the file key from the URL. The given URL must be in the format https://figma.com/design/:fileKey/:fileName?node-id=:int1-:int2. The extracted fileKey would be `:fileKey`. Only design files are supported: the URL must be a /design/ URL. /slides/, /board/, and /make/ URLs are not allowed."
+      },
+      "libraryKey": {
+        "description": "An enabled design-system library key. Omit it to use the guidelines of the library identified by `fileKey`.",
+        "type": "string",
+        "minLength": 1
+      },
+      "version": {
+        "description": "Use only without `libraryKey`. Defaults to 'published'. 'latest' includes unpublished changes and requires edit access to the library source file.",
+        "type": "string",
+        "enum": [
+          "published",
+          "latest"
+        ]
+      }
+    },
+    "required": [
+      "fileKey"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}
