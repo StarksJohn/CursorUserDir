@@ -26,8 +26,8 @@ export interface SuggestionsProps {
 }
 /**
  * NOT AVAILABLE unless your instructions name `Suggestions`. Each row is a
- * reply, which works only on a host that delivers replies; elsewhere the
- * rows render disabled.
+ * reply, which works only on a host that delivers replies; elsewhere it
+ * renders nothing.
  *
  * Where it is available: the page's last word, a quiet list of next steps,
  * each a row with its icon and a short sentence that fills the reader's

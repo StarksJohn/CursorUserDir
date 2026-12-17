@@ -12,7 +12,7 @@ export interface WatchCardProps {
 /**
  * NOT AVAILABLE unless your instructions name `WatchCard`. Its button is a
  * `ReplyButton`, which works only on a host that delivers replies; the
- * desktop and phone apps do not, so there the button renders disabled and
+ * desktop and phone apps do not, so there it renders nothing and
  * `WriteCanvas` refuses a page that imports it. Make the offer in text
  * instead (a `Callout` such as "Want me to keep an eye on these? Just ask.").
  *
@@ -23,4 +23,4 @@ export interface WatchCardProps {
  *
  * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
  */
-export declare function WatchCard(props: WatchCardProps): JSX.Element;
+export declare function WatchCard(props: WatchCardProps): JSX.Element | null;

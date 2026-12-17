@@ -1,0 +1,28 @@
+{
+  "name": "list_generative_plugins",
+  "description": "Lists the generative plugins created by the authenticated user in the selected plan. Returns each plugin's id, name, description, and owner, plus a nextCursor when more pages exist. Use the id with get_generative_plugin to read a plugin's source. Generative plugins are runnable tools that modify the canvas, distinct from shader effects and shader fills.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "cursor": {
+        "description": "Pagination cursor returned as nextCursor by a previous call. Omit to fetch the first page.",
+        "type": "string"
+      },
+      "planKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(team|organization)::\\d+$",
+        "description": "The key of the plan that owns the items to list. Use a plan key returned by whoami."
+      }
+    },
+    "required": [
+      "planKey"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}

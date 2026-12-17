@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from "react";
+import type { CSSProperties, JSX, ReactNode } from "react";
 import { type GrokTheme } from "./hooks.js";
 /** @kitUnlisted Only a host whose prompt lays out consumer pages teaches it. */
 export type LinkButtonVariant = "button" | "text";

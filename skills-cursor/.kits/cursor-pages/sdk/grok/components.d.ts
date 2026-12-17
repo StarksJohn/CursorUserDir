@@ -156,6 +156,13 @@ export interface ChecklistItem {
     done?: boolean;
     /** A note, e.g. a due time: right of the title, or under it on a phone. */
     meta?: string;
+    /**
+     * The own page of the thing the item names, such as where it is booked.
+     * The item's words are drawn as the link to it and open it in a new tab.
+     *
+     * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
+     */
+    href?: string;
 }
 export interface ChecklistProps {
     /** The items with their recorded status: `done` is ticked. */
@@ -183,6 +190,27 @@ export interface Row {
         label: string;
         tone?: Tone;
     };
+    /**
+     * The own page of the thing the title names, such as where it is booked
+     * or its timetable. The title is drawn as the link to it and opens it in
+     * a new tab, and so does the row's photo when it has one.
+     *
+     * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
+     */
+    href?: string;
+    /**
+     * A photo of the thing the title names, as `asset:<name>`: a small square
+     * at the row's end, so a place can be told from the ones beside it.
+     *
+     * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
+     */
+    image?: string;
+    /**
+     * What the photo shows; the title when unset.
+     *
+     * @kitUnlisted Only a host whose prompt lays out consumer pages teaches it.
+     */
+    alt?: string;
 }
 export interface RowsProps {
     rows: readonly Row[];

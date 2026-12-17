@@ -22,7 +22,7 @@ PageWidth = "column" | "wide" | "full"
 ## Quote, divider, code block, properties, pros and cons, status
 <Quote> { children?: ReactNode; cite?: string }
 <Divider> {}
-<CodeBlock> { children: string; maxHeight?: number }
+<CodeBlock> { children: string; language?: string; maxHeight?: number }
 <Properties> { items: PropertyItem[] }
 <ProsCons> { pros: ListItem[]; cons: ListItem[]; prosHeading?: string; consHeading?: string }
 <Status> { tone?: StatusTone; children: ReactNode }

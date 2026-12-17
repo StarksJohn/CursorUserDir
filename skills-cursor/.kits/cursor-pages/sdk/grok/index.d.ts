@@ -54,6 +54,9 @@ export { Scatter } from "./scatter.js";
 /** Heatmaps: a matrix of rows by columns, and a calendar of one square per day. */
 export type { CalendarDay, CalendarHeatmapProps, HeatmapProps } from "./heatmap.js";
 export { CalendarHeatmap, Heatmap } from "./heatmap.js";
+/** Places on a street map: numbered, color-coded pins with popups, fitted to show them all, with the tapped pin reported to the page. */
+export type { MapMarker, MapViewProps } from "./map-view.js";
+export { MapView } from "./map-view.js";
 /** A 2×2 matrix and a Venn of two or three sets. */
 export type { Matrix2x2Props, MatrixAxes, MatrixPoint, VennProps, VennSet, } from "./diagrams-simple.js";
 export { Matrix2x2, Venn } from "./diagrams-simple.js";
