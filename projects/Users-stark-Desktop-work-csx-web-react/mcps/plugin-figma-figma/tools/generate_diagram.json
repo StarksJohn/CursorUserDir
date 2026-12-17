@@ -22,30 +22,21 @@
         "type": "string",
         "description": "A description of what the user is trying to accomplish with this tool call. Important: Do not add extraneous information other than what the user provides."
       },
-      "planKey": {
-        "type": "string",
-        "minLength": 1,
-        "pattern": "^(team|organization)::\\d+$",
-        "description": "The team or organization key (e.g. \"team::1234567890\" or \"organization::1234567890\"). Use the `key` field verbatim from one of the user's plans. If the user has more than one plan, ask which one to use before calling."
-      },
-      "savePlanKey": {
-        "description": "Optional. Indicates whether to use the same plan for future generations. Do not provide this parameter unless the user specifically requests it, and a planKey is also provided.",
-        "type": "boolean"
-      },
       "useArchitectureLayoutCode": {
         "description": "Optional. To generate a diagram using the software architecture layout, pass the code from the architecture-diagram-instructions resource. Omit this parameter for standard diagrams.",
         "type": "string"
       },
       "fileKey": {
-        "description": "Optional. The key of an existing FigJam file to add the diagram to. Extract from a Figma URL like figma.com/board/{fileKey}/... When provided, the diagram is placed directly in this file instead of creating a new one. The user must have edit access to the file.",
         "type": "string",
         "minLength": 1,
-        "pattern": "^[0-9a-zA-Z]{22,128}$"
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The key of the FigJam file to add the diagram to. Extract from a Figma URL like figma.com/board/{fileKey}/... A `/design/...` URL is NOT a FigJam file — do not call this tool with a design fileKey. The user must have edit access to the file. If the user doesn't provide a FigJam file, create one with create_new_file first."
       }
     },
     "required": [
       "name",
-      "mermaidSyntax"
+      "mermaidSyntax",
+      "fileKey"
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": false
