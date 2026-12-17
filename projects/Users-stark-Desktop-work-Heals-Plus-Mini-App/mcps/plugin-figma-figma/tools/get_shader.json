@@ -1,0 +1,32 @@
+{
+  "name": "get_shader",
+  "description": "Reads a shader effect or shader fill by id, returning its name, description, owner, type, version, and a manifest of its source files as { filename, bytes, uri }. Owner is the authenticated user's email for their shaders, figma for first-party shaders, or the creator's handle otherwise. Read each file's contents from its uri as an MCP resource. Only set includeSource to true to add source to each file when the MCP client cannot read MCP resources. Pass an optional version (full 40-character commit SHA) to read a specific build; it defaults to the latest. For your own shaders, take the id from list_shaders. For an unpublished shader someone else created, pass its id and full version, for example from a list_file_shaders entry with published: false; this works only if you are a member or guest of the plan that owns it, and only its creator can read the latest. For published shaders, or shaders whose plan you are not in, read the source URIs list_file_shaders returns.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The id of the resource to read, from the matching list tool or, for an unpublished shader used in a file, a list_file_shaders entry with published: false."
+      },
+      "version": {
+        "description": "Optional full 40-character commit SHA. Defaults to the latest built version. Pass the full SHA to read a build someone else created.",
+        "type": "string"
+      },
+      "includeSource": {
+        "default": false,
+        "description": "Include each file's source directly in the tool result, up to 100 files and 1,000,000 cumulative bytes. The result reports which limit caused truncation. Leave this false unless the MCP client cannot read MCP resources.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}
