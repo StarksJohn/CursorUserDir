@@ -2,7 +2,7 @@
 name: ask-mac
 description: >-
   私有 Mac 系统恢复与专项排障入口。仅在用户显式使用 /ask-mac 或 @ask-mac，
-  或明确要求恢复 MAC 工作区历史、继续 VPN/代理/Cursor/Codex 等跨会话排障时使用。
+  或明确要求恢复 Mac 系统历史、继续 VPN/代理/Cursor/Codex 等跨会话排障时使用。
   普通独立 macOS 问题不加载整份私有恢复上下文。
 ---
 
@@ -25,28 +25,26 @@ description: >-
 
 ## 目的
 
-本 skill 是 **MAC 系统问题** 在 Cursor 侧的默认入口，用于在新会话或跨工具切换时把任务拉回 MAC 工作区事实与最小必要上下文。
+本 skill 是 **MAC 系统问题** 在 Cursor 侧的默认入口，用于在新会话或跨工具切换时把任务拉回 Mac 系统事实与最小必要上下文。
 
-- **恢复项目上下文**：新 chat 优先读取 `MAC系统相关问题解决方案.md`，把既有结论、未完成事项、路径与操作记录拉回当前上下文。
+- **恢复项目上下文**：新 chat 优先读取 `~/.codex/skills/mac/MAC系统相关配置.md`，把既有结论、未完成事项、路径与操作记录拉回当前上下文。
 - **统一入口行为**：Cursor 输入 `/ask-mac` 与 Cursor 内 Codex 插件输入 `/mac` 时，必读顺序、上下文边界、活跃需求解释、输出口径保持一致。
 - **收敛任务范围**：区分硬件/系统问题、维修/回收、Apple 官方信息、VPN/代理/Git 网络、Cursor/Codex 配置、文档更新等场景，按最小必要上下文推进。
 - **路由专项能力**：若任务指向其它 ask、command、skill、BMAD、网页读取或图片资源，先补齐依赖文件，再执行。
 - **合并待办来源**：除用户输入框外，本文件「当前活跃需求」及 Codex 对照入口 `/mac` 中未注释的「当前活跃需求」条目，均视为本轮须覆盖的验收范围；用户明确裁剪范围时以用户裁剪为准。
-- **沉淀可复用结论**：需要长期保留的结论优先更新 `MAC系统相关问题解决方案.md`，不要新建零散 Markdown。
+- **沉淀可复用结论**：需要长期保留的结论统一更新 `~/.codex/skills/mac/MAC系统相关配置.md`，不要新建零散 Markdown。
 
 ## 何时使用
 
 - 用户显式使用 `/ask-mac` 或 `@ask-mac`。
-- 用户明确要求恢复 MAC 工作区历史、继续受保护待办，或复用既有 VPN/代理/Cursor/Codex 排障状态。
+- 用户明确要求恢复 Mac 系统历史、继续受保护待办，或复用既有 VPN/代理/Cursor/Codex 排障状态。
 - 单纯提及 macOS、路径或工作区不触发本私有恢复入口；普通独立问题直接按当前事实处理。
 
-## 工作区与本 skill 路径
+## 共享配置与入口路径
 
 | 用途 | Windows | macOS |
 |------|---------|--------|
-| MAC 工作区根 | `D:\work\MAC` | `/Users/<你的用户名>/Desktop/work/MAC`（当前 Mac：`/Users/stark/Desktop/work/MAC`） |
-| 项目上下文恢复文件 | `D:\work\MAC\MAC系统相关问题解决方案.md` | `/Users/<你的用户名>/Desktop/work/MAC/MAC系统相关问题解决方案.md`（当前 Mac：`/Users/stark/Desktop/work/MAC/MAC系统相关问题解决方案.md`） |
-| README | `D:\work\MAC\README.md` | `/Users/<你的用户名>/Desktop/work/MAC/README.md` |
+| 唯一 Mac 配置基线 | `%USERPROFILE%\.codex\skills\mac\MAC系统相关配置.md` | `~/.codex/skills/mac/MAC系统相关配置.md` |
 | 本 Cursor skill | `%USERPROFILE%\.cursor\skills\ask-mac\SKILL.md` | `/Users/<你的用户名>/.cursor/skills/ask-mac/SKILL.md` |
 | Codex 对照 skill | `%USERPROFILE%\.codex\skills\mac\SKILL.md` | `/Users/<你的用户名>/.codex/skills/mac/SKILL.md` |
 | ask 模板 | `C:\Users\Stark8964911\.claude\ask\ask.md` | `/Users/stark/.claude/ask/ask.md` |
@@ -55,7 +53,7 @@ description: >-
 | Codex 配置与 skills 根 | `%USERPROFILE%\.codex` | `/Users/<你的用户名>/.codex`（当前 Mac：`/Users/stark/.codex`） |
 | Codex 全局规则 | `%USERPROFILE%\.codex\AGENTS.md` | `/Users/<你的用户名>/.codex/AGENTS.md`（当前 Mac：`/Users/stark/.codex/AGENTS.md`） |
 
-若用户明确给出 fork、分支工作区或临时路径，以用户指定路径为准；否则按上表定位。下文 `{workspace}` 均指当前 IDE 实际打开的 MAC 工作区根；不要把用户目录下的 `.cursor`、`.codex` 或 `.claude` 路径误当成工作区根。
+两个入口均读取并维护上表的唯一 Mac 配置基线，不依赖当前工作目录。历史仓库只供追溯。若文件缺失，先恢复 Codex 的 mac 技能目录，不在 Cursor 侧创建副本。
 
 ## 图片资源路径
 
@@ -63,13 +61,13 @@ description: >-
 
 ## 新会话必读顺序（恢复上下文）
 
-新 chat 或首次进入 MAC 工作区任务时，按以下顺序读取；已在当前 chat **实际 Read 成功**的文件可不重复读，但不能只凭文件名、打开标签页、历史摘要或用户粘贴片段假设已加载。
+新 chat 或首次进入 Mac 系统任务时，按以下顺序读取；已在当前 chat **实际 Read 成功**的文件可不重复读，但不能只凭文件名、打开标签页、历史摘要或用户粘贴片段假设已加载。
 
 1. **本 skill**：入口目标、路径规则、路由、上下文门禁与「当前活跃需求」。
 2. **Codex 对照 skill（存在则读）**：**Windows** `%USERPROFILE%\.codex\skills\mac\SKILL.md` / **macOS** `/Users/<你的用户名>/.codex/skills/mac/SKILL.md`，用于核对 `/ask-mac` 与 `/mac` 的必读顺序、上下文门禁与活跃需求解释是否一致。
 3. **ask 模板**：**Windows** `C:\Users\Stark8964911\.claude\ask\ask.md` / **macOS** `/Users/stark/.claude/ask/ask.md`。
-4. **MAC 工作区上下文恢复文件**：`{workspace}/MAC系统相关问题解决方案.md`。新 chat 必读；文件较长时先读目录、最近章节与当前任务相关章节，文件较短时读全文。
-5. **项目锚点（存在且相关时读）**：`{workspace}/README.md`、`{workspace}/AGENTS.md`、`{workspace}/.cursor/rules/project-context.mdc`、日志或配置说明等。
+4. **唯一 Mac 配置基线**：按上表读取 `~/.codex/skills/mac/MAC系统相关配置.md`。先看相关章节和最近的验证记录，区分历史记录和现场运行状态。
+5. **现场证据**：按任务核对目标设备、实际配置、日志与用户指定的项目规则。
 6. **任务直接相关文件与素材**：用户输入框或两侧「当前活跃需求」引用的截图、网页、票据、命令输出、配置文件、日志文件、同目录图片。
 7. **最新外部事实**：维修政策、Apple 官方说明、回收平台规则、门店营业信息、价格、工具文档、网络服务状态等可能变化的信息，必须基于当天联网核对后再下结论。
 
@@ -77,7 +75,7 @@ description: >-
 
 ## 当前 chat 上下文加载门禁（必读）
 
-- **入口恢复自检**：通过 `/ask-mac` 进入后，执行任务前须已实际读取本 `SKILL.md`、Codex 对照 `SKILL.md`、ask 模板、`{workspace}/MAC系统相关问题解决方案.md` 或已明确缺失。
+- **入口恢复自检**：通过 `/ask-mac` 进入后，执行任务前须已实际读取本 `SKILL.md`、Codex 对照 `SKILL.md`、ask 模板、`~/.codex/skills/mac/MAC系统相关配置.md` 或已明确缺失。
 - **双入口一致性自检**：若 `/ask-mac` 与 `/mac` 的路径表、必读顺序、路由或活跃需求解释出现冲突，以更具体、更新且更贴近当前工作区的条目为准，并在最终回复说明取舍。
 - **活跃需求合并**：把用户输入框任务、本 Cursor skill 与 Codex 对照 skill 的「当前活跃需求」未注释条目合并为本轮验收范围；用户明确裁剪范围时，以用户裁剪为准。
 - **任务相关文件自检**：列出本步必须依赖的文件或素材（截图、网页、日志、配置、解决方案章节、命令输出等），逐项判断是否已在当前 chat 读取；未读则先按精确路径读取。
@@ -99,15 +97,9 @@ description: >-
 | 需要浏览器自动化读取页面 | `chrome-devtools` 可用时按全局 MCP 规则执行 |
 | 代码审查或专项工作流 | 对应 `code-review` / `bmad-*`，先补读 skill 及依赖 |
 
-## 当前 Mac VPN / 代理优先级（2026-08-11 复核）
+## 网络与代理复核
 
-1. Cursor、Cursor 内 Codex 插件、`/Applications/Codex.app`、Git 的统一 HTTP(S) 入口是 `127.0.0.1:4782`；路由脚本为 `/Users/stark/.local/libexec/cursor-vpn-proxy-router.py`，LaunchAgent 为 `/Users/stark/Library/LaunchAgents/com.stark.cursor-vpn-proxy-router.plist`。
-2. `4782` 优先使用 Clash Verge mixed HTTP/SOCKS 代理 `127.0.0.1:7897`，并以目标 HTTPS `CONNECT` 成功作为可用判据；Clash 不可用时改走当前 macOS 系统路由。PrivateVPN 连接并以 `utun*` 接管默认公网路由时，系统回退自然经过 PrivateVPN；两个 VPN 都未连接时则普通直连。
-3. 持久控制点统一为 `4782`：Cursor 使用 `http.proxy = http://127.0.0.1:4782` / `http.proxySupport = override`，Git 全局 `http.proxy` 与 GUI `launchctl` 的 `HTTP_PROXY` / `HTTPS_PROXY` 使用同一地址；为覆盖 Chrome 等 GUI 应用，`Wi-Fi` 与“深圳办公室 VPN”的 HTTP/HTTPS 系统代理也启用为 `127.0.0.1:4782`，SOCKS 关闭，私网地址保留 bypass。无需依赖 Clash 自己的 System Proxy 开关。
-4. 终端层由 `~/.zprofile`、`~/.zshrc`、`~/.profile`、`~/.bashrc` 显式设置大小写 `HTTP_PROXY/HTTPS_PROXY = http://127.0.0.1:4782`，`~/.bash_profile` 从 `~/.profile` 继承；清除 `ALL_PROXY`，并在 `NO_PROXY/no_proxy` 中保留精确主机 `192.168.99.29` 和私网网段，确保新开的 macOS Terminal、Cursor 集成终端、zsh 和 bash 使用同一逻辑且深圳内网继续经 `ppp0`。
-5. `/Users/stark/.cursor/scripts/sync-gui-proxy-env.sh` 先写 GUI 环境再启动并等待路由器，以消除登录启动竞态；它只能同步外部 GUI 环境，禁止修改 Cursor/Codex 签名 App 包内的 `Info.plist`。修改配置后须完全退出并重开 Cursor/Codex，让现有进程继承新环境。
-6. 验收必须包含 `7897/4782` 监听、`route -n get 1.1.1.1`、`4782` 正常与故障回退、清空继承环境的新 zsh/bash 登录与非登录 shell、公网/深圳内网/Git 实际请求、Cursor/Codex 到 `4782` 的真实连接、Codex app-server `model/list`，以及 Cursor/Codex 的 `codesign` / `spctl` 结果。两个 VPN 都关闭时，本机 `4782` 仍存在，但对外应为普通直连；运行时端口、路由和模型列表仍需现场复核。
-7. Cursor `3.15.6` 不接受 OpenAI Codex 的 Secondary Side Bar 容器；本机兼容扩展 `/Users/stark/.cursor/extensions/stark-local.codex-cursor-compat-1.0.0` 会把 Codex 固定到 Activity Bar、重映射原生打开命令，并在 OpenAI 扩展更新后重新修正扩展清单和清除对应用户扩展缓存。不得通过修改 `/Applications/Cursor.app` 处理此问题。
+按共享基线的「网络、双 VPN 与代理分层」与「快速复核（网络及 PS5）」定位。先核对当前网络服务、代理监听、有效路由与应用配置，再分别验证公网、内网、Git 和目标应用。旧版本的端口、VPN 状态和签名结果仅供定位。不要修改已签名应用包。长期变更只写回共享基线。
 
 ## 执行工作流
 
@@ -117,7 +109,7 @@ description: >-
 4. 判断任务类型：Mac 硬件/系统、维修/回收、Apple 官方政策、VPN/代理/Git 网络、Cursor/Codex 配置、网页读取、文档沉淀。
 5. 扩大范围前，先指向最相关的文件或 skill；需子 skill、BMAD、图片、网页或模板时，先补读依赖。
 6. 依赖最新外部事实时先联网查证，再给判断；输出中区分用户材料事实、联网核验事实、归纳建议与风险判断。
-7. 需长期保留的结论优先更新 `MAC系统相关问题解决方案.md`，而非仅留在对话中。
+7. 将可复用且已验证的结论更新到共享基线的对应章节，避免重复维护。
 
 ## 输出约定
 

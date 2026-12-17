@@ -16,7 +16,7 @@ description: >-
 ## 项目路径
 
 - Windows：`D:\work\星际战士2`
-- Mac 基线文档（详细事实）：`/Users/stark/Desktop/work/MAC/MAC系统相关配置.md`，「PS5 联网游戏网关（替代 UU）」一节
+- Mac 基线文档（详细事实）：`~/.codex/skills/mac/MAC系统相关配置.md`，「PS5 联网游戏网关（替代 UU）」一节
 - 本技能（稳定结论、流程、事件索引）：`/Users/stark/.cursor/skills/ask-星际战士2/SKILL.md`
 
 ## 输入格式
