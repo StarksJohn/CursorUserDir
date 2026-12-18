@@ -134,12 +134,17 @@
             "minLength": 1
           },
           "createLayer": {
-            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
+            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use componentGuid or nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
             "type": "boolean",
             "const": true
           },
           "nodeId": {
             "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6): imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "componentGuid": {
+            "description": "Backing CODE_COMPONENT GUID for an existing code layer in a Design file, from a prior import or .figma/entity_refs.json: imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer or nodeId. Omit for a standalone Figma Code file.",
             "type": "string",
             "pattern": "^\\d+[:-]\\d+$"
           }
@@ -165,12 +170,17 @@
             "minLength": 1
           },
           "createLayer": {
-            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
+            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use componentGuid or nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
             "type": "boolean",
             "const": true
           },
           "nodeId": {
             "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6): imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "componentGuid": {
+            "description": "Backing CODE_COMPONENT GUID for an existing code layer in a Design file, from a prior import or .figma/entity_refs.json: imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer or nodeId. Omit for a standalone Figma Code file.",
             "type": "string",
             "pattern": "^\\d+[:-]\\d+$"
           }
