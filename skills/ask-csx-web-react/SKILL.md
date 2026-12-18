@@ -67,6 +67,7 @@ description: >-
 
 ## 最新待继续问题（不要修改这部分的子内容）
 - 我负责当前项目的前端开发,不负责 后端API 和 部署运维的开发;
+<!-- - 找到 Chrome 浏览器里打开的 ` ` 页面  对应在当前项目里的文件, -->
 <!-- - 借鉴`/Users/stark/.codex/skills/csx-web-react/SKILL.md`和当前项目状态,更新当前skill -->
 <!-- - 新 chat 执行 `/csx-web-react` 后，先执行用户输入框里的具体任务；没有具体任务时，根据项目配置和源码恢复最小必要上下文 -->
 <!-- - 为什么 skill里还有类似如图这种带日期的聊天流水内容? 把 skill 和技术文档以及`/Users/stark/Desktop/work/csx-web-react/README.md`里 的 和 `2026` 相关的带日期的聊天流水内容沉淀成 既定事实,以后不要再新增 对话流水内容 -->
