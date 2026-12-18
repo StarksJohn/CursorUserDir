@@ -226,8 +226,9 @@ description: >-
     9. 本任务默认不安装到任何 Android 设备。最终回复必须明确写“未安装到设备”。不得用 `adb install` 安装 AAB。只有用户在本轮消息里另外明确要求安装时，才用 bundletool 从本次已校验 AAB 生成 APKs 后安装 `com.healshealthcare.healspass`，并报告设备序列号、安装和启动结果。
     10. 最终报告目标包名、改前/改后 versionName / versionCode、Gradle 任务（必须是 `bundleProdRelease`）、AAB 内的 ABI（必须是 `armeabi-v7a` 与 `arm64-v8a`，且没有 `x86` / `x86_64`）、AAB 路径 / 大小 / SHA-256、签名校验、是否改了共用 `defaultConfig`、versionCode 取秒级 Unix 时间戳、New Arch 仍为 ON，以及未覆盖范围（默认未安装、未上 Google Play / 未提审、未做 16KB 改造）。除非用户明确要求，不安装、不提交、不 push、不提审；完成产物和验证后，仅把新增或变化的通用工程 / 环境 / 发布事实更新到项目 `README_stark.md`，不写单次状态流水或秘密。 -->
 
-<!-- - figma-to-rn-toolkit 相关:
-  - 请读取 `https://www.figma.com/design/Wa0Oa4oeMTy5H2Tk32ooqb/CSM?node-id=17126-28544&m=dev` 这个 Figma URL 的所有节点信息, 在 Windows `D:\work\RN\csx-mobile-upgrade\src\pages\Diagnosis\DiagnosisPage.tsx` / Mac `/Users/<你的用户名>/Desktop/work/RN/csx-mobile/src/pages/Diagnosis/DiagnosisPage.tsx` 页面 的 2018行 ,根据页面的代码风格和项目结构,设计实现 `React Native` 组件代码
+- figma-to-rn-toolkit 相关:
+  - 如果我让你读取 某个 Figma URL 的节点数据和所有子节点数据 来进行布局时,请保证 你的设计实现 要和当前项目代码风格一致,你要匹配当前项目的代码风格（命名规范、目录组织、import 顺序等）,项目结构和技术栈,尽量复用当前项目中已有的公共组件和工具函数,尽量使用当前项目里一致的样式方案（Tailwind CSS / 现有本地组件等）
+  <!-- - 请读取 `https://www.figma.com/design/Wa0Oa4oeMTy5H2Tk32ooqb/CSM?node-id=17126-28544&m=dev` 这个 Figma URL 的所有节点信息, 在 Windows `D:\work\RN\csx-mobile-upgrade\src\pages\Diagnosis\DiagnosisPage.tsx` / Mac `/Users/<你的用户名>/Desktop/work/RN/csx-mobile/src/pages/Diagnosis/DiagnosisPage.tsx` 页面 的 2018行 ,根据页面的代码风格和项目结构,设计实现 `React Native` 组件代码
     - 要求：
       - 匹配当前项目的代码风格（命名规范、目录组织、import 顺序等）
       - 复用项目中已有的公共组件和工具函数
