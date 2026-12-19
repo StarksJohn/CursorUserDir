@@ -68,6 +68,7 @@ description: >-
 ## 最新待继续问题（不要修改这部分的子内容）
 - 我负责当前项目的前端开发,不负责 后端API 和 部署运维的开发;
 <!-- - 找到 Chrome 浏览器里打开的 ` ` 页面  对应在当前项目里的文件, -->
+<!-- - 点击 http://localhost:3000/display-screen-config/SelfServiceVerticalScreen/  页面的 图 1 区域后, 进入 https://www.figma.com/design/AyPRoZwzHOn1IkXlz1WYTC/CSX?node-id=25136-8752&m=dev  这个 医生选择的 页面, 页面每次加载后以及页面里 每隔 5 秒, 都要请求 api/AppointmentQueueData/GetCallNumberScreenPageSettingAsync 和 api/AppointmentQueueData/GetQueueNewPatientListAsync ; 其中 如图 ![img_200659.png](img_200659.png) 组件复用 http://localhost:3000/display-screen-config/SelfServiceVerticalScreen/  页面的通用组件,  如图 ![img_200659.png](img_200659.png) 组件里的子组件的显示逻辑, 根据 api/AppointmentQueueData/GetCallNumberScreenPageSettingAsync  返回的数据决定 ;这个新页面的 背景的显示逻辑 和 http://localhost:3000/display-screen-config/SelfServiceVerticalScreen/  页面 一致; -->
 <!-- - 借鉴`/Users/stark/.codex/skills/csx-web-react/SKILL.md`和当前项目状态,更新当前skill -->
 <!-- - 新 chat 执行 `/csx-web-react` 后，先执行用户输入框里的具体任务；没有具体任务时，根据项目配置和源码恢复最小必要上下文 -->
 <!-- - 为什么 skill里还有类似如图这种带日期的聊天流水内容? 把 skill 和技术文档以及`/Users/stark/Desktop/work/csx-web-react/README.md`里 的 和 `2026` 相关的带日期的聊天流水内容沉淀成 既定事实,以后不要再新增 对话流水内容 -->
