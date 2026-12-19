@@ -1,6 +1,6 @@
 {
   "name": "send_code_to_figma",
-  "description": "Import runnable local app to Figma Code. Load figma-code-workflows first. Blank /design/ or /make/ (not native shapes). Finish code/Figma edits; first call must omit upload (not a local path). Background setup. GitHub/GitLab/Azure URL.",
+  "description": "Import a runnable app into /design/ or /make/ (no native shapes). Load figma-code-workflows first. Finish code/Figma edits before import. Omit upload on the first call. Background setup. Git repos & git push.",
   "arguments": {
     "type": "object",
     "properties": {
@@ -187,6 +187,44 @@
         },
         "required": [
           "url"
+        ],
+        "additionalProperties": false
+      },
+      "git": {
+        "description": "Work on this target with your own git client instead of uploading. Cannot be combined with upload, github or repairFrom.",
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "ingest"
+            ],
+            "description": "open returns a short-lived HTTPS remote and credential for this target. ingest applies what you pushed to its push branch."
+          },
+          "createLayer": {
+            "description": "With open, set to true to create a new code layer in a Design file; never pass false. Ingest then uses the returned nodeId. Omit for a standalone Figma Code file.",
+            "type": "boolean",
+            "const": true
+          },
+          "nodeId": {
+            "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6). Use instead of createLayer or componentGuid. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "componentGuid": {
+            "description": "Backing CODE_COMPONENT GUID for an existing code layer in a Design file, from a prior import or .figma/entity_refs.json. Use instead of createLayer or nodeId. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "commit": {
+            "description": "With ingest, the full SHA of the commit you just pushed, as printed by the command (git rev-parse HEAD). Figma applies only that commit and refuses the ingest if the push branch has moved.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          }
+        },
+        "required": [
+          "action"
         ],
         "additionalProperties": false
       }
