@@ -66,7 +66,7 @@ Your rule content here...
 | Field | Type | Description |
 |-------|------|-------------|
 | `description` | string | What the rule does (shown in rule picker) |
-| `globs` | string | File pattern - rule applies when matching files are open |
+| `globs` | string | File pattern, or several separated by commas - rule is added when the agent reads a matching file |
 | `alwaysApply` | boolean | If true, applies to every session |
 
 ---
