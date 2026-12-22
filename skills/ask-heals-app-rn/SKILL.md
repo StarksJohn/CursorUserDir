@@ -99,7 +99,7 @@ description: >-
 ## 当前活跃需求(不要修改这部分的子内容)
 <!-- - 借鉴`/Users/stark/.codex/skills/csx-web-react/SKILL.md`,优化当前skill,让每次执行完当前项目相关的任务后,先判断是否需要在当前skill里或者相关文档里更新项目的最新状态和下一步需要做的任务列表,以及沉淀项目的事实,如果需要,再这么做;用于新chat里恢复上下文 -->
 <!-- - /code-review :  对当前项目未 commit 的文件进行 code review , 目标 `1.2.3`, 直接解决发现的问题, 直到没有问题;  -->
-<!-- - 再帮我用英文(只需要写出改动了哪些功能,解决了什么问题)总结下当前项目里所有未 commit 文件的 git commit message,然后带上 clickup  的 任务 ID , 比如 ` https://app.clickup.com/t/8553538/TECH-9530?comment=1100750000608968 `, 然后帮我 commit+push   -->
+<!-- - 再帮我用英文(只需要写出改动了哪些功能,解决了什么问题)总结下当前项目里所有未 commit 文件的 git commit message,然后带上 clickup  的 任务 ID , 比如 ` https://app.clickup.com/t/8553538/TECH-9566?comment=1100750000615016 `, 然后帮我 commit+push   -->
 <!-- - /code-review 深度审查 : 目标 `1.2.5`, PR `` , commit `` -->
 <!-- - $code-review-codex 深度审查 :  目标 `1.2.5`, PR `` , commit `` -->
 <!-- - 我已经把 `1.2.3` 分支合并到了当前分支,你检查下有没有问题,能否push -->

@@ -44,8 +44,8 @@ Common setting categories:
 - **Editor**: `editor.fontSize`, `editor.tabSize`, `editor.wordWrap`, `editor.formatOnSave`
 - **Workbench**: `workbench.colorTheme`, `workbench.iconTheme`, `workbench.sideBar.location`
 - **Files**: `files.autoSave`, `files.exclude`, `files.associations`
-- **Terminal**: `terminal.integrated.fontSize`, `terminal.integrated.shell.*`
-- **Cursor-specific**: Settings prefixed with `cursor.` or `aipopup.`
+- **Terminal**: `terminal.integrated.fontSize`, `terminal.integrated.defaultProfile.*`
+- **Cursor-specific**: Settings prefixed with `cursor.`
 
 ### Step 3: Update the Setting
 
@@ -97,7 +97,7 @@ If user says "use dark theme" or "change my theme":
    - User settings (what this skill covers): Apply globally to all projects
    - Workspace settings (`.vscode/settings.json`): Apply only to the current project
 
-5. **Commit Attribution**: When the user asks about commit attribution, clarify whether they want to edit the **CLI agent** or the **IDE agent**. For the CLI agent, modify `~/.cursor/cli-config.json`. For the IDE agent, it is controlled from the UI at **Cursor Settings > Agent > Attribution** (not settings.json).
+5. **Commit Attribution**: When the user asks about commit attribution, clarify whether they want to edit the **CLI agent** or the **IDE agent**. For the CLI agent, modify `~/.cursor/cli-config.json`. For the IDE agent, it is controlled from the UI at **Cursor Settings > Source Control > Attribution** (not settings.json).
 
 ## Common User Requests → Settings
 
