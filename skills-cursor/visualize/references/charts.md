@@ -11,7 +11,7 @@ Do not hand-author static SVG chart marks.
 Without the marker `d3` is `undefined` and `chart.frame` and `chart.band` throw. Never write a script `src` or a CDN URL. The runtime provides every module of the d3 umbrella except d3-fetch. The network loaders (`d3.csv`, `d3.json`) do not exist, and no geodata ships with the runtime; embed all data.
 ## Supported API
 - `chart.draw(node, paint)`: observes size and calls `paint({ width, height })`.
-- `chart.frame(node, options)`: sets ranges, axes, and grids. Accepts scales, margins, `xTicks`/`yTicks` counts, `xTickValues`/`yTickValues`, formats, `xLabel`/`yLabel`, `xAxis: false`/`yAxis: false`, `xGrid`/`yGrid`. Returns `null` before useful size. Scales include margins.
+- `chart.frame(node, { x, y, ...options })`: sets ranges, axes, and grids. `x` and `y` are the scales. Accepts `margin`, `xTicks`/`yTicks` counts, `xTickValues`/`yTickValues`, formats, `xLabel`/`yLabel`, `xAxis: false`/`yAxis: false`, `xGrid`/`yGrid`. Returns `null` before useful size. Scales include margins.
 - `chart.band(domain, range?)`: D3 band scale with `chart.BAND_PADDING`.
 - `chart.labelMargin(labels) → number`: safe category-label margin.
 - `chart.DEFAULT_MARGIN`, `chart.GRID_PAD`, `chart.BAND_PADDING`, `chart.BAR_MAX` (32), `chart.BAR_GAP` (4).
@@ -19,6 +19,23 @@ Without the marker `d3` is `undefined` and `chart.frame` and `chart.band` throw.
 ## Cartesian structure
 One `.vis-column` holds `figure.vis-chart-figure`, the D3 marker, and one behavior script. Inside the figure, put one `.vis-chart-meta` (with `.vis-chart-meta-copy`: `h3` title, then one short muted metric label) immediately before `svg.vis-chart[role="img"]`.
 The host supplies responsive height, margins, grids on the quantitative axis, stroke widths, and type sizes. In `chart.draw`: clear, create scales, frame, then draw.
+
+```js
+const root = document.getElementById("checkout-speed"); // the id of your root element
+const node = root.querySelector("svg.vis-chart");
+chart.draw(node, () => {
+  const svg = d3.select(node);
+  svg.selectAll("*").remove();
+  const x = d3.scaleUtc().domain(d3.extent(rows, (d) => d.date));
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.value)]).nice();
+  const frame = chart.frame(node, { x, y, yLabel: "Seconds" });
+  if (!frame) return;
+  const line = d3.line().x((d) => frame.x(d.date)).y((d) => frame.y(d.value));
+  svg.append("path").datum(rows).attr("class", "vis-line vis-data-series vis-blue").attr("d", line);
+});
+```
+
+Append marks to `svg`, the D3 selection. A `g` that `chart.frame` adds is a shifted axis.
 ## Choose the chart
 - One current value: `.vis-card.vis-stat-card`, never a one-bar chart. One ratio against a limit: `.vis-gauge` or a linear meter, not a two-slice pie.
 - Compare magnitude: bars; ranked categories: horizontal bars, descending. Two-dimensional grid: heatmap.

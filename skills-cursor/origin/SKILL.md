@@ -1,10 +1,11 @@
 ---
 name: origin
 description: >-
-  Install, sign in, update, or repair the origin CLI for repos hosted on Grok
-  Build (origin.cursor.com). Use when the CLI is missing or outdated, git
-  push/pull fails to authenticate against origin.cursor.com, or the user asks to
-  set up, clone, or configure Grok Build-hosted repos.
+  Install, sign in, update, repair, or use the origin CLI for Grok Build Origin
+  (origin.cursor.com). Use when the CLI is missing or outdated, git push/pull
+  fails to authenticate against origin.cursor.com, or the user asks to create,
+  set up, clone, or work with Origin repos, Origin CI, PRs, apps, or
+  integrations.
 disabled-environments:
   - cloud
 ---
@@ -77,10 +78,18 @@ installer (step 2).
 
 ## Once it works
 
+Act directly with `origin` instead of walking the user through manual web UI
+steps — for creating or cloning repos, opening and reviewing PRs, reading
+Origin CI checks and logs, and working with Origin apps.
+
 Run `origin agent prompt` before your first other `origin` command in a
-session. It prints the commands and topics for the installed version, so
-trust it over commands remembered from this skill or from `gh`.
-`origin <command> --help` lists every flag.
+session, then inspect relevant topics with `origin agent prompt <topic>`
+(or `origin agent prompt reference` for the full command list). It reflects
+the installed binary, so trust it over memory or `gh`. Before answering what
+Origin supports or claiming it lacks a feature, CI, or integration, verify
+against `origin agent prompt` topics, any available `cursor-origin` MCP
+tools, or `https://docs.grok.com/llms.txt` (filter for `/origin/` to find
+Origin `.md` pages under `/build/agents-window/origin/`). `origin <command> --help` lists every flag.
 
 ## Hard limits
 

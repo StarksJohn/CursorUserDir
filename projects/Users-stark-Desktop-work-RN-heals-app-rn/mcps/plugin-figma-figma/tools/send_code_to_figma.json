@@ -1,6 +1,6 @@
 {
   "name": "send_code_to_figma",
-  "description": "Import runnable local app to Figma Code. Load figma-code-workflows first. Blank /design/ or /make/ (not native shapes). Finish code/Figma edits; first call must omit upload (not a local path). Background setup. GitHub repo import/sync.",
+  "description": "Import a runnable app into /design/ or /make/ (no native shapes). Load figma-code-workflows first. Finish code/Figma edits before import. Omit upload on the first call. Background setup. Git repos & git push.",
   "arguments": {
     "type": "object",
     "properties": {
@@ -20,7 +20,37 @@
         "type": "string",
         "minLength": 1,
         "pattern": "^[0-9a-zA-Z]{22,128}$",
-        "description": "The file key from a Figma Code /make/<fileKey> or Design /design/<fileKey> URL."
+        "description": "The file key from a Figma Code /make/<fileKey> or Design /design/<fileKey> URL. Omit only with createFile."
+      },
+      "createFile": {
+        "description": "Create a new file in planKey instead of calling create_new_file first. Works with folder upload, git (action: \"open\"), repository, or github; omit fileKey, pageId and repairFrom. For folder upload, the file is created only after the archive upload succeeds; copy createFile unchanged when resuming with upload.",
+        "type": "object",
+        "properties": {
+          "planKey": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(team|organization)::\\d+$",
+            "description": "The team or organization key (e.g. \"team::1234567890\" or \"organization::1234567890\"). Use the `key` field verbatim from one of the user's plans. If the user has more than one plan, ask which one to use before calling."
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name for the new file."
+          },
+          "editorType": {
+            "description": "The type of file to create: design (default, creates a Design file with a new code layer) or figmake (creates a standalone Figma Code file).",
+            "type": "string",
+            "enum": [
+              "design",
+              "figmake"
+            ]
+          }
+        },
+        "required": [
+          "planKey",
+          "fileName"
+        ],
+        "additionalProperties": false
       },
       "name": {
         "description": "Display name for a new code layer in a Design file. Use the imported folder name; for a loose file or archive, remove the final extension and replace dots, underscores and whitespace with spaces. Preserve an explicitly requested name. Defaults to the GitHub repository name, or Code when omitted. Supply on the initial upload request; the continuation preserves it. Ignored for existing layers and standalone files.",
@@ -58,10 +88,10 @@
         "type": "object",
         "properties": {
           "fileKey": {
+            "description": "Copy the file key from nextStep.thenCall.arguments.upload. Omit when nextStep.thenCall.arguments uses createFile.",
             "type": "string",
             "minLength": 1,
-            "pattern": "^[0-9a-zA-Z]{22,128}$",
-            "description": "Copy the file key from nextStep.thenCall.arguments.upload."
+            "pattern": "^[0-9a-zA-Z]{22,128}$"
           },
           "makeNodeId": {
             "description": "Copy the target layer ID from nextStep.thenCall.arguments.upload. Design uses createLayer: true for a new layer and makeNodeId for repair; never change the returned mode.",
@@ -80,13 +110,12 @@
           }
         },
         "required": [
-          "fileKey",
           "archivePath"
         ],
         "additionalProperties": false
       },
       "github": {
-        "description": "Import a GitHub repository the user can already read, or sync a Make or code layer already linked to it: to pull, update or switch its branch, call again with the same owner and name. Single call: no upload is involved, so omit upload. Cannot be combined with upload or repairFrom.",
+        "description": "Legacy GitHub-only alias for repository. Prefer repository: { url, ref?, createLayer?, nodeId? }. Cannot be combined with repository, upload, git, or repairFrom.",
         "type": "object",
         "properties": {
           "owner": {
@@ -105,12 +134,17 @@
             "minLength": 1
           },
           "createLayer": {
-            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
+            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use componentGuid or nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
             "type": "boolean",
             "const": true
           },
           "nodeId": {
             "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6): imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "componentGuid": {
+            "description": "Backing CODE_COMPONENT GUID for an existing code layer in a Design file, from a prior import or .figma/entity_refs.json: imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer or nodeId. Omit for a standalone Figma Code file.",
             "type": "string",
             "pattern": "^\\d+[:-]\\d+$"
           }
@@ -120,11 +154,81 @@
           "name"
         ],
         "additionalProperties": false
+      },
+      "repository": {
+        "description": "Import a GitHub, GitLab, or Azure DevOps repository the user can already read, or sync a Make or code layer already linked to it. Single call: no upload is involved, so omit upload. Cannot be combined with upload, repairFrom, git, or github.",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "description": "HTTPS URL of a GitHub, GitLab, or Azure DevOps repository (for example https://github.com/owner/repo, https://gitlab.com/group/project, or https://dev.azure.com/org/project/_git/repo)."
+          },
+          "ref": {
+            "description": "Branch name to import (tags and commit SHAs are not supported). Defaults to the repository default branch. When syncing a linked code layer, the remote branch it should be on.",
+            "type": "string",
+            "minLength": 1
+          },
+          "createLayer": {
+            "description": "Set to true to create a new code layer in a Design file; never pass false, omit it instead. Use componentGuid or nodeId instead to target an existing one. Omit for a standalone Figma Code file.",
+            "type": "boolean",
+            "const": true
+          },
+          "nodeId": {
+            "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6): imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "componentGuid": {
+            "description": "Backing CODE_COMPONENT GUID for an existing code layer in a Design file, from a prior import or .figma/entity_refs.json: imports into it when empty, or pulls ref when it is linked to this repository. Use instead of createLayer or nodeId. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "git": {
+        "description": "Work on this target with your own git client instead of uploading. Cannot be combined with upload, github or repairFrom.",
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "ingest"
+            ],
+            "description": "open returns a short-lived HTTPS remote and credential for this target. ingest applies what you pushed to its push branch."
+          },
+          "createLayer": {
+            "description": "With open, set to true to create a new code layer in a Design file; never pass false. Ingest then uses the returned nodeId. Omit for a standalone Figma Code file.",
+            "type": "boolean",
+            "const": true
+          },
+          "nodeId": {
+            "description": "An existing code layer in a Design file, from the link's node-id with - replaced by : (38-6 becomes 38:6). Use instead of createLayer or componentGuid. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "componentGuid": {
+            "description": "Backing CODE_COMPONENT GUID for an existing code layer in a Design file, from a prior import or .figma/entity_refs.json. Use instead of createLayer or nodeId. Omit for a standalone Figma Code file.",
+            "type": "string",
+            "pattern": "^\\d+[:-]\\d+$"
+          },
+          "commit": {
+            "description": "With ingest, the full SHA of the commit you just pushed, as printed by the command (git rev-parse HEAD). Figma applies only that commit and refuses the ingest if the push branch has moved.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
       }
     },
-    "required": [
-      "fileKey"
-    ],
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": false
   },
