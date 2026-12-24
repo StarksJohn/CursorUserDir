@@ -1,0 +1,29 @@
+---
+pid: 5472
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 20.20.2; echo \"starting csx-web-react node=$(node -v) pnpm=$(pnpm -v)\"; pnpm dev:csx:internal"
+title: "Start React app against 29 intranet API"
+status: running  
+started_at: 2026-12-24T06:14:50.365Z
+running_for_ms: 7406256  
+---
+Now using node v20.20.2 (npm v10.8.2)
+starting csx-web-react node=v20.20.2 pnpm=8.15.0
+
+> csx-web-react@1.0.1 dev:csx:internal /Users/stark/Desktop/work/csx-web-react
+> NEXT_PUBLIC_CSX_SYSTEM=csx NEXT_PUBLIC_CSX_ENV=dev CSX_LOCAL_PROXY_TARGET=http://192.168.99.29:8083 CSX_LOCAL_TENANT_ORIGIN=http://192.168.99.29:8083 node scripts/dev-with-csx-proxy.mjs
+
+(node:5902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[csx-local-proxy] http://192.168.99.29:8083 -> http://127.0.0.1:3100
+[csx-local-proxy] Tenant origin: http://192.168.99.29:8083
+▲ Next.js 16.1.1 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.4:3000
+- Environments: .env.development.local
+
+✓ Starting...
+✓ Ready in 15.4s
+○ Compiling / ...
+ GET / 200 in 4.4s (compile: 4.1s, render: 337ms)
+ GET / 200 in 195ms (compile: 34ms, render: 161ms)
