@@ -1,0 +1,30 @@
+---
+pid: 86154
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "echo '=== proxy env ==='; env | grep -iE 'proxy|PROXY' || true; echo; echo '=== OPTIONS no proxy LAN ==='; curl --noproxy '*' -sS -D - -o /dev/null -X OPTIONS 'https://api-gateway-dev.heals.asia/graphql' -H 'Origin: http://192.168.99.29:8083' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' --max-time 20; echo; echo '=== POST no proxy LAN, dump all headers ==='; curl --noproxy '*' -sS -D - -o /dev/null -X POST 'https://api-gateway-dev.heals.asia/graphql' -H 'Origin: http://192.168.99.29:8083' -H 'Content-Type: application/json' --data '{\"operationName\":\"getClinicSelfRegistSetting\",\"variables\":{\"id\":\"f564830c-b310-4b56-8402-c0bd505b9caf\"},\"query\":\"query getClinicSelfRegistSetting($id: String!) { result: getClinicSelfRegistSetting(id: $id) { formSettingJsonStr } }\"}' --max-time 20; echo; echo '=== POST no Origin ==='; curl --noproxy '*' -sS -D - -o /dev/null -X POST 'https://api-gateway-dev.heals.asia/graphql' -H 'Content-Type: application/json' --data '{\"operationName\":\"getClinicSelfRegistSetting\",\"variables\":{\"id\":\"f564830c-b310-4b56-8402-c0bd505b9caf\"},\"query\":\"query getClinicSelfRegistSetting($id: String!) { result: getClinicSelfRegistSetting(id: $id) { formSettingJsonStr } }\"}' --max-time 20; echo; echo '=== origins ==='; for o in 'https://app.heals.asia' 'https://csx-poc.clinicsolution.hk' 'https://csx.clinicsolution.hk' 'http://localhost:3000' 'http://127.0.0.1:3000' 'https://heals.asia' 'https://www.heals.asia' 'https://kiosk.heals.asia' 'http://192.168.99.29:8083'; do echo \"-- Origin $o\"; curl --noproxy '*' -sS -D - -o /dev/null -X OPTIONS 'https://api-gateway-dev.heals.asia/graphql' -H \"Origin: $o\" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' --max-time 15 | tr -d '\\r' | grep -iE 'HTTP/|access-control|vary|origin' || true; echo; done; echo '=== 8083 built js graphql url ==='; html=$(curl -sS --max-time 10 'http://192.168.99.29:8083/display-screen-config/SelfServiceVerticalScreen/phone/?clinicCode=ClinicB'); echo \"$html\" | tr '\"' '\\n' | grep -E '_next/static|kiosk' | head; echo '--- search chunks ---'; for u in $(echo \"$html\" | grep -oE '/display-screen-config/_next/static/[^\" ]+\\.js' | sort -u); do hit=$(curl -sS --max-time 10 \"http://192.168.99.29:8083$u\" | grep -oE 'api-gateway[^\"'\\'' ]+|127\\.0\\.0\\.1:3100[^\"'\\'' ]*|LOCAL_GRAPHQL[^\"'\\'' ]*' | head); if [ -n \"$hit\" ]; then echo \"$u => $hit\"; fi; done"
+title: "Confirm gateway CORS headers and 8083 bundle URL"
+status: failed   
+started_at: 2026-12-24T03:08:28.491Z
+running_for_ms: 44325    
+---
+=== proxy env ===
+HTTPS_PROXY=http://127.0.0.1:4782
+HTTP_PROXY=http://127.0.0.1:4782
+NO_PROXY=localhost,127.0.0.1,::1,.local,*.local,192.168.99.29,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+http_proxy=http://127.0.0.1:4782
+https_proxy=http://127.0.0.1:4782
+no_proxy=localhost,127.0.0.1,::1,.local,*.local,192.168.99.29,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+
+=== OPTIONS no proxy LAN ===
+curl: (28) Resolving timed out after 20004 milliseconds
+
+=== POST no proxy LAN, dump all headers ===
+curl: (28) Resolving timed out after 20001 milliseconds
+
+=== POST no Origin ===
+
+---
+exit_code: unknown
+elapsed_ms: 44324
+ended_at: 2026-12-24T03:09:12.814Z
+---

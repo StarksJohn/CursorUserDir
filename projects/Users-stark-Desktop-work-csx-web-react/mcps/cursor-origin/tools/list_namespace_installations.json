@@ -1,0 +1,23 @@
+{
+  "name": "list_namespace_installations",
+  "description": "List the apps installed on an Origin namespace (owner slug). Each item carries installation (its stable inst_… id and target owner) and app (its app_… id, display name, and description; displayName and description are omitted when the app has been deleted). Needs namespace installations read.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "owner": {
+        "type": "string",
+        "description": "Origin namespace (owner) slug, taken from list_namespaces or an earlier Origin result. A GitHub owner or org name is not an Origin namespace unless list_namespaces returns it."
+      },
+      "pageSize": {
+        "type": "number"
+      },
+      "pageToken": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "owner"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}
