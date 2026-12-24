@@ -1,69 +1,17 @@
 ---
 name: ask-csx-web-react
 description: >-
-  csx-web-react 的 Cursor 私有恢复与专项路由入口。仅在用户显式使用
-  /ask-csx-web-react 或 @ask-csx-web-react，或明确要求继续受保护待办、恢复私有需求/
-  Figma/ClickUp 索引、估时、外部阻塞与旧 csx-web 跨仓协作时使用。每个新 chat 先调用
-  本入口；随后强制读取 Codex 对口 Skill 同目录 AGENTS.md 作为共享仓库规则。
+  csx-web-react 项目入口。新 chat 用 /ask-csx-web-react 或 @ask-csx-web-react，处理具体任务、恢复待办、私有需求和跨仓协作。
 ---
 
-# ask-csx-web-react private recovery
+# csx-web-react
 
-## 调用策略与边界
-
-- 激活本 Skill 后，先完整读取本 `SKILL.md`，再立即完整读取 `$HOME/.codex/skills/csx-web-react/AGENTS.md`（Windows：`%USERPROFILE%\.codex\skills\csx-web-react\AGENTS.md`）；读取失败时停止项目实现并报告精确路径，不得跳过。
-- 每个新 chat 先显式调用本入口，再从共享 `AGENTS.md`、当前源码与聚焦测试开始普通实现、排障、审查和测试；项目根不维护第二份 `AGENTS.md`。
-- 本 chat 首次激活时，在主任务前执行共享 `AGENTS.md` 的 “First-chat structural drift gate”；发现重大冲突时立即完整读取并执行 macOS `$HOME/.cursor/skills/init-project/SKILL.md` / Windows `%USERPROFILE%\.cursor\skills\init-project\SKILL.md`，刷新后重新读取共享 `AGENTS.md` 并继续原任务，不要求用户再次输入 `/init-project`。
-- 本 Skill 只补充无法安全放进仓库的受保护待办、私有需求索引、外部阻塞和跨仓路由。
-- 用户给出具体任务时，该任务优先；只有仅调用入口或明确要求“继续”时，才解析未注释待办。
-- 普通一次性任务优先在新 chat 第一条消息中同时写 `/ask-csx-web-react` 和任务正文；只有需要跨 chat、跨设备或长周期恢复时，才把任务放入本文件受保护区后仅输入入口词继续。
-- Cursor 入口 `/ask-csx-web-react` 与 Codex 显式入口 `$csx-web-react` 保持事实优先级和授权边界一致，但不复制客户端专属说明。
-
-## 路径与事实优先级
-
-- 项目根：macOS `$HOME/Desktop/work/csx-web-react`；Windows `D:\work\csx-web-react`。
-- 旧 Vue 仓库：macOS `$HOME/Desktop/work/csx-web`；Windows `D:\work\csx-web`。
-- Codex 对照入口：macOS `$HOME/.codex/skills/csx-web-react/SKILL.md`；Windows `%USERPROFILE%\.codex\skills\csx-web-react\SKILL.md`。
-- 私有需求与外部问题：Codex 对照目录中的 `CSX顯示屏配置技术文档.md`。
-- 私有阶段与阻塞：仅在继续待办或阶段判断时读取 Codex 对照目录中的 `references/recovery-state.md`。
-
-冲突按以下优先级处理：
-
-1. 当前源码、聚焦测试、真实 DOM / Network / API 响应和当前 Git 状态。
-2. Codex 对口 Skill 同目录 `AGENTS.md`、`package.json`、`next.config.ts` 与相关 `README.md` 章节。
-3. 用户本轮需求来源或负责人最新确认。
-4. 按需读取的私有技术文档与恢复快照。
-5. 本文件受保护区块中的历史兼容待办。
-
-## 执行工作流
-
-1. 先判断本轮是具体任务还是“继续项目”类恢复请求；具体任务不得被无关待办覆盖。
-2. 读取 Codex 对口 Skill 同目录 `AGENTS.md` 和任务直接相关文件；不要通读 README、私有技术文档或历史附件。
-3. 仅在任务依赖 ClickUp / PRD / Figma 索引、范围、估时、负责人回复或外部问题草稿时读取私有技术文档。
-4. 仅在继续待办、判断当前阶段或处理外部阻塞时读取恢复快照或 Codex 对照入口。
-5. 修改旧 Vue 仓库前读取 `ask-csx-web`；执行 BMAD 或其它专项 Skill 前完整读取其入口与必需依赖。
-6. Figma 节点任务先用 Figma MCP 读取节点事实；API 可由真实页面触发时先读 Network 实际请求与响应。
-7. 代码任务依次完成仓库实现、聚焦测试，再更新项目目录外的材料；若本次任务改变稳定架构、命令工作流或仓库边界，最后自动最小更新 Codex 对口目录 `AGENTS.md`，否则不全仓扫描或改写规则。
-8. 最终明确区分静态校验、本地运行证据、部署结果和外部负责人确认，不扩大成功范围。
-
-## 文档维护
-
-- Codex 对口 Skill 同目录 `AGENTS.md` 保存稳定项目约束；`package.json` 和 README 保存工程、命令、构建与部署事实。
-- 别人合并进来的大规模结构变化使用 Cursor `/init-project` 做一次完整刷新；不得创建仓库根 `AGENTS.md` 或 `.cursor/rules/project-context.mdc`。
-- `references/recovery-state.md` 只保存不能从源码恢复的当前阶段、外部阻塞和最小下一步；实质变化时直接替换，不按 chat 追加流水。
-- 私有技术文档只保存需求来源、设计索引、范围/估时边界和外部问题；没有这些变化时不更新。
-- 不把可从源码、测试或 Git 恢复的业务规则、字段、默认值、测试数量和修复过程复制进私有材料。
-- “最新待继续问题（不要修改这部分的子内容）”由用户维护，除非用户明确授权，否则保持标题、位置和子内容原文。
-
-## 叫号大屏分辨率
-
-公开叫号页 `tvScreenNew` 的字体和间距按设计稿比例跟随容器，不按 `devicePixelRatio` 放大。
-
-- 设计稿：竖屏 768×1366，横屏 1280×720。在这个尺寸上，字号、叫号数字、头像和间距等于设计稿像素。
-- 小于设计稿：缩小到现有 CSS 下限。到达最小画布（竖屏 500×765，横屏 833×403）后停止再缩小，由文档滚动条承接，不裁切、不重叠。横屏下限按竖屏下限相对设计稿的比例计算：1280×(500/768)、720×(765/1366)。
-- 大于设计稿：包括竖屏 1080×1920、竖屏 4K 2160×3840、横屏 1920×1080、横屏 4K 3840×2160，字号、叫号数字、头像、间距和横屏队列栏高度继续按同一比例变大，保持和设计稿相同的屏幕占比。禁止再用 `clamp()` 上限把它们锁在设计稿像素。
-- 只作用于公开叫号页。管理页保持桌面框架和最小画布，不按这套规则放大。
-- 观看距离导致叫号数字仍偏小，是单独的产品决定，不在这套比例规则里自行加大。
+1. 入口规则到下方受保护标题前为止。立即完整读取 ~/.codex/skills/csx-web-react/AGENTS.md，按 First-chat structural drift gate 检查一次。失败报告精确路径并停止相关实现。~ 为用户主目录。
+2. 具体任务优先，跳过末尾待办及历史附件。仅入口或要求继续时，从保护区过滤多行 HTML 注释后按顺序恢复未完成项。用户维护保护区，未经明确授权保持标题、位置和正文。
+3. 工作根为 ~/Desktop/work（Windows D:\work），本仓 csx-web-react。改旧 Vue 仓 csx-web 须获明确授权并先读 ask-csx-web 入口。专项先读命中规则和依赖。
+4. 行为以源码、测试、运行及 Git 为准，其次共享规则与工程配置、最新需求确认、私有材料、历史待办。私有材料位于 ~/.codex/skills/csx-web-react/，只取命中段落：
+   - 继续、阶段或外部阻塞才查 references/recovery-state.md。必要时核对 Codex 入口对应待办。仅实质变化时替换不可从仓库恢复的状态、阻塞和下一步，不追加流水。
+   - 指定读取或依赖 ClickUp、PRD、Figma 索引、范围、估时、负责人回复或问题草稿才查 CSX顯示屏配置技术文档.md，仅更新变化的私有事实。
 
 ## 最新待继续问题（不要修改这部分的子内容）
 - 我负责当前项目的前端开发,不负责 后端API 和 部署运维的开发;
