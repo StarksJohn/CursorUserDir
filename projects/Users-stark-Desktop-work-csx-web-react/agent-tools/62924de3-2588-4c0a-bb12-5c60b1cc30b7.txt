@@ -1,0 +1,1356 @@
+diff --git a/e2e/display-screen-config.spec.ts b/e2e/display-screen-config.spec.ts
+index f9a5329..6ef9c42 100644
+--- a/e2e/display-screen-config.spec.ts
++++ b/e2e/display-screen-config.spec.ts
+@@ -8725,7 +8725,7 @@ test('clears the kiosk countdown on browser Back and in-app navigation home', as
+   let timeout = 30;
+   let pageLoads = 0;
+   page.on('request', (request: Request): void => {
+-    if (request.isNavigationRequest()) pageLoads += 1;
++    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) pageLoads += 1;
+   });
+   await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
+     const displayScreen = {functionSettings: {showTime: true, idleTimeoutSeconds: timeout, inPersonConsultation: true}};
+@@ -8903,8 +8903,11 @@ const enterKioskDigits = async (page: Page, digits: string): Promise<void> => {
+   }
+ };
+ 
+-const patientQueuePattern = '**/api/AppointmentQueueData/GetPatientQueueStatusAsync**';
+-const pendingForm = {registFormId: 'form', ticketId: '00000000-0000-0000-0000-000000000000', queueDate: '0001-01-01'};
++const registrationPattern = '**/api/AppointmentQueueData/CreatePatientSelfRegistFormAsync';
++const issuedTicket = {
++  success: true, registFormId: 'form', ticketId: 'issued-ticket', ticketNumber: 'Z001', queueDate: '2026-12-22',
++  failureReason: null, message: null,
++};
+ 
+ const mockPhoneRegistration = async (
+   page: Page,
+@@ -8912,216 +8915,102 @@ const mockPhoneRegistration = async (
+ ): Promise<() => void> => {
+   let release = (): void => {};
+   const pending = new Promise<void>((resolve): void => { release = resolve; });
+-  await page.route(patientQueuePattern, async (route: Route): Promise<void> => {
+-    const doctorId = new URL(page.url()).searchParams.get('doctorId');
+-    expect(route.request().method()).toBe('GET');
+-    expect(new URL(route.request().url()).search).toBe(
+-      `?clinicId=clinic-id&doctorId=${doctorId}&mobileAreaCode=${mobileAreaCode}&mobile=91234567`,
+-    );
+-    await route.fulfill({json: {code: 0, data: {queued: false}}});
+-  });
+-  await page.route('**/api/AppointmentQueueData/GetClincInfoAsync**', async (route: Route): Promise<void> => {
+-    expect(new URL(route.request().url()).searchParams.get('clinicCode')).toBe('A');
+-    await route.fulfill({json: {code: 0, data: {healsCoreId: 'core-clinic'}}});
+-  });
+-  const failures = [
+-    {json: {errors: [{message: 'Rejected'}]}},
+-    {json: {data: {result: {}}}},
+-    {status: 503},
+-  ];
+-  const formSettingJsonStr = '{"formSetting":{"test":true}}';
+-  let polls = 0;
+-  let ticketRequests = 0;
+-  await page.route('**/graphql', async (route: Route): Promise<void> => {
++  await page.route(registrationPattern, async (route: Route): Promise<void> => {
+     const request = route.request();
+-    const {operationName, variables, query} = request.postDataJSON();
++    const params = new URL(page.url()).searchParams;
+     expect(request.method()).toBe('POST');
+     expect(request.headers()['content-type']).toBe('application/json');
+     expect(request.headers().authorization).toBeUndefined();
+-    expect(query).toContain(`result: ${operationName}(`);
+-    if (operationName === 'getRegistFormTicket') {
+-      expect(page.url()).toContain('/success/');
+-      expect(query).toContain('query getRegistFormTicket($ticketId: String!)');
+-      expect(variables).toEqual({ticketId: 'issued-ticket'});
+-      const first = ++ticketRequests === 1;
+-      const video = new URL(page.url()).searchParams.get('consultation') === 'video';
+-      const status = {
+-        ticketNumber: first ? 'Z001' : 'Z002',
+-        doctorName: video ? null : '醫生乙',
+-        doctorEnglishName: video ? null : first ? 'Dr. B' : 'Dr. Lee',
+-      };
+-      const practitioner = {name: 'Dr. Lee', nameTraditionalChinese: '李醫生', nameSimplifiedChinese: '李明'};
+-      await route.fulfill({json: {data: {result: {status, practitioner}}}});
+-      return;
+-    }
+-    expect(page.url()).toContain('/phone/');
+-    if (operationName === 'getClinicSelfRegistSetting') {
+-      expect(variables).toEqual({id: 'core-clinic'});
+-      await route.fulfill({json: {data: {result: {formSettingJsonStr}}}});
+-      return;
+-    }
+-    if (operationName === 'getRegistForm') {
+-      expect(query).toContain('query getRegistForm($input: GetPatientRegistFormCommandInput!)');
+-      expect(variables).toEqual({input: {registFormId: 'form'}});
+-      await expect(page.locator('.kiosk-ticket-dialog')).toBeVisible();
+-      await expect(page.locator('.kiosk-phone-actions button')).toBeDisabled();
+-      expect(query).toContain('registFormId ticketId queueDate');
+-      const ticketId = ++polls === 1 ? pendingForm.ticketId : 'issued-ticket';
+-      const queueDate = polls === 1 ? pendingForm.queueDate : '2026-12-22';
+-      await route.fulfill({json: {data: {result: {...pendingForm, ticketId, queueDate}}}});
+-      return;
+-    }
+-    expect(operationName).toBe('createPatientRegistForm');
+-    expect(query).toContain('mutation createPatientRegistForm($input: CreatePatientRegistFormInput)');
+-    expect(variables).toEqual({input: {
+-      healsClinicId: 'core-clinic', healsDoctorId: 'core-doctor', formSettingJsonStr,
+-      source: new URL(page.url()).searchParams.get('consultation') === 'video' ? 'KIOSK_TC' : 'KIOSK_IN_PERSON',
++    expect(request.postDataJSON()).toEqual({
++      clinicId: 'clinic-id', doctorId: params.get('doctorId'),
++      source: params.get('consultation') === 'video' ? 'KIOSK_TC' : 'KIOSK_IN_PERSON',
+       mobileAreaCode, mobile: '91234567',
+-    }});
+-    const ticket = page.locator('.kiosk-phone-actions button');
+-    await expect(ticket).toBeDisabled();
+-    await expect(ticket).toHaveCSS('background-color', 'rgb(212, 214, 227)');
+-    await expect(ticket).toHaveCSS('color', 'rgb(110, 115, 135)');
+-    await expect(ticket).toHaveCSS('cursor', 'not-allowed');
++    });
+     if (hold) await pending;
+-    if (rejected) {
+-      await route.fulfill(failures.shift() ?? {json: {data: {result: null}}});
+-      return;
+-    }
+-    await route.fulfill({json: {data: {result: pendingForm}}});
++    const data = rejected ? {success: false, failureReason: 3} : issuedTicket;
++    await route.fulfill({json: {code: 0, data}});
+   });
+   return release;
+ };
+ 
+ for (const [scenario, locale, title] of [
+-  ['timeout', 'zh-CN', '暂无法确认取号结果'],
+-  ['last', 'en', ''],
+-  ['timeout', 'zh-HK', '暫無法確認取號結果'],
+-  ['timeout', 'en', 'Unable to confirm ticket status'],
++  ['missing-date', 'zh-HK', '暫無法確認取號結果'],
++  ['network', 'zh-CN', '暂无法确认取号结果'],
++  ['network', 'zh-HK', '暫無法確認取號結果'],
++  ['network', 'en', 'Unable to confirm ticket status'],
+   ['queued', 'zh-HK', '您已有排隊記錄'],
+   ['queued', 'zh-CN', '您已有排队记录'],
+   ['queued', 'en', 'Existing queue record'],
+-  ['created', 'zh-HK', '暫未能完成登記'],
+-  ['created', 'en', 'Unable to complete registration'],
+-  ['polled', 'zh-CN', '暂未能完成登记'],
+-  ['direct', 'en', ''],
++  ['incomplete', 'zh-HK', '暫未能完成登記'],
++  ['incomplete', 'en', 'Unable to complete registration'],
++  ['incomplete', 'zh-CN', '暂未能完成登记'],
+ ] as const) {
+-  test(`checks kiosk patient queue and handles ${scenario} result in ${locale}`, async ({page}: {page: Page}): Promise<void> => {
+-    test.setTimeout(45000);
+-    const pollsToLimit = scenario === 'timeout' || scenario === 'last';
++  test(`handles kiosk registration ${scenario} result in ${locale}`, async ({page}: {page: Page}): Promise<void> => {
++    let submissions = 0;
+     await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
+       const displayScreen = {defaultLanguage: locale, functionSettings: {inPersonConsultation: true}};
+-      const item = [{clinicId: 'clinic-id', doctorId: 'second', doctorProfile: {healsCoreId: 'core-doctor'}}];
++      const item = [{clinicId: 'clinic-id', doctorId: 'second'}];
+       await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item}}});
+     });
+-    await mockPhoneRegistration(page);
+-    const calls: string[] = [];
+-    let polls = 0;
+-    await page.route(patientQueuePattern, async (route: Route): Promise<void> => {
+-      calls.push('queue');
+-      if (scenario === 'direct' && calls.length === 1) {
+-        await route.fulfill({json: {code: 1, data: {queued: false}}});
+-      } else if (scenario === 'queued') {
+-        await route.fulfill({json: {code: 0, data: {queued: true}}});
+-      } else {
+-        await route.fallback();
+-      }
+-    });
+-    await page.route('**/graphql', async (route: Route): Promise<void> => {
+-      const {operationName} = route.request().postDataJSON();
+-      if (operationName === 'getClinicSelfRegistSetting') return route.fallback();
+-      calls.push(operationName);
+-      if (operationName === 'getRegistFormTicket') return route.fallback();
+-      const poll = operationName === 'getRegistForm';
+-      if (poll) polls++;
+-      const issued = scenario === 'direct' || (scenario === 'last' && polls === 20);
+-      const incomplete = scenario === 'created' || (scenario === 'polled' && poll);
+-      const result = {
+-        ...pendingForm,
+-        ticketId: issued ? 'issued-ticket' : pendingForm.ticketId,
+-        queueDate: issued || incomplete ? '2026-12-22' : pendingForm.queueDate,
+-      };
+-      await route.fulfill({json: {data: {result}}});
++    await page.route(registrationPattern, async (route: Route): Promise<void> => {
++      submissions++;
++      if (scenario === 'network') return route.abort('connectionreset');
++      if (scenario === 'missing-date') return route.fulfill({json: {code: 0, data: {...issuedTicket, queueDate: null}}});
++      const data = {success: false, failureReason: scenario === 'queued' ? 1 : 2};
++      await route.fulfill({json: {code: 0, data}});
+     });
+     await page.goto('SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second');
+     await page.getByRole('combobox').selectOption(locale);
+     await enterKioskDigits(page, '91234567');
+     await page.locator('.kiosk-phone-actions button').click();
+-    if (scenario === 'direct') {
+-      await page.getByRole('button', {name: 'Try again'}).click();
+-    }
+-    if (scenario === 'direct' || scenario === 'last') {
+-      await expect(page).toHaveURL(/success\/.*ticketId=issued-ticket/, {timeout: 35000});
+-      await expect.poll((): string => calls.at(-1) ?? '').toBe('getRegistFormTicket');
+-      await expect(page.locator('.kiosk-registration svg')).toBeVisible();
+-      expect(new URL(page.url()).searchParams.get('registFormId')).toBe('form');
+-      expect(new URL(page.url()).searchParams.get('queueDate')).toBe('2026-12-22');
+-    } else {
+-      const dialog = page.getByRole('dialog', {name: title});
+-      await expect(dialog).toBeVisible({timeout: 35000});
+-      await expect(dialog.getByRole('button')).toHaveCount(1);
+-      await expect(dialog.getByRole('button')).toHaveText(
+-        locale === 'en' ? 'Back to Home' : locale === 'zh-HK' ? '返回首頁' : '返回首页',
+-      );
+-      await expect(dialog).toBeInViewport({ratio: 1});
+-      expect(await dialog.evaluate((el: HTMLDialogElement): boolean =>
+-        el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+-      await dialog.getByRole('button').click();
+-      await expect(page).toHaveURL(/SelfServiceVerticalScreen\/\?clinicCode=A&deviceId=B$/);
++    const dialog = page.getByRole('dialog', {name: title});
++    await expect(dialog).toBeVisible();
++    if (scenario === 'incomplete') {
++      const descriptions = {
++        'zh-HK': '未能完成取號，請聯絡櫃檯職員協助完成登記。',
++        'zh-CN': '未能完成取号，请联系前台工作人员协助完成登记。',
++        en: 'We couldn’t issue a ticket. Please contact reception to complete registration.',
++      };
++      await expect(dialog).toHaveAccessibleDescription(descriptions[locale]);
+     }
+-    expect(calls).toEqual([
+-      'queue', ...(scenario === 'direct' ? ['queue'] : []),
+-      ...(scenario === 'queued' ? [] : ['createPatientRegistForm']),
+-      ...Array(pollsToLimit ? 20 : scenario === 'polled' ? 1 : 0).fill('getRegistForm'),
+-      ...(scenario === 'direct' || scenario === 'last' ? ['getRegistFormTicket'] : []),
+-    ]);
++    await expect(dialog.getByRole('button')).toHaveCount(1);
++    await expect(dialog.getByRole('button')).toHaveText(
++      locale === 'en' ? 'Back to Home' : locale === 'zh-HK' ? '返回首頁' : '返回首页',
++    );
++    await expect(dialog).toBeInViewport({ratio: 1});
++    expect(await dialog.evaluate((el: HTMLDialogElement): boolean =>
++      el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
++    await dialog.getByRole('button').click();
++    await expect(page).toHaveURL(/SelfServiceVerticalScreen\/\?clinicCode=A&deviceId=B$/);
++    expect(submissions).toBe(1);
+   });
+ }
+ 
+-for (const retrySucceeds of [true, false]) {
+-  test(`retries kiosk registration settings before ticket creation when retry ${retrySucceeds ? 'succeeds' : 'fails'}`, async ({page}: {page: Page}): Promise<void> => {
+-    await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
+-      const displayScreen = {defaultLanguage: 'zh-HK', functionSettings: {inPersonConsultation: true}};
+-      const item = [{clinicId: 'clinic-id', doctorId: 'second', doctorProfile: {healsCoreId: 'core-doctor'}}];
+-      await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item}}});
+-    });
+-    await mockPhoneRegistration(page);
+-    const calls: string[] = [];
+-    const setting = 'getClinicSelfRegistSetting';
+-    await page.route('**/api/AppointmentQueueData/GetClincInfoAsync**', async (route: Route): Promise<void> => {
+-      calls.push('clinic');
+-      await route.fallback();
+-    });
+-    await page.route('**/graphql', async (route: Route): Promise<void> => {
+-      const {operationName, variables} = route.request().postDataJSON();
+-      calls.push(operationName);
+-      if (operationName === setting) {
+-        expect(variables).toEqual({id: 'core-clinic'});
+-        if (calls.length === 2 || (calls.length === 3 && !retrySucceeds)) {
+-          await route.fulfill({status: 502});
+-          return;
+-        }
+-      }
+-      await route.fallback();
+-    });
+-    await page.goto('SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second');
+-    await enterKioskDigits(page, '91234567');
+-    const ticket = page.locator('.kiosk-phone-actions button');
+-    await expect(ticket).toBeEnabled();
+-    expect(calls).toEqual(['clinic', setting]);
+-    await ticket.click();
+-    if (!retrySucceeds) {
+-      const dialog = page.getByRole('dialog', {name: '取號未成功'});
+-      await expect(dialog).toHaveAccessibleDescription('未能完成取號，請重試或聯絡櫃檯職員。');
+-      expect(calls).toEqual(['clinic', setting, setting]);
+-      await dialog.getByRole('button', {name: '重新取號'}).click();
+-    }
+-    await expect(page).toHaveURL(/success\/.*ticketId=issued-ticket/);
+-    expect(calls.slice(0, calls.indexOf('createPatientRegistForm') + 1)).toEqual([
+-      'clinic', setting, setting, ...(retrySucceeds ? [] : [setting]), 'createPatientRegistForm',
+-    ]);
++test('retries a kiosk registration only after explicit user action on a nonzero response code', async ({page}: {page: Page}): Promise<void> => {
++  await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
++    const displayScreen = {defaultLanguage: 'zh-HK', functionSettings: {inPersonConsultation: true}};
++    const item = [{clinicId: 'clinic-id', doctorId: 'second'}];
++    await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item}}});
+   });
+-}
++  await mockPhoneRegistration(page);
++  let submissions = 0;
++  await page.route(registrationPattern, async (route: Route): Promise<void> => {
++    if (++submissions === 1) return route.fulfill({json: {code: 1, data: null}});
++    await route.fallback();
++  });
++  await page.goto('SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second');
++  await enterKioskDigits(page, '91234567');
++  expect(submissions).toBe(0);
++  await page.locator('.kiosk-phone-actions button').click();
++  const dialog = page.getByRole('dialog', {name: '取號未成功'});
++  await expect(dialog).toHaveAccessibleDescription('未能完成取號，請重試或聯絡櫃檯職員。');
++  expect(submissions).toBe(1);
++  await dialog.getByRole('button', {name: '重新取號'}).click();
++  await expect(page).toHaveURL(/success\/.*ticketId=issued-ticket/);
++  await expect(page.locator('.kiosk-ticket strong')).toHaveText('Z001');
++  await expect(page.locator('.kiosk-registration svg')).toBeVisible();
++  expect(submissions).toBe(2);
++});
+ 
+ test('enables kiosk ticket requests only for valid mobile numbers in the selected region', async ({page}: {page: Page}): Promise<void> => {
+   await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
+@@ -9174,7 +9063,7 @@ test('enables kiosk ticket requests only for valid mobile numbers in the selecte
+   await expect(dialog.getByRole('button')).toHaveCount(0);
+   release();
+   await expect(page.getByRole('heading', {name: 'Ticket issued'})).toBeVisible();
+-  await expect(page).toHaveURL(/success\/\?clinicCode=A&deviceId=B&doctorId=second&ticketId=issued-ticket&registFormId=form&queueDate=2026-12-22$/);
++  await expect(page).toHaveURL(/success\/\?clinicCode=A&deviceId=B&doctorId=second&ticketId=issued-ticket&ticketNumber=Z001&registFormId=form&queueDate=2026-12-22&doctorNameZh=&doctorNameEn=$/);
+   await expect(dialog).toBeHidden();
+ });
+ 
+@@ -9187,7 +9076,7 @@ test('preserves doctor and consultation until the kiosk ticket is done', async (
+   await page.goto('SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&consultation=video&doctorId=second');
+   await enterKioskDigits(page, '91234567');
+   await page.getByRole('button', {name: '立即取號'}).click();
+-  await expect(page).toHaveURL(/success\/\?clinicCode=A&deviceId=B&consultation=video&doctorId=second&ticketId=issued-ticket&registFormId=form&queueDate=2026-12-22$/);
++  await expect(page).toHaveURL(/success\/\?clinicCode=A&deviceId=B&consultation=video&doctorId=second&ticketId=issued-ticket&ticketNumber=Z001&registFormId=form&queueDate=2026-12-22&doctorNameZh=&doctorNameEn=$/);
+   await page.getByRole('link', {name: '完成'}).click();
+   await expect(page).toHaveURL(/SelfServiceVerticalScreen\/\?clinicCode=A&deviceId=B$/);
+ });
+@@ -9200,7 +9089,7 @@ const mockAvailableDoctor = async (page: Page): Promise<void> => {
+   });
+ };
+ 
+-test('stops polling an unissued kiosk ticket when leaving phone entry', async ({page}: {page: Page}): Promise<void> => {
++test('ignores a pending kiosk registration when leaving phone entry', async ({page}: {page: Page}): Promise<void> => {
+   await page.clock.install();
+   await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
+     const displayScreen = {doctor: {}, functionSettings: {inPersonConsultation: true}};
+@@ -9208,28 +9097,23 @@ test('stops polling an unissued kiosk ticket when leaving phone entry', async ({
+     await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item}}});
+   });
+   await mockAvailableDoctor(page);
+-  await mockPhoneRegistration(page);
+-  let polls = 0;
+-  await page.route('**/graphql', async (route: Route): Promise<void> => {
+-    if (route.request().postDataJSON().operationName !== 'getRegistForm') {
+-      await route.fallback();
+-      return;
+-    }
+-    const ticketId = ++polls === 1 ? null : '';
+-    await route.fulfill({json: {data: {result: {...pendingForm, ticketId}}}});
+-  });
++  const release = await mockPhoneRegistration(page, {hold: true});
+   await page.goto('SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B');
+   await page.getByRole('listitem').getByRole('button').click();
+   await enterKioskDigits(page, '91234567');
+   await page.locator('.kiosk-phone-actions button').click();
+-  await expect.poll((): number => polls).toBeGreaterThanOrEqual(2);
++
+   await expect(page.locator('.kiosk-ticket-dialog')).toBeVisible();
++  const ticket = page.locator('.kiosk-phone-actions button');
++  await expect(ticket).toBeDisabled();
++  await expect(ticket).toHaveCSS('background-color', 'rgb(212, 214, 227)');
++  await expect(ticket).toHaveCSS('color', 'rgb(110, 115, 135)');
++  await expect(ticket).toHaveCSS('cursor', 'not-allowed');
+   await page.goBack();
+   await expect(page.getByRole('listitem')).toBeVisible();
+-  const stoppedAt = polls;
++  release();
+   await page.clock.fastForward(3000);
+   await expect(page).toHaveURL(/\/doctors\//);
+-  expect(polls).toBe(stoppedAt);
+ });
+ 
+ test('shows the selected kiosk consultation and hides the promo for video only', async ({page}): Promise<void> => {
+@@ -9237,9 +9121,8 @@ test('shows the selected kiosk consultation and hides the promo for video only',
+   const release = await mockPhoneRegistration(page, {hold: true});
+   const operations: string[] = [];
+   page.on('request', (request: Request): void => {
+-    if (request.url().endsWith('/graphql') && request.method() === 'POST') {
+-      operations.push(request.postDataJSON().operationName);
+-    }
++    const path = new URL(request.url()).pathname;
++    if (/graphql\/?$|GetPatientQueueStatusAsync|CreatePatientSelfRegistFormAsync/.test(path)) operations.push(path);
+   });
+   await page.route(DISPLAY_SETTING_DETAIL_API_PATTERN, async (route: Route): Promise<void> => {
+     const functionSettings = {inPersonConsultation: true, videoConsultation: true};
+@@ -9247,7 +9130,7 @@ test('shows the selected kiosk consultation and hides the promo for video only',
+     await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}}}});
+   });
+   await page.route('**/api/AppointmentQueueData/GetQueueNewPatientListAsync**', async (route: Route): Promise<void> => {
+-    const item = [{clinicId: 'clinic-id', doctorId: 'first', doctorProfile: {healsCoreId: 'core-doctor'}, doctorEnglishName: 'Dr. Lee'}];
++    const item = [{clinicId: 'clinic-id', doctorId: 'first', doctorChinesehName: '李明', doctorEnglishName: 'Dr. Lee'}];
+     await route.fulfill({json: {code: 0, data: {item}}});
+   });
+ 
+@@ -9270,7 +9153,7 @@ test('shows the selected kiosk consultation and hides the promo for video only',
+   expect(operations).toEqual([]);
+   await ticket.click();
+   await expect(page).toHaveURL(/\/phone\/\?.*consultation=video&doctorId=first$/);
+-  await expect.poll((): string[] => operations).toEqual(['getClinicSelfRegistSetting']);
++  expect(operations).toEqual([]);
+   await expect(step).toContainText('视频诊症');
+   await page.getByRole('combobox').selectOption('en');
+   await expect(step).toContainText('Teleconsultation');
+@@ -9279,7 +9162,7 @@ test('shows the selected kiosk consultation and hides the promo for video only',
+   await page.locator('.kiosk-phone-actions a').click();
+   await expect(heading).toContainText('視像診症');
+   await expect(ticket).toBeEnabled();
+-  expect(operations).toEqual(['getClinicSelfRegistSetting']);
++  expect(operations).toEqual([]);
+   await ticket.click();
+   await enterKioskDigits(page, '91234567');
+   await page.getByRole('button', {name: '立即取號'}).click();
+@@ -9287,14 +9170,11 @@ test('shows the selected kiosk consultation and hides the promo for video only',
+   await expect(dialog).toHaveAccessibleDescription('系統正在處理您的取號申請，請勿重複操作。');
+   release();
+   await expect(page.getByRole('heading', {name: '取號成功'})).toBeVisible();
+-  await expect.poll((): string[] => operations).toEqual([
+-    'getClinicSelfRegistSetting', 'getClinicSelfRegistSetting', 'createPatientRegistForm', 'getRegistForm', 'getRegistForm',
+-    'getRegistFormTicket',
+-  ]);
++  expect(operations).toEqual(['/api/AppointmentQueueData/CreatePatientSelfRegistFormAsync']);
+   const successStep = page.locator('.kiosk-success .kiosk-step');
+   const details = page.locator('.kiosk-ticket b');
+   await expect(successStep).toContainText('視像診症');
+-  await expect(details).toHaveText('李醫生 · 視像診症');
++  await expect(details).toHaveText('李明 醫生 · 視像診症');
+   await page.getByRole('combobox').selectOption('en');
+   await expect(successStep).toContainText('Teleconsultation');
+   await expect(details).toHaveText('Dr. Lee · Teleconsultation');
+@@ -9326,7 +9206,7 @@ test('shows the selected kiosk consultation and hides the promo for video only',
+   await ticket.click();
+   await expect(step).toContainText('視像診症');
+   await expect(page).toHaveURL(/\/phone\/\?clinicCode=A&deviceId=B&consultation=video&doctorId=first$/);
+-  await expect.poll((): string[] => operations.filter((name: string): boolean => name === 'getClinicSelfRegistSetting')).toHaveLength(4);
++  expect(operations).toEqual(['/api/AppointmentQueueData/CreatePatientSelfRegistFormAsync']);
+ });
+ 
+ for (const mode of ['clinic', 'video']) {
+@@ -9379,24 +9259,22 @@ for (const mode of ['clinic', 'video']) {
+       await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}}}});
+     });
+     await page.route('**/api/AppointmentQueueData/GetQueueNewPatientListAsync**', async (route: Route): Promise<void> => {
+-      const item = [{clinicId: 'clinic-id', doctorId: 'first', doctorProfile: {healsCoreId: 'core-doctor'}, doctorEnglishName: 'Dr. Lee'}];
++      const item = [{clinicId: 'clinic-id', doctorId: 'first', doctorChinesehName: '李明', doctorEnglishName: 'Dr. Lee'}];
+       await route.fulfill({json: {code: 0, data: {item}}});
+     });
+     const query = mode === 'video' ? '&consultation=video' : '';
+     const phone = `SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B${query}&doctorId=first`;
+     const dialog = page.locator('dialog.kiosk-ticket-failed');
+-    const calls: string[] = [];
++    let calls = 0;
+     page.on('request', (request: Request): void => {
+-      if (request.url().endsWith('/graphql') && request.method() === 'POST') {
+-        calls.push(request.postDataJSON().operationName);
+-      }
++      if (request.url().endsWith('/CreatePatientSelfRegistFormAsync')) calls++;
+     });
+     for (const [locale, title, detail, home, retry] of [
+       ['zh-HK', '取號未成功', '未能完成取號，請重試或聯絡櫃檯職員。', '返回首頁', '重新取號'],
+       ['zh-CN', '取号未成功', '未能完成取号，请重试或联系前台工作人员。', '返回首页', '重新取号'],
+       ['en', 'Unable to issue ticket', 'Your ticket was not issued. Please try again or contact reception.', 'Back to Home', 'Try again'],
+     ]) {
+-      calls.length = 0;
++      calls = 0;
+       await page.goto(phone);
+       await page.getByRole('combobox').selectOption(locale);
+       await enterKioskDigits(page, '91234567');
+@@ -9413,9 +9291,7 @@ for (const mode of ['clinic', 'video']) {
+       expect(await dialog.evaluate((el: HTMLDialogElement): boolean =>
+         el.matches(':modal') && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+       await dialog.getByRole('button', {name: retry}).click();
+-      await expect.poll((): string[] => calls).toEqual([
+-        'getClinicSelfRegistSetting', 'createPatientRegistForm', 'createPatientRegistForm',
+-      ]);
++      await expect.poll((): number => calls).toBe(2);
+       await expect(dialog).toBeVisible();
+       await expect(page).toHaveURL(/\/phone\//);
+       await dialog.getByRole('button', {name: home}).click();
+@@ -11380,7 +11256,7 @@ test('builds kiosk queue QR links with the issuing date and environment', (): vo
+       expect(buildKioskQueueUrl('form', 'ticket', '2026-12-22')).toBe(`https://${domain}/new/queueing/form/ticket/2026-12-22`);
+     }
+     expect(buildKioskQueueUrl('', 'ticket', '2026-12-22')).toBeNull();
+-    expect(buildKioskQueueUrl('form', pendingForm.ticketId, '2026-12-22')).toBeNull();
++    expect(buildKioskQueueUrl('form', '00000000-0000-0000-0000-000000000000', '2026-12-22')).toBeNull();
+     expect(buildKioskQueueUrl('form', 'ticket', '2026-02-30')).toBeNull();
+   } finally {
+     if (original === undefined) delete process.env.NEXT_PUBLIC_CSX_ENV;
+@@ -11388,7 +11264,7 @@ test('builds kiosk queue QR links with the issuing date and environment', (): vo
+   }
+ });
+ 
+-test('replaces the kiosk QR card on failure and retries without issuing another ticket', async ({page}: {page: Page}): Promise<void> => {
++test('disables kiosk QR retrieval when the date is missing and renders a valid ticket without issuing another', async ({page}: {page: Page}): Promise<void> => {
+   await page.addInitScript((): void => {
+     window.localStorage.setItem('tok', JSON.stringify('local-token'));
+   });
+@@ -11403,18 +11279,11 @@ test('replaces the kiosk QR card on failure and retries without issuing another
+     await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item: []}}});
+   });
+   const operations: string[] = [];
+-  await page.route('**/graphql', async (route: Route): Promise<void> => {
+-    const {operationName, variables} = route.request().postDataJSON();
+-    operations.push(operationName);
+-    if (operationName === 'getRegistFormTicket') {
+-      await route.fulfill({json: {data: {result: {status: {ticketNumber: 'B028'}}}}});
+-      return;
+-    }
+-    expect(operationName).toBe('getRegistForm');
+-    expect(variables).toEqual({input: {registFormId: 'form'}});
+-    await route.fulfill({json: {data: {result: {registFormId: 'form', ticketId: 'issued-ticket', queueDate: '2026-12-22'}}}});
++  page.on('request', (request: Request): void => {
++    if (/graphql|CreatePatientSelfRegistFormAsync/.test(request.url())) operations.push(request.url());
+   });
+-  await page.goto('SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=B&registFormId=form&ticketId=issued-ticket&queueDate=0001-01-01');
++  const url = 'SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=B&registFormId=form&ticketId=issued-ticket&ticketNumber=B028';
++  await page.goto(url + '&queueDate=0001-01-01');
+   const registration = page.locator('.kiosk-registration');
+   const status = page.locator('.kiosk-ticket-status');
+   const retry = page.locator('.kiosk-success-actions button');
+@@ -11436,11 +11305,12 @@ test('replaces the kiosk QR card on failure and retries without issuing another
+       node.scrollWidth <= node.clientWidth && node.getBoundingClientRect().bottom <= node.nextElementSibling!.getBoundingClientRect().top,
+     )).toBe(true);
+   }
+-  await retry.click();
++  await expect(retry).toBeDisabled();
++  await page.goto(url + '&queueDate=2026-12-22');
+   await expect(registration.locator('svg')).toBeVisible();
+   await expect(status).toHaveCount(0);
+   await expect(page.locator('.kiosk-ticket strong')).toHaveText('B028');
+-  expect(operations).toEqual(['getRegistFormTicket', 'getRegistForm']);
++  expect(operations).toEqual([]);
+   for (const [locale, label, collect] of [
+     ['zh-HK', '登記二維碼', '請取走列印的小票'],
+     ['zh-CN', '登记二维码', '请取走打印的小票'],
+@@ -11503,14 +11373,12 @@ test('prints a clinic-associated kiosk receipt only after QR success and retries
+     const displayScreen = {doctor: {}, defaultLanguage: 'zh-HK', functionSettings: {inPersonConsultation: true}};
+     await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item: []}}});
+   });
+-  await page.route('**/graphql', async (route: Route): Promise<void> => {
+-    await route.fulfill({json: {data: {result: {status: {ticketNumber: 'TEST'}}}}});
+-  });
+-  const params = new URLSearchParams({clinicCode, deviceId, ticketId: 'TEST-TICKET'});
++  const params = new URLSearchParams({clinicCode, deviceId, ticketId: 'TEST-TICKET', ticketNumber: 'TEST'});
+   const url = `SelfServiceVerticalScreen/success/?${params}`;
+   await page.goto(url);
+   await expect(page.locator('.kiosk-ticket strong')).toHaveText('TEST');
+   await expect(page.locator('.kiosk-registration[data-unavailable=true]')).toBeVisible();
++  expect(authHeaders).toHaveLength(0);
+   expect(receipts).toHaveLength(0);
+   await page.goto(`${url}&registFormId=TEST-FORM&queueDate=2026-12-22`);
+   await expect(page.locator('.kiosk-ticket-status')).toContainText('小票打印失敗');
+@@ -11619,7 +11487,7 @@ test('prints the issued kiosk ticket and matching QR without preview mode', asyn
+   await page.goto(`SelfServiceVerticalScreen/phone/?${params}&doctorId=second`);
+   await enterKioskDigits(page, '91234567');
+   await page.getByRole('button', {name: '立即取號'}).click();
+-  await expect(page).toHaveURL(/ticketId=issued-ticket&registFormId=form&queueDate=2026-12-22$/);
++  await expect(page).toHaveURL(/ticketId=issued-ticket&ticketNumber=Z001&registFormId=form&queueDate=2026-12-22&doctorNameZh=&doctorNameEn=$/);
+   await expect(page.locator('.kiosk-ticket strong')).toHaveText('Z001');
+   await expect(page.locator('.kiosk-success[data-qr-ready=true]')).toBeVisible();
+   await expect(page.locator('.kiosk-registration svg')).toBeVisible();
+@@ -11679,12 +11547,12 @@ test('shows a localized kiosk print failure and retries only the receipt after t
+   await expect(page).toHaveURL(/SelfServiceVerticalScreen\/\?clinicCode=A&deviceId=B$/);
+ });
+ 
+-test('refreshes kiosk ticket status every ten seconds instead of polling doctors until Done', async ({page}: {page: Page}): Promise<void> => {
++test('keeps the issued kiosk ticket and doctor without polling until Done', async ({page}: {page: Page}): Promise<void> => {
+   const settings: string[] = [];
+   const queue: string[] = [];
+   let tickets = 0;
+   page.on('request', (request: Request): void => {
+-    if (request.url().endsWith('/graphql') && request.postDataJSON()?.operationName === 'getRegistFormTicket') tickets++;
++    if (/graphql|GetPatientQueueStatusAsync/.test(request.url())) tickets++;
+   });
+   await page.clock.install();
+   const release = await mockPhoneRegistration(page, {hold: true});
+@@ -11741,17 +11609,42 @@ test('refreshes kiosk ticket status every ten seconds instead of polling doctors
+   await expect(page.locator('header time, header img')).toHaveCount(0);
+   await expect(page.locator('main')).not.toHaveCSS('background-image', /data:image/);
+   expect(settings).toEqual(Array(3).fill('?id=B'));
+-  expect(tickets).toBe(1);
++  expect(tickets).toBe(0);
+   await page.clock.fastForward(5000);
+-  await expect(page.locator('.kiosk-ticket')).toContainText('Dr. Lee');
+-  await expect(page.locator('.kiosk-ticket strong')).toHaveText('Z002');
+-  expect(tickets).toBe(2);
++  await expect(page.locator('.kiosk-ticket')).toContainText('Dr. B');
++  await expect(page.locator('.kiosk-ticket strong')).toHaveText('Z001');
++  expect(tickets).toBe(0);
+   expect(queue).toEqual(['?clinicCode=A&pageIndex=1&pageSize=1000']);
+   await page.setViewportSize({width: 390, height: 720});
+   await expect(page.getByRole('link', {name: 'Done'})).toBeInViewport();
+   await page.getByRole('link', {name: 'Done'}).click();
+   await expect(page).toHaveURL(/\/SelfServiceVerticalScreen\/\?clinicCode=A&deviceId=B$/);
+   await page.clock.fastForward(11000);
+-  expect(tickets).toBe(2);
++  expect(tickets).toBe(0);
+   expect(queue).toHaveLength(1);
+ });
++
++test('keeps kiosk registration pending through idle expiry and reports an unknown result at timeout', async ({page}: {page: Page}): Promise<void> => {
++  await page.clock.install();
++  await page.route('**/api/AppointmentQueueData/**', async (route: Route): Promise<void> => {
++    const displayScreen = {defaultLanguage: 'zh-HK', functionSettings: {inPersonConsultation: true, idleTimeoutSeconds: 30}};
++    const item = [{clinicId: 'clinic-id', doctorId: 'second'}];
++    await route.fulfill({json: {code: 0, data: {configuration: {displayScreen}, item}}});
++  });
++  const release = await mockPhoneRegistration(page, {hold: true});
++  await page.goto('SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second');
++  await enterKioskDigits(page, '91234567');
++  const now = await page.evaluate((): number => Date.now());
++  await page.clock.pauseAt(new Date(now + 200));
++  await page.locator('.kiosk-phone-actions button').click();
++  const pending = page.getByRole('dialog', {name: '正在為您取號'});
++  await expect(pending).toBeVisible();
++  await page.clock.fastForward(104999);
++  await expect(pending).toBeVisible();
++  await page.clock.fastForward(1);
++  const unknown = page.getByRole('dialog', {name: '暫無法確認取號結果'});
++  await expect(unknown).toBeVisible();
++  release();
++  await expect(unknown.getByRole('button')).toHaveText('返回首頁');
++  await expect(page).toHaveURL(/\/phone\//);
++});
+diff --git a/src/features/self-service/DoctorUnavailableDialog.tsx b/src/features/self-service/DoctorUnavailableDialog.tsx
+index 6281598..759ffbd 100644
+--- a/src/features/self-service/DoctorUnavailableDialog.tsx
++++ b/src/features/self-service/DoctorUnavailableDialog.tsx
+@@ -16,7 +16,7 @@ const messages = {
+     queued: '您已有排隊記錄',
+     queuedDetail: '此手機號碼已取得該醫生的排隊號碼，無需重複取號。請聯絡櫃檯職員。',
+     incomplete: '暫未能完成登記',
+-    incompleteDetail: '未能取得您的醫生資料，您的取號記錄仍然保留，請聯絡櫃檯職員協助完成登記。',
++    incompleteDetail: '未能完成取號，請聯絡櫃檯職員協助完成登記。',
+     unknown: '暫無法確認取號結果',
+     unknownDetail: '請聯絡前台職員確認取號結果，\n避免重複取號。',
+     home: '返回首頁',
+@@ -31,7 +31,7 @@ const messages = {
+     queued: '您已有排队记录',
+     queuedDetail: '此手机号码已取得该医生的排队号码，无需重复取号。请联系前台工作人员。',
+     incomplete: '暂未能完成登记',
+-    incompleteDetail: '未能获取您的医生信息，您的取号记录仍然保留，请联系前台工作人员协助完成登记。',
++    incompleteDetail: '未能完成取号，请联系前台工作人员协助完成登记。',
+     unknown: '暂无法确认取号结果',
+     unknownDetail: '请联系前台工作人员确认取号结果，\n避免重复取号。',
+     home: '返回首页',
+@@ -46,7 +46,7 @@ const messages = {
+     queued: 'Existing queue record',
+     queuedDetail: 'An active ticket already exists for this doctor. Contact reception for assistance.',
+     incomplete: 'Unable to complete registration',
+-    incompleteDetail: 'Your doctor’s details are unavailable. Your ticket is saved. Please contact reception to complete registration.',
++    incompleteDetail: 'We couldn’t issue a ticket. Please contact reception to complete registration.',
+     unknown: 'Unable to confirm ticket status',
+     unknownDetail: 'Please contact reception to confirm your ticket status. Do not take another ticket.',
+     home: 'Back to Home',
+diff --git a/src/features/self-service/PhoneEntry.tsx b/src/features/self-service/PhoneEntry.tsx
+index 59082c3..b710843 100644
+--- a/src/features/self-service/PhoneEntry.tsx
++++ b/src/features/self-service/PhoneEntry.tsx
+@@ -3,20 +3,16 @@
+ import {isValidPhoneNumber} from 'libphonenumber-js/mobile';
+ import Link from 'next/link';
+ import {useRouter, useSearchParams} from 'next/navigation';
+-import {useCallback, useEffect, useRef, useState, type FocusEvent, type JSX, type KeyboardEvent, type SyntheticEvent} from 'react';
++import {useEffect, useRef, useState, type FocusEvent, type JSX, type KeyboardEvent, type SyntheticEvent} from 'react';
+ import type {DisplayConfigLocale} from '@/features/display-management/display-config-data';
+-import {checkPatientQueueStatus, type KioskDoctor} from '@/lib/display-api';
+-import {
+-  createPatientRegistForm,
+-  fetchClinicRegistrationSettings,
+-  fetchHealsClinicId,
+-  waitForTicketId,
+-  type ClinicRegistrationSettings,
+-} from '@/lib/kiosk-ticket';
++import type {KioskDoctor} from '@/lib/display-api';
++import {createPatientSelfRegistForm} from '@/lib/kiosk-ticket';
+ import {DoctorUnavailableDialog, type TicketNotice} from './DoctorUnavailableDialog';
+ import {doctorPath, labels, useKiosk} from './SelfServiceScreen';
+ import {useKioskDoctors} from './useKioskDoctors';
+ 
++const TICKET_TIMEOUT_MS = 105_000;
++
+ const messages = {
+   'zh-HK': {
+     title: '請輸入手機號碼', estimate: '預計診症', code: '選擇手機區號', clear: '清除', remove: '刪除',
+@@ -110,47 +106,19 @@ const CallingCodePicker = ({value, onChange}: CallingCodePickerProps): JSX.Eleme
+ };
+ 
+ const PhoneInput = ({selected}: {selected?: KioskDoctor}): JSX.Element => {
+-  const {clinicCode, locale} = useKiosk();
++  const {locale, resetIdle, ticketPending: pending, setTicketPending} = useKiosk();
+   const params = useSearchParams();
+   const router = useRouter();
+   const ticketDialog = useRef<HTMLDialogElement>(null);
+-  const unavailable = useRef<HTMLDialogElement>(null);
+   const ticketFailed = useRef<HTMLDialogElement>(null);
+   const noticeDialog = useRef<HTMLDialogElement>(null);
+   const [notice, setNotice] = useState<TicketNotice>();
+   const active = useRef<AbortController | null>(null);
+-  const [pending, setPending] = useState(false);
+-  const [settings, setSettings] = useState<ClinicRegistrationSettings | null>();
+-  const clinicId = useRef<string | null>(null);
+-  const loadSettings = useCallback(async (signal: AbortSignal): Promise<ClinicRegistrationSettings> => {
+-    const id = clinicId.current ?? await fetchHealsClinicId(clinicCode, signal);
+-    signal.throwIfAborted();
+-    clinicId.current = id;
+-    return fetchClinicRegistrationSettings(id, signal);
+-  }, [clinicCode]);
+-
+-  useEffect(() => {
+-    const controller = new AbortController();
+-    const preload = async (): Promise<void> => {
+-      try {
+-        const result = await loadSettings(controller.signal);
+-        if (!controller.signal.aborted) setSettings(result);
+-      } catch {
+-        if (!controller.signal.aborted) setSettings(null);
+-      }
+-    };
+-    const timer = window.setTimeout(preload, 0);
+-    return (): void => {
+-      window.clearTimeout(timer);
+-      controller.abort();
+-      clinicId.current = null;
+-      setSettings(undefined);
+-      setNotice(undefined);
+-      active.current?.abort();
+-      active.current = null;
+-      setPending(false);
+-    };
+-  }, [loadSettings]);
++  useEffect(() => (): void => {
++    active.current?.abort();
++    active.current = null;
++    setTicketPending(false);
++  }, [setTicketPending]);
+ 
+   useEffect(() => {
+     const dialog = ticketDialog.current;
+@@ -179,49 +147,44 @@ const PhoneInput = ({selected}: {selected?: KioskDoctor}): JSX.Element => {
+   const valid = complete && isValidPhoneNumber(`${code}${digits}`);
+   const invalid = complete && !valid;
+   const submit = async (): Promise<void> => {
+-    if (!valid || active.current || settings === undefined || !selected?.healsCoreId) return;
++    if (!valid || active.current || !selected?.clinicId || !selected.id) return;
+     const controller = new AbortController();
+     active.current = controller;
+-    setPending(true);
+-    const mobileAreaCode = code.slice(1);
+-    let created = false;
++    setTicketPending(true);
++    let navigating = false;
++    const timer = window.setTimeout((): void => controller.abort(), TICKET_TIMEOUT_MS);
+     try {
+-      const queued = await checkPatientQueueStatus(selected, mobileAreaCode, digits, controller.signal);
+-      if (controller.signal.aborted) return;
+-      if (queued) {
+-        setPending(false);
+-        setNotice('queued');
+-        return;
+-      }
+-      const registration = settings ?? await loadSettings(controller.signal);
+-      if (controller.signal.aborted) return;
+-      if (!settings) setSettings(registration);
+-      const form = await createPatientRegistForm({
+-        ...registration,
+-        healsDoctorId: selected.healsCoreId,
++      const result = await createPatientSelfRegistForm({
++        clinicId: selected.clinicId,
++        doctorId: selected.id,
+         source: params.get('consultation') === 'video' ? 'KIOSK_TC' : 'KIOSK_IN_PERSON',
+-        mobileAreaCode,
++        mobileAreaCode: code.slice(1),
+         mobile: digits,
+       }, controller.signal);
+-      created = true;
+-      const result = await waitForTicketId(form, controller.signal);
+-      if (controller.signal.aborted) return;
++      if (active.current !== controller) return;
+       if ('notice' in result) {
+-        setPending(false);
+-        setNotice(result.notice);
++        if (result.notice === 'failed') ticketFailed.current?.showModal();
++        else setNotice(result.notice);
+         return;
+       }
+       const successQuery = new URLSearchParams(params.toString());
+       successQuery.set('ticketId', result.ticketId);
+-      successQuery.set('registFormId', form.registFormId);
++      successQuery.set('ticketNumber', result.ticketNumber);
++      successQuery.set('registFormId', result.registFormId);
+       successQuery.set('queueDate', result.queueDate);
++      successQuery.set('doctorNameZh', selected.nameZh);
++      successQuery.set('doctorNameEn', selected.nameEn);
+       router.replace(`/SelfServiceVerticalScreen/success/?${successQuery}`);
++      navigating = true;
+     } catch {
+-      if (controller.signal.aborted) return;
+-      active.current = null;
+-      setPending(false);
+-      const dialog = created ? unavailable : ticketFailed;
+-      dialog.current?.showModal();
++      if (active.current === controller) setNotice('unknown');
++    } finally {
++      window.clearTimeout(timer);
++      if (!navigating && active.current === controller) {
++        active.current = null;
++        setTicketPending(false);
++        resetIdle();
++      }
+     }
+   };
+ 
+@@ -256,7 +219,7 @@ const PhoneInput = ({selected}: {selected?: KioskDoctor}): JSX.Element => {
+       <p className="kiosk-notice">{t.notice}</p>
+       <div className="kiosk-phone-actions">
+         <Link href={doctorsHref}>{t.back}</Link>
+-        <button type="button" disabled={!valid || pending || settings === undefined || !selected?.healsCoreId} onClick={submit}>
++        <button type="button" disabled={!valid || pending || !selected?.clinicId || !selected.id} onClick={submit}>
+           {t.ticket}
+         </button>
+       </div>
+@@ -269,7 +232,6 @@ const PhoneInput = ({selected}: {selected?: KioskDoctor}): JSX.Element => {
+         <h2 id="ticket-dialog-title">{t.pendingTitle}</h2>
+         <p id="ticket-dialog-detail">{t.pendingDetail}</p>
+       </dialog>
+-      <DoctorUnavailableDialog ref={unavailable} onReselect={(): void => router.replace(doctorsHref)} />
+       <DoctorUnavailableDialog ref={ticketFailed} onRetry={submit} />
+       {notice && <DoctorUnavailableDialog ref={noticeDialog} notice={notice} />}
+     </>
+@@ -301,7 +263,7 @@ export const PhoneEntry = (): JSX.Element => {
+             )}
+           </>
+         )}
+-        {!selected?.healsCoreId && doctors !== undefined && <p role="status">{t.unavailable}</p>}
++        {!selected?.clinicId && doctors !== undefined && <p role="status">{t.unavailable}</p>}
+       </div>
+       <PhoneInput key={doctorId} selected={selected} />
+     </section>
+diff --git a/src/features/self-service/SelfServiceScreen.tsx b/src/features/self-service/SelfServiceScreen.tsx
+index fb0110e..f137fe6 100644
+--- a/src/features/self-service/SelfServiceScreen.tsx
++++ b/src/features/self-service/SelfServiceScreen.tsx
+@@ -69,6 +69,8 @@ const Clock = ({locale}: {locale: DisplayConfigLocale}): JSX.Element | null => {
+ };
+ 
+ interface KioskContextValue extends KioskSettings {
++  ticketPending: boolean;
++  setTicketPending: (pending: boolean) => void;
+   clinicCode: string;
+   locale: DisplayConfigLocale;
+   selectLanguage: (locale: DisplayConfigLocale) => void;
+@@ -111,6 +113,7 @@ const KioskCanvas = ({children, clinicCode, deviceId}: KioskCanvasProps): JSX.El
+   const pathname = usePathname().replace(/\/+$/, '');
+   const childPath = pathname.startsWith('/SelfServiceVerticalScreen/') ? pathname : null;
+   const settings = useKioskSettings(deviceId, childPath);
++  const [ticketPending, setTicketPending] = useState(false);
+   const [selectedLanguage, selectLanguage] = useState<DisplayConfigLocale | null>(null);
+   const locale = selectedLanguage ?? settings.defaultLanguage;
+   const {background, idleDeadline, resetIdle, themeColor} = settings;
+@@ -119,7 +122,7 @@ const KioskCanvas = ({children, clinicCode, deviceId}: KioskCanvasProps): JSX.El
+   };
+ 
+   return (
+-    <KioskContext.Provider value={{...settings, clinicCode, locale, selectLanguage}}>
++    <KioskContext.Provider value={{...settings, clinicCode, locale, selectLanguage, ticketPending, setTicketPending}}>
+       <div className="kiosk-theme" style={buildKioskThemeStyle(themeColor)}>
+         <main
+           className={childPath ? 'kiosk kiosk-child' : 'kiosk'}
+@@ -136,7 +139,7 @@ const KioskCanvas = ({children, clinicCode, deviceId}: KioskCanvasProps): JSX.El
+             <footer><span aria-hidden="true">?</span>{labels[locale].help}</footer>
+           </div>
+         </main>
+-        {idleDeadline !== null && (
++        {!ticketPending && idleDeadline !== null && (
+           <KioskIdleDialog
+             key={idleDeadline}
+             idleDeadline={idleDeadline}
+diff --git a/src/features/self-service/TicketSuccess.tsx b/src/features/self-service/TicketSuccess.tsx
+index c57ac28..ed4632f 100644
+--- a/src/features/self-service/TicketSuccess.tsx
++++ b/src/features/self-service/TicketSuccess.tsx
+@@ -8,42 +8,9 @@ import {Component, useCallback, useEffect, useRef, useState, type JSX, type Ref}
+ import type {DisplayConfigLocale} from '@/features/display-management/display-config-data';
+ import {buildKioskQueueUrl} from '@/lib/display-api';
+ import {fetchClinicPrinterId, printKioskReceipt} from '@/lib/kiosk-receipt';
+-import {fetchKioskTicket, fetchRegistration, type KioskTicket} from '@/lib/kiosk-ticket';
+ import {labels, useKiosk} from './SelfServiceScreen';
+ import registrationExample from './assets/registration-example.png';
+ 
+-const TICKET_REFRESH_MS = 10_000;
+-
+-const useKioskTicket = (ticketId: string): KioskTicket | undefined => {
+-  const [ticket, setTicket] = useState<{id: string; data: KioskTicket}>();
+-  useEffect(() => {
+-    if (!ticketId) return;
+-    const controller = new AbortController();
+-    const {signal} = controller;
+-    let loading = false;
+-    const refresh = async (): Promise<void> => {
+-      if (loading || signal.aborted) return;
+-      loading = true;
+-      try {
+-        const data = await fetchKioskTicket(ticketId, signal);
+-        if (!signal.aborted) setTicket({id: ticketId, data});
+-      } catch {
+-        // Keep the last successful status until the next poll.
+-      } finally {
+-        loading = false;
+-      }
+-    };
+-    const first = window.setTimeout(refresh, 0);
+-    const timer = window.setInterval(refresh, TICKET_REFRESH_MS);
+-    return (): void => {
+-      window.clearTimeout(first);
+-      window.clearInterval(timer);
+-      controller.abort();
+-    };
+-  }, [ticketId]);
+-  return ticket?.id === ticketId ? ticket.data : undefined;
+-};
+-
+ const messages = {
+   'zh-HK': {
+     doctorSuffix: '醫生',
+@@ -131,30 +98,25 @@ export const TicketSuccess = (): JSX.Element => {
+   const ticketId = previewPrint
+     ? (params.get('ticketId')?.trim() || PREVIEW_PRINT_TICKET_ID)
+     : (params.get('ticketId')?.trim() ?? '');
+-  const {status, practitioner} = useKioskTicket(previewPrint ? '' : ticketId) ?? {};
+   const registFormId = previewPrint
+     ? (params.get('registFormId')?.trim() || PREVIEW_PRINT_FORM_ID)
+     : (params.get('registFormId')?.trim() ?? '');
+   const queueDate = previewPrint
+     ? (params.get('queueDate')?.trim() || previewQueueDate())
+     : (params.get('queueDate')?.trim() ?? '');
+-  const [recovered, setRecovered] = useState<{form: string; ticket: string; date: string}>();
+-  const qrUrl = buildKioskQueueUrl(registFormId, ticketId, queueDate) ??
+-    (recovered?.form === registFormId && recovered.ticket === ticketId
+-      ? buildKioskQueueUrl(registFormId, ticketId, recovered.date) : null);
++  const qrUrl = buildKioskQueueUrl(registFormId, ticketId, queueDate);
+   const deviceId = params.get('deviceId') ?? '';
+   const [printerId, setPrinterId] = useState<string | null | undefined>(previewPrintFailure ? null : undefined);
+   const [printerRetry, setPrinterRetry] = useState(0);
+   const qr = useRef<SVGSVGElement>(null);
+-  const ticketNumber = previewPrint ? PREVIEW_PRINT_NUMBER : status?.ticketNumber?.trim();
++  const ticketNumber = previewPrint ? PREVIEW_PRINT_NUMBER : params.get('ticketNumber')?.trim();
+   const printKey = `kiosk-receipt:${deviceId}:${ticketId}`;
+   const started = useRef<string | undefined>(undefined);
+   const [job, setJob] = useState<{key: string; status: 'printing' | 'failed' | 'sent'}>();
+   const printStatus = job?.key === printKey ? job.status : undefined;
+   const printFailed = printStatus === 'failed';
+   const [failedUrl, setFailedUrl] = useState<string>();
+-  const [retrying, setRetrying] = useState(false);
+-  const qrUnavailable = !previewPrintFailure && !previewPrint && (!qrUrl || failedUrl === qrUrl || retrying);
++  const qrUnavailable = !previewPrintFailure && !previewPrint && (!qrUrl || failedUrl === qrUrl);
+   const qrReady = !previewPrintFailure && !qrUnavailable && (printerId === null || printStatus === 'sent');
+ 
+   const print = useCallback(async (retry: boolean): Promise<void> => {
+@@ -181,7 +143,7 @@ export const TicketSuccess = (): JSX.Element => {
+   }, [locale, printKey, printerId, previewPrintFailure, qrUnavailable, ticketId, ticketNumber]);
+ 
+   useEffect(() => {
+-    if (previewPrintFailure) return;
++    if (previewPrintFailure || !qrUrl) return;
+ 
+     const controller = new AbortController();
+     const loadPrinter = async (): Promise<void> => {
+@@ -197,7 +159,7 @@ export const TicketSuccess = (): JSX.Element => {
+     };
+     void loadPrinter();
+     return (): void => controller.abort();
+-  }, [clinicCode, previewPrintFailure, printKey, printerRetry]);
++  }, [clinicCode, previewPrintFailure, printKey, printerRetry, qrUrl]);
+ 
+   useEffect(() => {
+     if ((!doctor && !previewPrint) || printStatus || !qrUrl || !printerId) return;
+@@ -205,42 +167,14 @@ export const TicketSuccess = (): JSX.Element => {
+     return (): void => window.clearTimeout(timer);
+   }, [doctor, previewPrint, print, printerId, printStatus, qrUrl]);
+ 
+-  useEffect(() => {
+-    if (!retrying) return;
+-    const controller = new AbortController();
+-    const retrieve = async (): Promise<void> => {
+-      try {
+-        if (!qrUrl && registFormId && ticketId) {
+-          const form = await fetchRegistration(registFormId, controller.signal);
+-          if (!controller.signal.aborted && form.registFormId === registFormId && form.ticketId === ticketId && form.queueDate) {
+-            setRecovered({form: registFormId, ticket: ticketId, date: form.queueDate});
+-          }
+-        }
+-        if (!controller.signal.aborted) setFailedUrl(undefined);
+-      } catch {
+-        // Keep the issued ticket and allow another retrieval.
+-      } finally {
+-        if (!controller.signal.aborted) setRetrying(false);
+-      }
+-    };
+-    const timer = window.setTimeout(retrieve, 0);
+-    return (): void => {
+-      window.clearTimeout(timer);
+-      controller.abort();
+-    };
+-  }, [retrying, qrUrl, registFormId, ticketId]);
+-
+   useEffect(() => {
+     if (!previewPrintFailure || printFailed) return;
+     const timer = mockPrintReceipt((): void => setJob({key: printKey, status: 'failed'}));
+     return (): void => window.clearTimeout(timer);
+   }, [previewPrintFailure, printFailed, printKey]);
+ 
+-  const localizedName = locale === 'zh-CN' ? practitioner?.nameSimplifiedChinese : practitioner?.nameTraditionalChinese;
+-  const chinese = locale !== 'en' && doctor && doctor.chineseNameDisplay !== false &&
+-    (status?.doctorName?.trim() || localizedName?.trim());
+-  const english = doctor && doctor.englishNameDisplay !== false &&
+-    (status?.doctorEnglishName?.trim() || practitioner?.name?.trim());
++  const chinese = locale !== 'en' && doctor && doctor.chineseNameDisplay !== false && params.get('doctorNameZh')?.trim();
++  const english = doctor && doctor.englishNameDisplay !== false && params.get('doctorNameEn')?.trim();
+   const isVideo = params.get('consultation') === 'video';
+   const consultation = labels[locale][isVideo ? 'video' : 'clinic'];
+   const t = messages[locale];
+@@ -249,12 +183,15 @@ export const TicketSuccess = (): JSX.Element => {
+   const query = new URLSearchParams(params.toString());
+   query.delete('doctorId');
+   query.delete('ticketId');
++  query.delete('ticketNumber');
++  query.delete('doctorNameZh');
++  query.delete('doctorNameEn');
+   query.delete('registFormId');
+   query.delete('queueDate');
+   query.delete('consultation');
+   query.delete('previewPrintFailure');
+   query.delete('previewPrint');
+-  const failed = qrUnavailable ? !retrying : printFailed;
++  const failed = qrUnavailable || printFailed;
+ 
+   return (
+     <section className="kiosk-success" data-failed={failed} data-qr-ready={qrReady}>
+@@ -271,7 +208,7 @@ export const TicketSuccess = (): JSX.Element => {
+             <strong>{qrUnavailable ? t.qrFailed : t.printFailed}</strong>
+             <p>{qrUnavailable ? t.qrDetail : t.printDetail}</p>
+           </>
+-        ) : qrUnavailable ? t.retrieving : t.printing}
++        ) : t.printing}
+       </div>}
+       <div className="kiosk-registration" data-unavailable={qrUnavailable}>
+         {qrUnavailable ? (
+@@ -300,7 +237,7 @@ export const TicketSuccess = (): JSX.Element => {
+       <div className="kiosk-success-actions">
+         <Link replace href={`/SelfServiceVerticalScreen/?${query}`}>{t.done}</Link>
+         {qrUnavailable ? (
+-          <button type="button" disabled={retrying} onClick={(): void => setRetrying(true)}>
++          <button type="button" disabled={!qrUrl} onClick={(): void => setFailedUrl(undefined)}>
+             {t.retrieve}
+           </button>
+         ) : (printFailed || (previewPrintFailure && printStatus === 'printing')) && (
+diff --git a/src/lib/display-api.ts b/src/lib/display-api.ts
+index 2365307..51f2691 100644
+--- a/src/lib/display-api.ts
++++ b/src/lib/display-api.ts
+@@ -851,27 +851,8 @@ export const checkDoctorConsultationStatus = async (
+   }
+ };
+ 
+-export const checkPatientQueueStatus = async (
+-  {clinicId, id: doctorId}: KioskDoctor,
+-  mobileAreaCode: string,
+-  mobile: string,
+-  signal: AbortSignal,
+-): Promise<boolean> => {
+-  if (!clinicId || !doctorId) throw new Error('Missing clinic or doctor ID');
+-  const params = new URLSearchParams({clinicId, doctorId, mobileAreaCode, mobile});
+-  const response = await apiRequest<CsxApiEnvelope<{queued: boolean}>>(
+-    `/api/AppointmentQueueData/GetPatientQueueStatusAsync?${params}`,
+-    {cache: 'no-store', credentials: 'omit', signal, skipAuth: true},
+-  );
+-  if (response.code !== 0 || typeof response.data?.queued !== 'boolean') {
+-    throw new Error('Unable to check patient queue status');
+-  }
+-  return response.data.queued;
+-};
+-
+ export interface KioskDoctor {
+   clinicId: string;
+-  healsCoreId: string;
+   id: string;
+   avatar: string;
+   nameZh: string;
+@@ -907,7 +888,6 @@ export const fetchKioskDoctors = async (
+     return {
+       clinicId: asString(row.clinicId),
+       id: asString(row.doctorId),
+-      healsCoreId: asString(profile?.healsCoreId),
+       avatar: asString(profile?.iconUrl),
+       nameZh: pickString(row, ['doctorChinesehName', 'doctorChineseName'],
+         row.doctorName === row.doctorEnglishName ? '' : asString(row.doctorName)),
+diff --git a/src/lib/kiosk-ticket.ts b/src/lib/kiosk-ticket.ts
+index 3b2ae74..9dd1eee 100644
+--- a/src/lib/kiosk-ticket.ts
++++ b/src/lib/kiosk-ticket.ts
+@@ -1,216 +1,49 @@
+-import {getCsxApiEnvironment} from './csx-api-env';
+-import {fetchDisplayClinicInfoSnapshot} from './display-api';
++import {apiRequest} from './api-client';
++import {buildKioskQueueUrl} from './display-api';
+ 
+-const {env} = getCsxApiEnvironment();
+-const gateway = env === 'prod'
+-  ? 'https://api-gateway-hk-1.heals.asia/graphql'
+-  : (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_LOCAL_GRAPHQL_URL)
+-    || (env === 'dev' ? 'https://api-gateway-dev.heals.asia/graphql/' : 'https://api-gateway-dev.heals.asia/graphql');
+-
+-const EMPTY_TICKET_ID = '00000000-0000-0000-0000-000000000000';
+-const TICKET_POLL_INTERVAL_MS = 1000;
+-const MAX_TICKET_POLLS = 20;
+-
+-const operations = {
+-  getClinicSelfRegistSetting: `query getClinicSelfRegistSetting($id: String!) {
+-    result: getClinicSelfRegistSetting(id: $id) { formSettingJsonStr }
+-  }`,
+-  createPatientRegistForm: `mutation createPatientRegistForm($input: CreatePatientRegistFormInput) {
+-    result: createPatientRegistForm(input: $input) {
+-      registFormId unqCode ticketId queueDate csxSyncDateTime patientSubmitDateTime
+-      statuses { id key value lastModifiedAtUtc __typename }
+-      __typename
+-    }
+-  }`,
+-  getRegistForm: `query getRegistForm($input: GetPatientRegistFormCommandInput!) {
+-    result: getRegistForm(input: $input) { registFormId ticketId queueDate }
+-  }`,
+-  getRegistFormTicket: `query getRegistFormTicket($ticketId: String!) {
+-  result: getRegistFormTicket(ticketId: $ticketId) {
+-    status {
+-      currentPosition
+-      ticketNumber
+-      expectedCallDateTimeUtc
+-      statuses {
+-        key
+-        value
+-        __typename
+-      }
+-      appointmentStatus {
+-        isCheckedIn
+-        isConsulted
+-        isBilled
+-        isFinish
+-        __typename
+-      }
+-      healsVisitName
+-      currentQueueNumber
+-      doctorEnglishName
+-      doctorName
+-      doctroId
+-      isSubmited
+-      insurancePolicyId
+-      __typename
+-    }
+-    membershipId
+-    policyNumber
+-    policyGroupNames
+-    location {
+-      code
+-      name
+-      nameSimplifiedChinese
+-      nameTraditionalChinese
+-      countryName
+-      __typename
+-    }
+-    practitioner {
+-      code
+-      name
+-      nameSimplifiedChinese
+-      nameTraditionalChinese
+-      __typename
+-    }
+-    visitor {
+-      code
+-      name
+-      nameSimplifiedChinese
+-      nameTraditionalChinese
+-      __typename
+-    }
+-    payor {
+-      code
+-      name
+-      nameSimplifiedChinese
+-      nameTraditionalChinese
+-      __typename
+-    }
+-    __typename
+-  }
+-}`,
+-};
+-
+-interface KioskTicketStatus {
+-  ticketNumber?: string | null;
+-  doctorName?: string | null;
+-  doctorEnglishName?: string | null;
+-}
+-
+-export interface KioskTicket {
+-  status: KioskTicketStatus | null;
+-  practitioner?: {
+-    name?: string | null;
+-    nameTraditionalChinese?: string | null;
+-    nameSimplifiedChinese?: string | null;
+-  } | null;
++interface RegistrationInput {
++  clinicId: string;
++  doctorId: string;
++  mobileAreaCode: string;
++  mobile: string;
++  source: 'KIOSK_IN_PERSON' | 'KIOSK_TC';
+ }
+ 
+-interface RegistrationResult {
++interface IssuedTicket {
+   registFormId: string;
+-  ticketId?: string | null;
+-  queueDate?: string | null;
+-}
+-
+-interface Results {
+-  getClinicSelfRegistSetting: {formSettingJsonStr: string};
+-  createPatientRegistForm: RegistrationResult;
+-  getRegistForm: RegistrationResult;
+-  getRegistFormTicket: KioskTicket;
++  ticketId: string;
++  ticketNumber: string;
++  queueDate: string;
+ }
+ 
+-const request = async <K extends keyof Results>(
+-  operationName: K,
+-  variables: Record<string, unknown>,
+-  signal: AbortSignal,
+-): Promise<Results[K]> => {
+-  const response = await fetch(gateway, {
+-    method: 'POST',
+-    credentials: 'omit',
+-    headers: {'Content-Type': 'application/json'},
+-    body: JSON.stringify({operationName, variables, query: operations[operationName]}),
+-    signal,
+-  });
+-  if (!response.ok) throw new Error(operationName);
+-  const body: {data?: {result?: Results[K]}; errors?: unknown[]} = await response.json();
+-  if (body.errors?.length || !body.data?.result) throw new Error(operationName);
+-  return body.data.result;
+-};
+-
+-export interface ClinicRegistrationSettings {
+-  healsClinicId: string;
+-  formSettingJsonStr: string;
++interface RegistrationResponse {
++  code: number;
++  data?: (Partial<IssuedTicket> & {success: boolean; failureReason?: number | null}) | null;
+ }
+ 
+-export const fetchHealsClinicId = async (
+-  clinicCode: string,
+-  signal: AbortSignal,
+-): Promise<string> => {
+-  const clinic = await fetchDisplayClinicInfoSnapshot(clinicCode, signal);
+-  const healsClinicId = clinic.selfServiceQr?.healsCoreId;
+-  if (!healsClinicId) throw new Error('Missing Heals clinic ID');
+-  return healsClinicId;
+-};
++type TicketResult = IssuedTicket | {notice: 'queued' | 'incomplete' | 'failed' | 'unknown'};
+ 
+-export const fetchClinicRegistrationSettings = async (
+-  healsClinicId: string,
++export const createPatientSelfRegistForm = async (
++  input: RegistrationInput,
+   signal: AbortSignal,
+-): Promise<ClinicRegistrationSettings> => {
+-  const {formSettingJsonStr} = await request('getClinicSelfRegistSetting', {id: healsClinicId}, signal);
+-  if (!formSettingJsonStr) throw new Error('Missing registration settings');
+-  return {healsClinicId, formSettingJsonStr};
+-};
+-
+-interface PatientRegistrationInput extends ClinicRegistrationSettings {
+-  healsDoctorId: string;
+-  source: 'KIOSK_IN_PERSON' | 'KIOSK_TC';
+-  mobileAreaCode: string;
+-  mobile: string;
+-}
+-
+-export const createPatientRegistForm = async (
+-  input: PatientRegistrationInput,
+-  signal: AbortSignal,
+-): Promise<RegistrationResult> => {
+-  const result = await request('createPatientRegistForm', {input}, signal);
+-  if (!result.registFormId) throw new Error('Missing registration ID');
+-  return result;
+-};
+-
+-const waitForNextPoll = (signal: AbortSignal): Promise<void> =>
+-  new Promise<void>((resolve, reject): void => {
+-    const cancel = (): void => {
+-      window.clearTimeout(timer);
+-      reject(signal.reason);
+-    };
+-    const timer = window.setTimeout((): void => {
+-      signal.removeEventListener('abort', cancel);
+-      resolve();
+-    }, TICKET_POLL_INTERVAL_MS);
+-    signal.addEventListener('abort', cancel, {once: true});
+-    if (signal.aborted) cancel();
+-  });
+-
+-type TicketResult = {ticketId: string; queueDate: string} | {notice: 'incomplete' | 'unknown'};
+-
+-export const fetchRegistration = (registFormId: string, signal: AbortSignal): Promise<RegistrationResult> =>
+-  request('getRegistForm', {input: {registFormId}}, signal);
+-
+-export const waitForTicketId = async (registration: RegistrationResult, signal: AbortSignal): Promise<TicketResult> => {
+-  let result = registration;
+-  for (let polls = 0; ; polls++) {
+-    signal.throwIfAborted();
+-    const ticketId = result.ticketId?.trim();
+-    if (ticketId && ticketId !== EMPTY_TICKET_ID) return {ticketId, queueDate: result.queueDate?.trim() ?? ''};
+-    if (ticketId === EMPTY_TICKET_ID && result.queueDate && result.queueDate !== '0001-01-01') {
+-      return {notice: 'incomplete'};
++): Promise<TicketResult> => {
++  const {code, data} = await apiRequest<RegistrationResponse>(
++    '/api/AppointmentQueueData/CreatePatientSelfRegistFormAsync',
++    {method: 'POST', body: JSON.stringify(input), credentials: 'omit', skipAuth: true, signal},
++  );
++  if (typeof code !== 'number') return {notice: 'unknown'};
++  if (code !== 0) return {notice: 'failed'};
++  if (data?.success === false) {
++    switch (data.failureReason) {
++      case 1: return {notice: 'queued'};
++      case 2: return {notice: 'incomplete'};
++      case 3: return {notice: 'failed'};
++      default: return {notice: 'unknown'};
+     }
+-    if (polls === MAX_TICKET_POLLS) return {notice: 'unknown'};
+-    if (polls > 0) await waitForNextPoll(signal);
+-    result = await fetchRegistration(registration.registFormId, signal);
+   }
+-};
+-
+-export const fetchKioskTicket = async (ticketId: string, signal: AbortSignal): Promise<KioskTicket> => {
+-  const {status, practitioner} = await request('getRegistFormTicket', {ticketId}, signal);
+-  if (!status) throw new Error('Missing ticket status');
+-  return {status, practitioner};
++  if (data?.success !== true) return {notice: 'unknown'};
++  const {registFormId, ticketId, ticketNumber, queueDate} = data;
++  if (!registFormId || !ticketId || !ticketNumber?.trim() || !queueDate ||
++    !buildKioskQueueUrl(registFormId, ticketId, queueDate)) return {notice: 'unknown'};
++  return {registFormId, ticketId, ticketNumber: ticketNumber.trim(), queueDate};
+ };
+===== STAGED =====
