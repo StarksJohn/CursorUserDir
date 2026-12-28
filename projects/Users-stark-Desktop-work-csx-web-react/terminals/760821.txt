@@ -1,0 +1,423 @@
+---
+pid: 1626
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "source ~/.nvm/nvm.sh && nvm use 20.20.2 && node -v && cd /Users/stark/Desktop/work/csx-web-react && pnpm dev:csx:internal"
+title: "Start csx-web-react against 29 intranet API"
+status: running  
+started_at: 2026-12-28T08:21:14.710Z
+running_for_ms: 4123562  
+---
+Now using node v20.20.2 (npm v10.8.2)
+v20.20.2
+
+> csx-web-react@1.0.1 dev:csx:internal /Users/stark/Desktop/work/csx-web-react
+> NEXT_PUBLIC_CSX_SYSTEM=csx NEXT_PUBLIC_CSX_ENV=dev CSX_LOCAL_PROXY_TARGET=http://192.168.99.29:8083 CSX_LOCAL_TENANT_ORIGIN=http://192.168.99.29:8083 node scripts/dev-with-csx-proxy.mjs
+
+(node:2048) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[csx-local-proxy] http://192.168.99.29:8083 -> http://127.0.0.1:3100
+[csx-local-proxy] Tenant origin: http://192.168.99.29:8083
+▲ Next.js 16.1.1 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://172.22.1.4:3000
+- Environments: .env.development.local
+
+✓ Starting...
+✓ Ready in 14.9s
+ GET / 200 in 3.5s (compile: 3.1s, render: 328ms)
+ GET / 200 in 64ms (compile: 19ms, render: 46ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 1549ms (compile: 1364ms, render: 185ms)
+ GET / 200 in 111ms (compile: 28ms, render: 83ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 95ms (compile: 9ms, render: 87ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 1115ms (compile: 1042ms, render: 73ms)
+⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 1240ms (compile: 974ms, render: 266ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 45ms (compile: 8ms, render: 37ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 66ms (compile: 7ms, render: 59ms)
+ GET / 200 in 145ms (compile: 39ms, render: 106ms)
+ GET / 200 in 49ms (compile: 3ms, render: 46ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=A&deviceId=B 200 in 159ms (compile: 22ms, render: 137ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 163ms (compile: 62ms, render: 101ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 374ms (compile: 66ms, render: 308ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 172ms (compile: 14ms, render: 158ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second 200 in 3.0s (compile: 2.9s, render: 103ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=A&deviceId=B 200 in 1694ms (compile: 1585ms, render: 109ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second 200 in 425ms (compile: 6ms, render: 420ms)
+ GET / 200 in 100ms (compile: 27ms, render: 73ms)
+ GET / 200 in 32ms (compile: 2ms, render: 30ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 65ms (compile: 16ms, render: 49ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second 200 in 56ms (compile: 10ms, render: 46ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 44ms (compile: 8ms, render: 35ms)
+ GET / 200 in 59ms (compile: 4ms, render: 55ms)
+ GET / 200 in 42ms (compile: 2ms, render: 40ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 110ms (compile: 5ms, render: 105ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=A&deviceId=B 200 in 126ms (compile: 46ms, render: 80ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=B&doctorId=second 200 in 50ms (compile: 8ms, render: 41ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 49ms (compile: 30ms, render: 19ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=A&deviceId=B 200 in 18ms (compile: 3ms, render: 15ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=A&deviceId=B 200 in 23ms (compile: 4ms, render: 19ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 73ms (compile: 10ms, render: 63ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 64ms (compile: 5ms, render: 60ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 354ms (compile: 92ms, render: 262ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 624ms (compile: 105ms, render: 518ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326&doctorId=70d29859-b8f7-47ae-b194-7efb4a1bf271 200 in 98ms (compile: 35ms, render: 64ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 141ms (compile: 19ms, render: 122ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 405ms (compile: 56ms, render: 349ms)
+ GET /tvScreenNew/?clinicCode=ClinicB&deviceId=2fd385ab-f154-41de-898a-36256d29b1e5 200 in 2.6s (compile: 2.3s, render: 350ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 149ms (compile: 30ms, render: 119ms)
+ GET /tvScreenNew/?clinicCode=ClinicB&deviceId=2fd385ab-f154-41de-898a-36256d29b1e5 200 in 309ms (compile: 18ms, render: 291ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 80ms (compile: 17ms, render: 63ms)
+ GET / 200 in 192ms (compile: 51ms, render: 141ms)
+ GET / 200 in 39ms (compile: 3ms, render: 36ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&ticketId=TEST-TICKET&ticketNumber=TEST 200 in 3.2s (compile: 2.8s, render: 411ms)
+ GET /tvScreenNew/?clinicCode=ClinicB&deviceId=2fd385ab-f154-41de-898a-36256d29b1e5 200 in 296ms (compile: 139ms, render: 157ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 302ms (compile: 232ms, render: 70ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 540ms (compile: 5ms, render: 536ms)
+ GET /tvScreenNew/?clinicCode=ClinicB&deviceId=2fd385ab-f154-41de-898a-36256d29b1e5 200 in 382ms (compile: 22ms, render: 359ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&ticketId=TEST-TICKET&ticketNumber=TEST&registFormId=TEST-FORM&queueDate=2026-12-22 200 in 481ms (compile: 162ms, render: 319ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&ticketId=TEST-TICKET&ticketNumber=TEST&registFormId=TEST-FORM&queueDate=2026-12-22 200 in 252ms (compile: 16ms, render: 237ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&previewPrint=1 200 in 68ms (compile: 5ms, render: 63ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=kiosk-device 200 in 79ms (compile: 5ms, render: 75ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=kiosk-device&doctorId=second 200 in 356ms (compile: 105ms, render: 251ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=kiosk-device&doctorId=second&ticketId=issued-ticket&ticketNumber=Z001&registFormId=form&queueDate=2026-12-22&doctorNameZh=&doctorNameEn= 200 in 44ms (compile: 9ms, render: 36ms)
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 395ms (compile: 292ms, render: 102ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 29ms (compile: 4ms, render: 25ms)
+ GET / 200 in 354ms (compile: 48ms, render: 306ms)
+ GET / 200 in 36ms (compile: 3ms, render: 34ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=B&registFormId=form&ticketId=issued-ticket&ticketNumber=B028&queueDate=0001-01-01 200 in 761ms (compile: 557ms, render: 204ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 80ms (compile: 26ms, render: 54ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=B&registFormId=form&ticketId=issued-ticket&ticketNumber=B028&queueDate=2026-12-22 200 in 141ms (compile: 5ms, render: 136ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=A&deviceId=B 200 in 24ms (compile: 6ms, render: 19ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=B&registFormId=form&ticketId=issued-ticket&ticketNumber=B028&queueDate=2026-12-22 200 in 119ms (compile: 6ms, render: 113ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&ticketId=TEST-TICKET&ticketNumber=TEST 200 in 196ms (compile: 15ms, render: 181ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&ticketId=TEST-TICKET&ticketNumber=TEST&registFormId=TEST-FORM&queueDate=2026-12-22 200 in 75ms (compile: 3ms, render: 71ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&ticketId=TEST-TICKET&ticketNumber=TEST&registFormId=TEST-FORM&queueDate=2026-12-22 200 in 163ms (compile: 12ms, render: 152ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=kiosk-device&previewPrint=1 200 in 119ms (compile: 14ms, render: 105ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=kiosk-device 200 in 68ms (compile: 4ms, render: 63ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=A&deviceId=kiosk-device&doctorId=second 200 in 141ms (compile: 64ms, render: 77ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=A&deviceId=kiosk-device&doctorId=second&ticketId=issued-ticket&ticketNumber=Z001&registFormId=form&queueDate=2026-12-22&doctorNameZh=&doctorNameEn= 200 in 32ms (compile: 4ms, render: 28ms)
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
+[csx-local-proxy] Upstream request failed: TypeError: fetch failed
+    at node:internal/deps/undici/undici:14976:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Server.<anonymous> (file:///Users/stark/Desktop/work/csx-web-react/scripts/dev-with-csx-proxy.mjs:136:10) {
+  [cause]: ConnectTimeoutError: Connect Timeout Error (attempted address: 192.168.99.29:8083, timeout: 10000ms)
+      at onConnectTimeout (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:237:24)
+      at Immediate._onImmediate (/Users/stark/Desktop/work/csx-web-react/node_modules/.pnpm/undici@6.29.2/node_modules/undici/lib/core/connect.js:206:11)
+      at process.processImmediate (node:internal/timers:483:21) {
+    code: 'UND_ERR_CONNECT_TIMEOUT',
+    [Symbol(undici.error.UND_ERR)]: true,
+    [Symbol(undici.error.UND_ERR_CONNECT_TIMEOUT)]: true
+  }
+}
