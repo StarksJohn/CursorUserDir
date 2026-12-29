@@ -11,6 +11,7 @@ description: >-
 3. 工作根为 ~/Desktop/work（Windows D:\work），本仓 csx-web-react。改旧 Vue 仓 csx-web 须获明确授权并先读 ask-csx-web 入口。专项先读命中规则和依赖。
 4. 行为以源码、测试、运行及 Git 为准，其次共享规则与工程配置、最新需求确认、私有材料、历史待办。私有材料位于 ~/.codex/skills/csx-web-react/，只取命中段落：
    - 涉及本地开发、环境入口、API 查询、构建部署或质量验证时，按需查阅 [工程说明](../../../.codex/skills/csx-web-react/references/README.md) 对应章节。
+   - 需要核对 CSX 的 Prod 或 POC 打包步骤、打包目录或发包通知示例时，按需查阅 [CSX 打包说明](../../../.codex/skills/csx-web-react/references/csx打包%202.docx)。
    - 继续、阶段或外部阻塞才查 references/recovery-state.md。必要时核对 Codex 入口对应待办。仅实质变化时替换不可从仓库恢复的状态、阻塞和下一步，不追加流水。
    - 指定读取或依赖 ClickUp、PRD、Figma 索引、范围、估时、负责人回复或问题草稿才查 CSX顯示屏配置技术文档.md，仅更新变化的私有事实。
 
@@ -79,7 +80,7 @@ description: >-
         - 你的改动和给后端人员和运维的建议,尽量不要给运维添加工作量,他很忙
         - 在你给的方案里尽量表现出不需要运维做任何改动的文案
         - 你的最新问题里需要包含前端需要的操作流程和后端需要的操作流程 -->
-      <!-- - 根据项目最新状态和技术文档,以及后端的打包文档(/Users/stark/Desktop/work/csx-web-react/doc/csx打包 2.docx),帮我在(../../../.codex/skills/csx-web-react/references/README.md)里总结出,把当前项目部署到旧`csx`系统的poc环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),后端配置了什么,运维配置了什么;这样如果以后部署到旧csx系统的prod环境时,可以借鉴 -->
+      <!-- - 根据项目最新状态和技术文档,以及后端的打包文档(../../../.codex/skills/csx-web-react/references/csx打包%202.docx),帮我在(../../../.codex/skills/csx-web-react/references/README.md)里总结出,把当前项目部署到旧`csx`系统的poc环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),后端配置了什么,运维配置了什么;这样如果以后部署到旧csx系统的prod环境时,可以借鉴 -->
   - csx-k8系统:
       <!-- - 目前当前项目已经部署到了旧csx系统的poc和prod环境,页面域名分别是`https://poc.demo.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=TESTCLINIC`和`https://sfsc3051.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=SFSC`(sfsc3051是商户号) -->
       <!-- - 之前也部署到了csx-k8系统的dev环境,页面是`https://csx-poc.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=TES`,之前能访问, 现在无法访问,你检查下是当前项目的配置问题还是运维的问题;csx-k8系统的dev环境的最新的前端构建在`https://bitbucket.org/healshealthcare/csx-web-react/pipelines/results/94/steps/%7Bcf55c738-d609-4d46-aec8-81c81d991779%7D` -->
