@@ -80,8 +80,8 @@ description: >-
 
 1. 需求分支（例如 `TECH-8713`）必须以最新 `master` 为基线；需求分支需要更新公共代码时，只允许先同步本地 `master` 与 `origin/master`，再执行“最新 `master` -> 需求分支”。需求分支不得以 `dev` 为基线，也不得与最新 `dev` 保持整树一致。
 2. 禁止把本地 `dev` 或远程 `origin/dev` merge、rebase、整树覆盖到需求分支、`master` 或任何其它分支，不得通过改变命令形式规避该限制。唯一允许的 `dev` 来源合并是“`origin/dev` -> 本地 `dev`”的同分支同步；这不属于把 `dev` 带入其它分支。
-3. 发 POC 前必须执行“需求分支 -> 最新 `dev`”：先切换到本地 `dev`，确认工作区干净并同步 `origin/dev`；再把需求分支 merge 到本地 `dev`。确认无冲突、合并方向与文件差异正确并完成必要测试后，才能 push 本地 `dev`。若 push 前远程 `dev` 又有更新，必须先把 `origin/dev` 同步到本地 `dev` 并重新验证；不得反向把更新后的 `dev` merge 回需求分支。
-4. 发 Prod 前必须执行“最新 `master` -> 需求分支 -> 本地 `master`”：先同步本地 `master` 与 `origin/master`，再把最新 `master` merge 到需求分支；确认无冲突并完成必要测试后，把需求分支 merge 到本地 `master`，再次核验后才能 push 本地 `master`。整个 Prod 流程不得使用 `dev` 作为中间基线。
+3. 只有发布到旧 csx 内网 Dev（29 站点或其 Dev Tunnel）前，才执行“需求分支 -> 最新 `dev`”：先切换到本地 `dev`，确认工作区干净并同步 `origin/dev`；再把需求分支 merge 到本地 `dev`。确认无冲突、合并方向与文件差异正确并完成必要测试后，才能 push 本地 `dev`。若 push 前远程 `dev` 又有更新，必须先把 `origin/dev` 同步到本地 `dev` 并重新验证；不得反向把更新后的 `dev` merge 回需求分支。
+4. 发布到旧 csx POC（`poc.demo.clinicsolution.hk`）或 Prod 前，目标分支必须是本地 `master`，完整方向为“最新 `master` -> 需求分支 -> 本地 `master`”：先同步本地 `master` 与 `origin/master`，再把最新 `master` merge 到需求分支；确认无冲突并完成必要测试后，把需求分支 merge 到本地 `master`，再次核验后才能 push 本地 `master`。禁止把需求分支 merge 到 `dev` 后作为旧 csx POC/Prod 的发布源码，整个流程不得使用 `dev` 作为中间基线。
 5. 任何跨分支操作前，必须核对当前分支、工作区状态、本地与远程 source/target SHA、merge-base 和提交拓扑；操作后必须核对 merge commit 父节点、实际文件差异、目标分支远端 SHA 和构建/测试结果。方向不清、远端并发更新或差异超出任务范围时立即停止，不得直接 push。
 6. 如果修改误做在 `dev` 上，而用户明确要求只转移指定文件或 commit，可以使用定向 patch 或 cherry-pick，但不得 merge `dev`；转移后必须证明需求分支仍以 `master` 为基线，且没有带入 `dev` 的其它提交或文件差异。
 
@@ -158,7 +158,7 @@ description: >-
 
 ### 已确认的前端合并门禁
 
-- 当前分支方向统一遵循“Git 分支方向硬门禁”：发 POC 使用“需求分支 -> 最新 `dev`”，发 Prod 使用“最新 `master` -> 需求分支 -> 本地 `master`”；不得再把下面的历史发布链路当作当前合并方向。
+- 当前分支方向统一遵循“Git 分支方向硬门禁”：发布到旧 csx 内网 Dev 使用“需求分支 -> 最新 `dev`”；发布到旧 csx POC/Prod 使用“最新 `master` -> 需求分支 -> 本地 `master`”，其中发布前必须把需求分支 merge 到本地 `master`，并以 `master` 作为前端交接分支。禁止用 `dev` 作为旧 csx POC/Prod 的发布分支或中间基线。
 - 2026-07-22 上一次旧 csx POC 发布采用的实际链路是：任务分支先通过 PR 合入 `master`，随后把最新 `master` 合入当次 POC 发布分支 `dev-1.9.14-TECH-7667`，再从合并后的源码 tree 构建前端包。该条只保留为历史发布证据，`dev-1.9.14-TECH-7667` 也不是以后永久固定使用的分支。
 - 前端负责按当前硬门禁完成对应目标分支的合并、验证与 merge commit 交接；发布分支选择、构建、合包和部署仍由 release owner 负责，前端在部署完成后做页面冒烟验收。
 
@@ -230,3 +230,8 @@ description: >-
         - 第一步：在 `/Users/stark/Desktop/work/csx-web` 确认工作区干净。切到本地 `dev`，先与 `origin/dev` 同步；再把要发布的需求分支 merge 到本地 `dev`。无冲突、方向和文件差异正确后再 push 本地 `dev`。push 前若远程 `dev` 又有更新，先把 `origin/dev` 同步进本地 `dev` 并重新核对。未进入 `dev` 的提交不会被 29 发布。这次没有新的 `csx-web` 改动、只是重发当前 `origin/dev` 时，跳过 merge，直接做第二步。
         - 第二步：自己打开 `http://192.168.99.29:8080/job/CSX/job/CSX-WEB-DEV/` 重新构建。按 `#551` 的脚本，这个 job 只拉取 `https://bitbucket.org/healshealthcare/csx-web.git` 的 `*/dev`，执行 `npm install & npm run build:dev`，删掉 `E:\publish\CSX_6\CSXWeb\static` 后把 Vue `dist\*.*` 复制到 `E:\publish\CSX_6\CSXWeb\`。同一脚本还会删除 `E:\publish\CSX_6\CSXWeb\display-screen-config`，并下载当时的 `csx-web-react-old-poc-main-latest.zip` 解压到同一目录；它不会构建 `csx-web-react` 的新分支。`https://lj3cs48f-8083.jpe1.devtunnels.ms` 只是同一 29 站点的外网入口，不是另一次发布。
         - 第三步：打开 `http://192.168.99.29:8083/ui/index.html#/login` 和本次改动页面。Network 里的页面、`/ui/**` 和业务 `/api/**` 都要来自 `http://192.168.99.29:8083`，且页面对得上刚 push 的 `dev` commit。不要把 `poc.demo.clinicsolution.hk`、`api-poc.clinicsolution.hk`、`api.clinicsolution.hk` 或 Prod API 当成这次验收。不要改 csx-k8 或旧 csx 公网 POC/Prod 的已有配置。 -->
+    - poc/prod环境:
+      - 旧 CSX 的 POC 和 Prod 均以 `csx-web` 的 `master` 交接。先确认发布范围和工作区干净，核对本地与远端分支、共同祖先及提交差异。仅内网 29 Dev 使用 `dev`，禁止将其合入需求分支或 `master`。
+      - 同步本地 `master` 与 `origin/master`，将最新 `master` 合入需求分支，解决冲突并完成必要测试。再将需求分支合入本地 `master`，复核合并父提交、文件差异及测试结果。远端有新提交或差异超出范围时暂停推送，重新核对。
+      - 获准推送后，将 `master` 推至远端并核对 SHA。把目标环境、`master` 合并提交 SHA、变更范围和验证结果交给发布负责人，确认当次构建参数及配套后端版本。构建、前后端合包和部署由发布负责人执行。
+      - 部署后在对应环境的 `/ui/` 核对上线版本，冒烟验证登录、受影响页面及关键接口，反馈验收结果。

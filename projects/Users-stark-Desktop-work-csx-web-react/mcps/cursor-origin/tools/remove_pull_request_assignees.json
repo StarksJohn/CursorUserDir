@@ -1,0 +1,53 @@
+{
+  "name": "remove_pull_request_assignees",
+  "description": "Remove assigned users or groups from a pull request. assignees take { kind, id } entries, the shape pull_request_read returns in assignees: kind user or group, with a public user_… or grp_… id. Removing a user or group that is not assigned does nothing.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "owner": {
+        "type": "string",
+        "description": "Origin namespace (owner) slug, taken from list_namespaces or an earlier Origin result. A GitHub owner or org name is not an Origin namespace unless list_namespaces returns it."
+      },
+      "name": {
+        "type": "string",
+        "description": "Origin repository name within that namespace"
+      },
+      "number": {
+        "type": "number"
+      },
+      "assignees": {
+        "minItems": 1,
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "user",
+                "group"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "description": "Public id: user_… or grp_…"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ]
+        },
+        "description": "Assignees by kind and public id, the shape pull_request_read returns in assignees"
+      }
+    },
+    "required": [
+      "owner",
+      "name",
+      "number",
+      "assignees"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

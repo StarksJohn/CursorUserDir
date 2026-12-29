@@ -91,6 +91,8 @@ against `origin agent prompt` topics, any available `cursor-origin` MCP
 tools, or `https://docs.grok.com/llms.txt` (filter for `/origin/` to find
 Origin `.md` pages under `/build/agents-window/origin/`). `origin <command> --help` lists every flag.
 
+For Origin CI authoring (`origin.ci.ts`, `*.ci.md`), secrets, egress, or failures, read `~/.cursor/skills-cursor/origin-ci/SKILL.md` if present.
+
 ## Hard limits
 
 - Never run `origin repo delete` unless the user explicitly asked to delete

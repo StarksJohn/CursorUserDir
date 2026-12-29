@@ -60,11 +60,6 @@
         "type": "string",
         "minLength": 1,
         "description": "The snapshot_id from computer_app_state, or from a screenshot that reused a live handle. It stays valid across actions until you read a new tree, the window or app changes, or an edit opens a sheet or replaces the tree. Do not call computer_app_state after a screenshot that reused snapshot_id; read computer_app_state when a screenshot omitted the tree or an action reports the snapshot stale."
-      },
-      "coordinate_token": {
-        "type": "string",
-        "minLength": 1,
-        "description": "Required with an app target: the coordinate_token from the latest computer_screenshot of this app. It stays valid until the next screenshot or until the window moves or resizes; screenshot again when an action reports it stale."
       }
     },
     "required": [

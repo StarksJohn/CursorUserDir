@@ -42,7 +42,9 @@ export interface ImageProps {
  * always learns what the picture shows. Bytes that fail to decode leave the
  * alt text up, marked broken, until the host hands over others. Never a web
  * address: the frame fetches nothing from the internet, so a web picture
- * must be downloaded and uploaded as an asset first.
+ * must be downloaded and uploaded as an asset first. Where the host can show
+ * an uploaded picture at full size, pressing it opens it there, unless the
+ * picture sits inside a link or a button of its own.
  *
  * @kitFeature page-assets Listed only for an author whose turn can upload an asset.
  */

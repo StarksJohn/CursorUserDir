@@ -60,8 +60,8 @@ export interface SegmentedProps<T extends string = string> {
 }
 export declare function Segmented<T extends string = string>({ options: allOptions, value, onChange, }: SegmentedProps<T>): JSX.Element;
 export interface Metric {
-    /** The figure as it should read, e.g. "1.9%" or "$1.2M". */
-    value: string;
+    /** A number, drawn with the reader's digit grouping, or the figure as it should read, e.g. "1.9%" or "$1.2M". */
+    value: number | string;
     label: string;
     /** Quiet note under the label, e.g. "+12% vs Q2". */
     detail?: string;

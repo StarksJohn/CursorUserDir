@@ -40,7 +40,7 @@ AvatarSize = 24 | 28 | 32
 <Metrics> { metrics: Metric[] }
 <Segmented<T extends string = string>> { options: (T | SegmentedOption<T>)[]; value: T; onChange: (value: T) => void }
 GridColumns = 2 | 3 | 4 | 5 | 6 | 7
-Metric { value: string; label: string; detail?: string; tone?: Tone }
+Metric { value: number | string; label: string; detail?: string; tone?: Tone }
 SegmentedOption<T extends string = string> { value: T; label: string; count?: number }
 
 ## Controls
@@ -173,7 +173,7 @@ WeekEvent extends DayEvent { date: string }
 Link { title: string; site?: string; date?: string; href: string; mark?: string }
 
 ## lists
-<BulletList> { marker?: ListMarker }
+<BulletList> { items: ListItem[]; marker?: ListMarker }
 <NumberedList> { items: ListItem[] }
 <Steps> { steps: Step[] }
 ListItem = string | { text: ReactNode; items?: ListItem[]; bullets?: boolean }

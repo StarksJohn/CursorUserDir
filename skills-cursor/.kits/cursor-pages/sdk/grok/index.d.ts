@@ -148,6 +148,9 @@ export { WatchCard } from "./watch-card.js";
 /** NOT AVAILABLE unless your instructions name it: a consumer page's closing next steps, each answered through a reply, so it renders disabled on the desktop and phone apps and `WriteCanvas` refuses it there. */
 export type { Suggestion, SuggestionIcon, SuggestionsProps } from "./suggestions.js";
 export { Suggestions } from "./suggestions.js";
+/** NOT AVAILABLE unless your instructions name it: a person's year in review, as one stepped page that takes its data as props and brings its own layout and look. */
+export type { YearInReviewProps } from "./year-in-review.js";
+export { YearInReview } from "./year-in-review.js";
 /** A consumer page's card layouts: a handful of rich cards to swipe through, or many compact ones in a grid. */
 export type { CardCarouselProps, CardGridProps } from "./card-layout.js";
 export { CardCarousel, CardGrid } from "./card-layout.js";
