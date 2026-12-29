@@ -59,6 +59,15 @@ description: >-
         - 第二步：zip 已覆盖后，自己打开 内网 29 环境 的 Jenkins (heals/Heals) :`http://192.168.99.29:8080/job/CSX/job/CSX-WEB-DEV/` 重新构建。按 `#551` 的脚本，这个 job 只拉取 `https://bitbucket.org/healshealthcare/csx-web.git` 的 `*/dev`分支，执行 `npm install & npm run build:dev`，删掉 `E:\publish\CSX_6\CSXWeb\static` 后把 Vue `dist\*.*` 复制到 `E:\publish\CSX_6\CSXWeb\`；接着删除 `E:\publish\CSX_6\CSXWeb\display-screen-config`，下载第一步那个固定 latest zip，校验包内有 `display-screen-config/tvScreenNew/index.html`，再解压到同一目录。它不读取本仓库当前分支。未先跑成功第一步就重跑 Jenkins 时，29 上的 React 仍是 Downloads 里当时的旧 zip。`https://lj3cs48f-8083.jpe1.devtunnels.ms` 只是同一 29 站点的外网入口，不是另一次发布。
         - 第三步：Jenkins 成功后打开 `http://192.168.99.29:8083/ui/index.html#/ManagementSettings/ProgramSettings`,然后 从 显示屏配置 入口进入到 `http://192.168.99.29:8083/display-screen-config/tvScreenNew/?clinicCode={clinicCode}&deviceId={deviceId}`。Network 里 HTML、`_next`、`display/**` 和业务 `/api/**` 都必须来自 `http://192.168.99.29:8083`，且静态文件对得上第一步的 build number 和 commit。管理列表 `http://192.168.99.29:8083/display-screen-config/management-settings/program-settings/display-screen-config/` 需要旧 CSX 登录态。不带 `index.html` 的管理目录 404、显式 `index.html` 却 200，仍是宿主 default document 缺口。不要改 csx-k8 或旧 csx 公网 POC/Prod 的已有配置。 -->
       
+     - poc/prod环境:
+      <!-- - 旧 csx POC / Prod 前端发布清单（因为旧 CSX 使用同源 /api，所以 Dev 和 POC 可以共用前端构建包）
+            1. 提交并推送 csx-web-react 到目标远端分支。在 https://bitbucket.org/healshealthcare/csx-web-react/pipelines 点 Run pipeline，Branch 选该分支，按目标环境选下列一项。Pipeline 自动执行 lint、typecheck 和静态构建。
+               - POC 选 `custom: build-old-csx-poc-artifact`，执行 `pnpm run build:poc`，更新 `csx-web-react-old-poc-main-latest.zip`。推送 main 会自动构建此包，并继续部署 csx-k8 dev。若已生成目标包，无需重跑。
+               - Prod 选 `custom: build-old-csx-prod-artifact`，执行 `pnpm run build:prd`，更新 `csx-web-react-old-csx-prod-main-latest.zip`。
+            2. 确认日志未跳过上传，核对 Bitbucket Downloads 对应 zip 的更新时间。任意分支都能覆盖同名包，POC 还与 Dev 共用。交接前确认最新上传仍是本次构建，记录构建号、实际分支和完整 commit SHA。
+            3. 把环境、下载链接和构建记录交给后端 / release owner。前端只交付顶层仅含 `display-screen-config/` 的静态包，由发布负责人校验并合入旧 CSX 最终包，运维部署。无需前端操作 29 Dev Jenkins 或单独部署到 S3 / CloudFront。
+            4. 上线后在 POC（`poc.demo.clinicsolution.hk`）或 Prod 目标租户验证显示屏配置入口和 `/display-screen-config/tvScreenNew/?clinicCode={clinicCode}`。用 Network 确认静态资源从本站 `/display-screen-config/` 加载，业务请求走同源 `/api/`。 -->
+   
       <!-- - 当前项目的大屏页面在旧csx系统的prod环境的域名比如是`https://sfsc3051.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=SFSC`
         - 为什么页面里还请求了`GetDoctorProfilePictureAsync`API, 页面明显不是最新的代码构建的包;不现在不知道运维是否部署了如图![img_110407.png](img_110407.png)后端给他的合包,因为运维不回复;最新的前后端合包里的前端的构建zip下载解压到了`/Users/stark/Downloads/display-screen-config`,你确认下前端构建的包是否有问题 -->
       <!-- - 我把 `/Users/stark/.codex/skills/csx-web-react/CSX顯示屏配置技术文档.md` 的 `686` 行开始的 问题发给后端开发人员后, 他回复:  -->
