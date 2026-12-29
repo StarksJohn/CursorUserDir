@@ -67,8 +67,9 @@ description: >-
                - POC 选 `custom: build-old-csx-poc-artifact`，执行 `pnpm run build:poc`，更新 `csx-web-react-old-poc-main-latest.zip`。推送 main 会自动构建此包，并继续部署 csx-k8 dev。若已生成目标包，无需重跑。
                - Prod 选 `custom: build-old-csx-prod-artifact`，执行 `pnpm run build:prd`，更新 `csx-web-react-old-csx-prod-main-latest.zip`。
             2. 确认日志未跳过上传，核对 Bitbucket Downloads 对应 zip 的更新时间。任意分支都能覆盖同名包，POC 还与 Dev 共用。交接前确认最新上传仍是本次构建，记录构建号、实际分支和完整 commit SHA。
-            3. 把环境、下载链接和构建记录交给后端 / release owner。前端只交付顶层仅含 `display-screen-config/` 的静态包，由发布负责人校验并合入旧 CSX 最终包，运维部署。无需前端操作 29 Dev Jenkins 或单独部署到 S3 / CloudFront。
-            4. 上线后在 POC（`poc.demo.clinicsolution.hk`）或 Prod 目标租户验证显示屏配置入口和 `/display-screen-config/tvScreenNew/?clinicCode={clinicCode}`。用 Network 确认静态资源从本站 `/display-screen-config/` 加载，业务请求走同源 `/api/`。 -->
+            3. 前端检查本次构建的 ZIP，确认顶层仅含 `display-screen-config/`，逐页核对 `index.html` 和引用的 JS、CSS、图片等静态资源是否齐全。按页面路由整理待验证路径清单，列出目录 URL、对应的 `index.html` 和必要查询参数，覆盖本次新增或变更的子页面。
+            4. 将环境、下载链接、构建记录和页面路径清单交给后端 / release owner。发布负责人校验静态包并合入旧 CSX 最终包，运维部署。无需前端操作 29 Dev Jenkins 或单独部署到 S3 / CloudFront。
+            5. 后端 / 运维确认部署验证通过后，前端与测试在 POC（`poc.demo.clinicsolution.hk`）或 Prod 目标租户按清单验收页面展示、直接访问、刷新、页面跳转及相关业务功能。覆盖显示屏配置入口、`/display-screen-config/tvScreenNew/?clinicCode={clinicCode}` 和自助取号首页 `/display-screen-config/SelfServiceVerticalScreen/?clinicCode={clinicCode}&deviceId={deviceId}` 及其 `doctors/`、`phone/`、`success/` 子页面。用 Network 确认静态资源从本站 `/display-screen-config/` 加载，业务请求走同源 `/api/`。 -->
    
       <!-- - 当前项目的大屏页面在旧csx系统的prod环境的域名比如是`https://sfsc3051.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=SFSC`
         - 为什么页面里还请求了`GetDoctorProfilePictureAsync`API, 页面明显不是最新的代码构建的包;不现在不知道运维是否部署了如图![img_110407.png](img_110407.png)后端给他的合包,因为运维不回复;最新的前后端合包里的前端的构建zip下载解压到了`/Users/stark/Downloads/display-screen-config`,你确认下前端构建的包是否有问题 -->
