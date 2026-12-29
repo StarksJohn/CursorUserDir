@@ -10,6 +10,7 @@ description: >-
 2. 具体任务优先，跳过末尾待办及历史附件。仅入口或要求继续时，从保护区过滤多行 HTML 注释后按顺序恢复未完成项。用户维护保护区，未经明确授权保持标题、位置和正文。
 3. 工作根为 ~/Desktop/work（Windows D:\work），本仓 csx-web-react。改旧 Vue 仓 csx-web 须获明确授权并先读 ask-csx-web 入口。专项先读命中规则和依赖。
 4. 行为以源码、测试、运行及 Git 为准，其次共享规则与工程配置、最新需求确认、私有材料、历史待办。私有材料位于 ~/.codex/skills/csx-web-react/，只取命中段落：
+   - 涉及本地开发、环境入口、API 查询、构建部署或质量验证时，按需查阅 [工程说明](../../../.codex/skills/csx-web-react/references/README.md) 对应章节。
    - 继续、阶段或外部阻塞才查 references/recovery-state.md。必要时核对 Codex 入口对应待办。仅实质变化时替换不可从仓库恢复的状态、阻塞和下一步，不追加流水。
    - 指定读取或依赖 ClickUp、PRD、Figma 索引、范围、估时、负责人回复或问题草稿才查 CSX顯示屏配置技术文档.md，仅更新变化的私有事实。
 
@@ -19,12 +20,12 @@ description: >-
 <!-- - 点击 http://localhost:3000/display-screen-config/SelfServiceVerticalScreen/  页面的 图 1 区域后, 进入 https://www.figma.com/design/AyPRoZwzHOn1IkXlz1WYTC/CSX?node-id=25136-8752&m=dev  这个 医生选择的 页面, 页面每次加载后以及页面里 每隔 5 秒, 都要请求 api/AppointmentQueueData/GetCallNumberScreenPageSettingAsync 和 api/AppointmentQueueData/GetQueueNewPatientListAsync ; 其中 如图 ![img_200659.png](img_200659.png) 组件复用 http://localhost:3000/display-screen-config/SelfServiceVerticalScreen/  页面的通用组件,  如图 ![img_200659.png](img_200659.png) 组件里的子组件的显示逻辑, 根据 api/AppointmentQueueData/GetCallNumberScreenPageSettingAsync  返回的数据决定 ;这个新页面的 背景的显示逻辑 和 http://localhost:3000/display-screen-config/SelfServiceVerticalScreen/  页面 一致; -->
 <!-- - 借鉴`/Users/stark/.codex/skills/csx-web-react/SKILL.md`和当前项目状态,更新当前skill -->
 <!-- - 新 chat 执行 `/csx-web-react` 后，先执行用户输入框里的具体任务；没有具体任务时，根据项目配置和源码恢复最小必要上下文 -->
-<!-- - 为什么 skill里还有类似如图这种带日期的聊天流水内容? 把 skill 和技术文档以及`/Users/stark/Desktop/work/csx-web-react/README.md`里 的 和 `2026` 相关的带日期的聊天流水内容沉淀成 既定事实,以后不要再新增 对话流水内容 -->
+<!-- - 为什么 skill里还有类似如图这种带日期的聊天流水内容? 把 skill 和技术文档以及(../../../.codex/skills/csx-web-react/references/README.md)里 的 和 `2026` 相关的带日期的聊天流水内容沉淀成 既定事实,以后不要再新增 对话流水内容 -->
 <!-- - 你本地启动当前项目在`旧csx`系统的dev(http://192.168.99.29:8083)环境 -->
 <!-- - 你本地启动当前项目在`旧csx`系统的poc环境,请求`https://poc.demo.clinicsolution.hk/api/` -->
 <!-- -你本地启动当前项目在`旧csx`系统的prod环境 ,访问 sfsc3051 这个租户的页面 ,请求`https://sfsc3051.clinicsolution.hk/api`-->
 <!-- - 你重新本地启动当前项目在`csx-K8`系统的dev(也是poc)环境 ,请求 `https://api-poc.clinicsolution.hk/api` -->
-<!-- - 精简优化技术文档和`README.md`,技术文档只保留项目里已经做过的所有需求的已经沉淀的事实,而`README.md`只保留和具体需求无关的通用的项目配置和事实规则 -->
+<!-- - 精简优化技术文档和(../../../.codex/skills/csx-web-react/references/README.md),技术文档只保留项目里已经做过的所有需求的已经沉淀的事实,而(../../../.codex/skills/csx-web-react/references/README.md)只保留和具体需求无关的通用的项目配置和事实规则 -->
 - 同时本地启动 深圳办公室内网的 `192.168.99.29` 环境的 `csx-web`项目和 `csx-web-react` 项目 : 你先确认深圳办公室 VPN 已连接、`192.168.99.29` 实际走 `ppp0`，并确认 `http://192.168.99.29:8083/ui/index.html#/login` 和 `[GetAppSettingsAsync](http://192.168.99.29:8083/api/CsxVersion/GetAppSettingsAsync)` 可访问；然后停止仅属于本次`csx-web`和`csx-web-react`两个项目的旧本地开发进程，重新用 Node 14.20.0 启动 `/Users/stark/Desktop/work/csx-web` 在旧 `csx` 系统的内网 dev (`http://192.168.99.29:8083`) 环境：使用 `PORT=1024`，明确把 webpack `/api/**` 代理目标设为 `http://192.168.99.29:8083`，打开 `http://localhost:1024/#/login`，通过浏览器 Network 验证浏览器请求为同源 `http://localhost:1024/api/**`，并由本地 webpack 代理最终转发到 `http://192.168.99.29:8083/api/**`。成功后重新启动 `/Users/stark/Desktop/work/csx-web-react` 在旧 `csx` 系统的内网 dev (`http://192.168.99.29:8083`) 环境，运行态必须使用 `NEXT_PUBLIC_CSX_SYSTEM=csx`、`NEXT_PUBLIC_CSX_ENV=dev`，打开 `http://localhost:3000/display-screen-config/`；通过本地 `127.0.0.1:3100` API 代理把 `/api/**` 最终转发到 `http://192.168.99.29:8083/api/**`，并把上游 `Origin/Referer` 保持为 29 旧 CSX 站点。如果现有代理脚本仍硬编码 `csx-k8/poc`，先做最小且向后兼容的参数化，不能直接以错误环境启动，也不能影响旧 `csx` POC/Prod 或 `csx-k8` 的已有配置。最终必须用浏览器 Network 和实际响应证明两个本地项目请求的都是 29 内网 dev API，不能只依据端口监听、环境变量或启动日志判断；不得出现 Dev Tunnel、`poc.demo.clinicsolution.hk`、`api-poc.clinicsolution.hk` 或 Prod API。
 <!-- - 横屏时,  http://localhost:3000/display-screen-config/tvScreenNew/?clinicCode=ClinicB&deviceId=2fd385ab-f154-41de-898a-36256d29b1e5  页面的 UI 应该根据 浏览器窗口尺寸动态的缩放, 可借鉴 竖屏状态的 缩放规则; 目前的问题是 , 如果 把 浏览器 窗口 缩小到如图 ![img_223521.png](img_223521.png) , 此时 横屏状态的 UI 会显示不下,被裁剪; 而竖屏状态 如图 ![img_223752.png](img_223752.png) 的 缩放就没问题, 而且 竖屏时 浏览器 右侧和底部也会出现 滚动条, 页面也可以 上下左右滚动;  请 优化 横屏, 不要造成 浏览器窄窗口里横屏卡片被裁切成 如图 ![img_223521.png](img_223521.png) 这种情况 ，要保证 和 竖屏一样会整体缩小到一定程度后不再缩小并出现滚动条;  -->
 <!-- - 如果 chrome 浏览器打开的  /Users/stark/Desktop/work/csx-web-react/src/features/display-screen/DisplayScreenPage.tsx 页面是 竖屏状态; 显示医生轮播时, 改成暂时只显示  http://127.0.0.1:3100/api/AppointmentQueueData/GetQueueNewPatientListAsync?clinicCode=0-Doctor+Lee&pageIndex=1&pageSize=1000 API 返回的 前7个医生;你的改动不要影响横屏状态的已有布局; 只需要影响竖屏状态下一共只有 7 位或 7 位以上 医生时的布局;   -->
@@ -78,7 +79,7 @@ description: >-
         - 你的改动和给后端人员和运维的建议,尽量不要给运维添加工作量,他很忙
         - 在你给的方案里尽量表现出不需要运维做任何改动的文案
         - 你的最新问题里需要包含前端需要的操作流程和后端需要的操作流程 -->
-      <!-- - 根据项目最新状态和技术文档,以及后端的打包文档(/Users/stark/Desktop/work/csx-web-react/doc/csx打包 2.docx),帮我在`/Users/stark/Desktop/work/csx-web-react/README.md`里总结出,把当前项目部署到旧`csx`系统的poc环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),后端配置了什么,运维配置了什么;这样如果以后部署到旧csx系统的prod环境时,可以借鉴 -->
+      <!-- - 根据项目最新状态和技术文档,以及后端的打包文档(/Users/stark/Desktop/work/csx-web-react/doc/csx打包 2.docx),帮我在(../../../.codex/skills/csx-web-react/references/README.md)里总结出,把当前项目部署到旧`csx`系统的poc环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),后端配置了什么,运维配置了什么;这样如果以后部署到旧csx系统的prod环境时,可以借鉴 -->
   - csx-k8系统:
       <!-- - 目前当前项目已经部署到了旧csx系统的poc和prod环境,页面域名分别是`https://poc.demo.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=TESTCLINIC`和`https://sfsc3051.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=SFSC`(sfsc3051是商户号) -->
       <!-- - 之前也部署到了csx-k8系统的dev环境,页面是`https://csx-poc.clinicsolution.hk/display-screen-config/tvScreenNew/?clinicCode=TES`,之前能访问, 现在无法访问,你检查下是当前项目的配置问题还是运维的问题;csx-k8系统的dev环境的最新的前端构建在`https://bitbucket.org/healshealthcare/csx-web-react/pipelines/results/94/steps/%7Bcf55c738-d609-4d46-aec8-81c81d991779%7D` -->
@@ -86,7 +87,7 @@ description: >-
       <!-- - 根据当前项目的状态,`csx-web`项目的源码,`https://bitbucket.org/healshealthcare/csx-web-react/pipelines`的已有配置,以及当前chat的上下文里你已经知道的内容,从当前项目的前端开发人员的视角,先执行当前项目前端能做的所有关于csx-k8系统的prod环境的部署的任务,再用中文更新技术文档里问运维的关于`csx-8`系统prod环境部署相关的问题,问题里先包含当前项目前端已经做了哪些,再包括给运维的问题;然后告诉我从第几行开始复制给他们; -->
         <!-- - 你的改动不要影响旧csx系统已经部署好的poc和prod环境的配置 -->
     <!-- - 我把 `/Users/stark/.codex/skills/csx-web-react/CSX顯示屏配置技术文档.md` 的 792 行开始的问题发给运维后, 他回复 ``; -->
-      <!-- - 根据项目最新状态和技术文档,帮我在`/Users/stark/Desktop/work/csx-web-react/README.md`里总结出,把当前项目部署到`csx-k8`系统的dev环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),运维配置了什么;这样如果以后部署到csx-k8系统的prod环境时,可以借鉴 -->
+      <!-- - 根据项目最新状态和技术文档,帮我在(../../../.codex/skills/csx-web-react/references/README.md)里总结出,把当前项目部署到`csx-k8`系统的dev环境的过程中,前端配置了什么(包括项目里的配置和`https://bitbucket.org/healshealthcare/csx-web-react/`里的配置以及其他地方的配置),运维配置了什么;这样如果以后部署到csx-k8系统的prod环境时,可以借鉴 -->
 - figma 相关:
   - 别忘了`csx-web-react`项目的所有页面的布局都需要响应式布局,需要适配不同大小和分辨率的浏览器和显示设备,避免出现某个UI元素显示不下或者被截断的情况,所有字体、图片,svg等HTML的UI元素都需要基于 Figma 基准的 CSS 变量 + clamp()，桌面仍贴近 Figma，小屏自动收缩字体大小或者svg/图片大小; 针对`DisplayScreenPage.tsx`页面,竖屏状态时, 当浏览器窗口的宽高缩小到比  https://www.figma.com/design/AyPRoZwzHOn1IkXlz1WYTC/CSX?node-id=24621-289670&m=dev 的画布的宽高的一半还小以后, 页面的 UI 元素不要再缩小,而是需要像如图![img_085605.png](img_085605.png)一样在浏览器边缘出现上下左右滚动条, 横屏状态时, 当浏览器窗口的宽高缩小到比  https://www.figma.com/design/AyPRoZwzHOn1IkXlz1WYTC/CSX?node-id=24621-288908&m=dev 的画布的宽高的一半还小以后, 页面的 UI 元素不要再缩小,而是需要像如图![img_085605.png](img_085605.png)一样在浏览器边缘出现上下左右滚动条  ; 高分辨率的大屏则根据计算放大字体大小或者svg/图片大小，避免溢出或显示不下被截断的情况。也就是用响应式 CSS 变量和 clamp() 随浏览器尺寸和不同分辨率进行适配。避免把任意HTML UI元素的样式写成固定`px` ;
   - 如果我让你读取 某个 Figma URL 的节点数据和所有子节点数据 来进行布局时,请保证 你的设计实现 要和当前项目代码风格一致,你要匹配当前项目的代码风格（命名规范、目录组织、import 顺序等）,项目结构和技术栈,尽量复用当前项目中已有的公共组件和工具函数,尽量使用当前项目里一致的样式方案（Tailwind CSS / 现有本地组件等）
