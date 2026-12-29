@@ -237,6 +237,8 @@ Bitbucket 曾返回 `Permission denied to update branch master` 和 `pre-receive
         - 第三步：打开 `http://192.168.99.29:8083/ui/index.html#/login` 和本次改动页面。Network 里的页面、`/ui/**` 和业务 `/api/**` 都要来自 `http://192.168.99.29:8083`，且页面对得上刚 push 的 `dev` commit。不要把 `poc.demo.clinicsolution.hk`、`api-poc.clinicsolution.hk`、`api.clinicsolution.hk` 或 Prod API 当成这次验收。不要改 csx-k8 或旧 csx 公网 POC/Prod 的已有配置。 -->
     - poc/prod环境:
       - 旧 CSX 的 POC 和 Prod 均以 `csx-web` 的 `master` 交接。先确认发布范围和工作区干净，核对本地与远端分支、共同祖先及提交差异。仅内网 29 Dev 使用 `dev`，禁止将其合入需求分支或 `master`。
-      - 同步本地 `master` 与 `origin/master`，将最新 `master` 合入需求分支，解决冲突并完成必要测试。再将需求分支合入本地 `master`，复核合并父提交、文件差异及测试结果。远端有新提交或差异超出范围时暂停推送，重新核对。
-      - 获准推送后，将 `master` 推至远端并核对 SHA。把目标环境、`master` 合并提交 SHA、变更范围和验证结果交给发布负责人，确认当次构建参数及配套后端版本。构建、前后端合包和部署由发布负责人执行。
+      - Bitbucket 已拒绝当前账号直接更新 `master`（`Permission denied to update branch master`）。无需先将需求分支合入本地 `master`，禁止直推或强推 `master`。
+      - 获取最新 `origin/master`，切到需求分支并按需合入该基线。若本地 `master` 领先或分叉，保留本地提交，只补入需求分支缺少的目标修复。解决冲突，核对完整差异，排除 `origin/dev` 独有改动并完成必要测试。远端有新提交或差异超出范围时暂停推送，重新核对。
+      - 获准后只推送需求分支到远端同名分支，核对 SHA，提供“需求分支 → `master`”的 Bitbucket PR 链接、英文标题和描述。按授权创建或合并 PR，合入前不得报告已进入 `master`。
+      - 自己把 PR 合入后重新获取 `origin/master`，核实实际合入的提交和变更。将目标环境、PR 链接、合入提交 SHA、变更范围和验证结果交给发布负责人，确认构建参数及配套后端版本。构建、前后端合包和部署由发布负责人执行。
       - 部署后在对应环境的 `/ui/` 核对上线版本，冒烟验证登录、受影响页面及关键接口，反馈验收结果。
