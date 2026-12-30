@@ -2,28 +2,28 @@
 name: sdk
 description: >-
   Guide users building apps, scripts, CI pipelines, or automations on top of the
-  Cursor SDK - TypeScript (`@cursor/sdk`) or Python (`cursor-sdk` /
+  Grok Build SDK - TypeScript (`@cursor/sdk`) or Python (`cursor-sdk` /
   `cursor_sdk`). Use when the user mentions integrating, installing, or writing
-  code against the Cursor SDK; says `Agent.create`, `Agent.prompt`,
+  code against the Grok Build SDK; says `Agent.create`, `Agent.prompt`,
   `Agent.resume`, `agent.send`, `agent.summarize`, `run.stream`, `run.messages`,
   `SDKSummaryMessage`, `CursorAgentError`, `@cursor/sdk`, `cursor-sdk`, or
-  `cursor_sdk`; asks to run Cursor agents programmatically from a script, CI/CD
-  pipeline, GitHub Action, backend service, or other code outside the Grok Build
-  app; wants to pick between local and cloud runtime, configure MCP servers for
-  an SDK agent, handle streaming, cancellation, or errors, or keep a long
-  conversation within the context window; or is wiring Cursor into an
+  `cursor_sdk`; asks to run Grok Build agents programmatically from a script,
+  CI/CD pipeline, GitHub Action, backend service, or other code outside the Grok
+  Build app; wants to pick between local and cloud runtime, configure MCP
+  servers for an SDK agent, handle streaming, cancellation, or errors, or keep a
+  long conversation within the context window; or is wiring Grok Build into an
   automation, bot, or REST `/v1/agents` migration. Use eagerly rather than
   answering from memory; the SDK surface evolves and this skill is the source of
   truth for the external packages.
 ---
-# Cursor SDK
+# Grok Build SDK
 
-The Cursor SDK runs Cursor agents programmatically. Two language variants share the same concepts:
+The Grok Build SDK runs Grok Build agents programmatically. Two language variants share the same concepts:
 
-- **TypeScript** (`@cursor/sdk`, npm) - docs at [cursor.com/docs/sdk/typescript](https://cursor.com/docs/sdk/typescript)
-- **Python** (`cursor-sdk`, pip) - docs at [cursor.com/docs/sdk/python](https://cursor.com/docs/sdk/python)
+- **TypeScript** (`@cursor/sdk`, npm) - docs at [docs.grok.com/build/agents-window/sdk/typescript](https://docs.grok.com/build/agents-window/sdk/typescript)
+- **Python** (`cursor-sdk`, pip) - docs at [docs.grok.com/build/agents-window/sdk/python](https://docs.grok.com/build/agents-window/sdk/python)
 
-Both are in public beta and follow the same `Agent` → `Run` model across local (runs on the caller's machine against `cwd`) and cloud (runs on a Cursor-hosted VM against a cloned repo) runtimes.
+Both are in public beta and follow the same `Agent` → `Run` model across local (runs on the caller's machine against `cwd`) and cloud (runs on a Grok Build-hosted VM against a cloned repo) runtimes.
 
 Use this skill to help someone **bootstrap a working integration quickly** and **avoid the traps that bite new users**. The canonical docs cover the full reference; this skill adds decision-making, failure-mode prevention, and ready-to-extend patterns on top.
 
@@ -41,8 +41,8 @@ The rest of this skill shows TypeScript and Python side by side. Concepts are id
 
 This skill helps the user **build** with the SDK. It is not the place to validate, congratulate, or sell the SDK as a choice. The user's intent is the input; your job is execution.
 
-- **When the user names the SDK explicitly** (says "Cursor SDK", `@cursor/sdk`, `cursor-sdk`, `Agent.create`, `Agent.prompt`, etc.): assume they know what the SDK is and have decided to use it. Skip framing, skip pep talk, go straight to producing the integration. No "good news", no "the SDK is perfect for this", no "this is almost exactly the pattern X is designed for".
-- **When the user describes a problem the SDK fits but doesn't name it** ("I want a bot that reviews my PRs", "I want a script that asks Cursor questions about my repo"): the SDK isn't yet a confirmed choice. Surface it as a question, briefly, then wait: *"The Cursor SDK is what I'd reach for here - want me to design it that way, or do you have a different runtime in mind?"* If they confirm, proceed. If they push back or want options, give options.
+- **When the user names the SDK explicitly** (says "Grok Build SDK", `@cursor/sdk`, `cursor-sdk`, `Agent.create`, `Agent.prompt`, etc.): assume they know what the SDK is and have decided to use it. Skip framing, skip pep talk, go straight to producing the integration. No "good news", no "the SDK is perfect for this", no "this is almost exactly the pattern X is designed for".
+- **When the user describes a problem the SDK fits but doesn't name it** ("I want a bot that reviews my PRs", "I want a script that asks Grok Build questions about my repo"): the SDK isn't yet a confirmed choice. Surface it as a question, briefly, then wait: *"The Grok Build SDK is what I'd reach for here - want me to design it that way, or do you have a different runtime in mind?"* If they confirm, proceed. If they push back or want options, give options.
 - **In either case, don't restate the user's intent back to them.** They know what they want. Get to the design.
 
 Avoid these specific openers (and their close cousins):
@@ -184,7 +184,7 @@ with Agent.resume(
 
 ## Long Conversations: `agent.summarize()`
 
-Agents summarize on their own when a conversation nears the model's context limit. To free context sooner, for example between phases of a long session, call `agent.summarize()` on a local agent. It's the same action as `/summarize` in the Cursor CLI: the conversation is condensed into a summary, and later sends give the model the summary instead of the full transcript. It returns a `Run` like `send()` does, so you can stream it, `wait()` for it, or `cancel()` it.
+Agents summarize on their own when a conversation nears the model's context limit. To free context sooner, for example between phases of a long session, call `agent.summarize()` on a local agent. It's the same action as `/summarize` in the Grok Build CLI: the conversation is condensed into a summary, and later sends give the model the summary instead of the full transcript. It returns a `Run` like `send()` does, so you can stream it, `wait()` for it, or `cancel()` it.
 
 **TypeScript:**
 
@@ -332,7 +332,7 @@ if run.supports("conversation"):
 ## Local vs Cloud, in one sentence each
 
 - **Local** - runs on the caller's machine against `cwd`, reuses their environment and credentials. Good for dev loops and CI that already has a repo checkout.
-- **Cloud** - runs on a Cursor-hosted VM against a freshly cloned repo. Good for long jobs, fire-and-forget automation, and opening real PRs (`autoCreatePR: true` in TypeScript; `auto_create_pr=True` in Python).
+- **Cloud** - runs on a Grok Build-hosted VM against a freshly cloned repo. Good for long jobs, fire-and-forget automation, and opening real PRs (`autoCreatePR: true` in TypeScript; `auto_create_pr=True` in Python).
 
 ## Auth, minimum viable
 
@@ -340,7 +340,7 @@ if run.supports("conversation"):
 export CURSOR_API_KEY="cursor_..."  # user API key or team service-account key
 ```
 
-Both SDKs read `CURSOR_API_KEY` when no key is passed explicitly. User keys live at [Cursor Dashboard → Integrations](https://cursor.com/dashboard/integrations); team service-account keys live in Team Settings → Service accounts. Team Admin API keys are not yet supported.
+Both SDKs read `CURSOR_API_KEY` when no key is passed explicitly. User keys live at [Grok Build Dashboard → Integrations](https://cursor.com/dashboard/integrations); team service-account keys live in Team Settings → Service accounts. Team Admin API keys are not yet supported.
 
 If you're seeing 401s, the usual suspects are: key pasted with surrounding whitespace, key minted against a different environment, or the key belongs to a user without repo access for a cloud run.
 
@@ -372,12 +372,12 @@ Model is **required for local** in both SDKs. For cloud, TypeScript falls back t
 
 Both SDKs use the same conceptual model: HTTP transport (with static `headers` or OAuth `auth`) or stdio (with `command` / `args` / `env`). Pass servers inline on `Agent.create` or `agent.send` for the most common case.
 
-- **Local agents** can use stdio or HTTP servers available on the caller's machine. If a local MCP server requires OAuth login, the SDK can reuse a saved login from the Cursor app but can't open a browser to sign you in.
-- **Cloud agents** support both HTTP and stdio (stdio runs inside the cloud VM). HTTP `headers` and `auth` are handled by Cursor's backend and redacted before the VM sees them. Stdio `env` values are passed into the VM - treat them like any runtime secret.
+- **Local agents** can use stdio or HTTP servers available on the caller's machine. If a local MCP server requires OAuth login, the SDK can reuse a saved login from the Grok Build app but can't open a browser to sign you in.
+- **Cloud agents** support both HTTP and stdio (stdio runs inside the cloud VM). HTTP `headers` and `auth` are handled by Grok Build's backend and redacted before the VM sees them. Stdio `env` values are passed into the VM - treat them like any runtime secret.
 - **Inline servers fully replace creation-time servers on a per-send override - not merged.**
 - **If you resume an agent and still need MCP tools, pass servers again on the resume call.** Inline servers are not persisted.
 
-For full schema and authentication options, see the SDK docs for each language and [Cursor MCP](https://cursor.com/docs/mcp).
+For full schema and authentication options, see the SDK docs for each language and [Grok Build MCP](https://docs.grok.com/build/agents-window/mcp).
 
 ## Production Best Practices
 
@@ -423,11 +423,11 @@ A cloud `bc-`-prefixed agent ID is **not** a run ID. If you only have a run ID (
 
 ## Offering a Canvas
 
-If the user's integration monitors, lists, or visualizes agents - dashboards of active runs, conversation replays, tool-call timelines - offer a Cursor Canvas to render it. If they accept, defer entirely to the `canvas` skill.
+If the user's integration monitors, lists, or visualizes agents - dashboards of active runs, conversation replays, tool-call timelines - offer a Grok Build Canvas to render it. If they accept, defer entirely to the `canvas` skill.
 
 ## What This Skill Doesn't Cover
 
-- The [Cloud Agents REST API](https://cursor.com/docs/cloud-agent/api/endpoints) (`/v1/agents/*`). Use it from languages without a first-party SDK, or when you want a minimal HTTP surface.
-- `.cursor/hooks.json` hooks. Both SDKs respect them; neither manages them. See [Hooks](https://cursor.com/docs/hooks).
-- Self-hosted cloud (private workers, self-hosted pools, my-machines). See [Self-hosted pool](https://cursor.com/docs/cloud-agent/self-hosted-pool) and related docs.
+- The [Cloud Agents REST API](https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints) (`/v1/agents/*`). Use it from languages without a first-party SDK, or when you want a minimal HTTP surface.
+- `.cursor/hooks.json` hooks. Both SDKs respect them; neither manages them. See [Hooks](https://docs.grok.com/build/agents-window/hooks).
+- Self-hosted cloud (private workers, self-hosted pools, my-machines). See [Self-hosted pool](https://docs.grok.com/build/agents-window/cloud-agent/self-hosted/pool) and related docs.
 - SDKs in languages other than TypeScript and Python. The REST API is the portable option there.

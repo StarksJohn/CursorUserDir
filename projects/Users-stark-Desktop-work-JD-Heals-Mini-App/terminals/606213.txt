@@ -1,0 +1,16 @@
+---
+pid: 35237
+cwd: "/Users/stark/Desktop/work/JD Heals Mini App"
+command: "osascript <<'EOF'\ntell application \"System Events\"\n  tell process \"Electron\"\n    set frontmost to true\n    set w to window \"JD Heals\"\n    perform action \"AXRaise\" of w\n    delay 0.3\n    set elems to entire contents of w\n    repeat with e in elems\n      try\n        set n to name of e as text\n      on error\n        set n to \"\"\n      end try\n      if n is \"真机调试\" then\n        set p to parent of e\n        set pr to role of p as text\n        set out to \"parentRole=\" & pr\n        try\n          set pn to name of p as text\n          set out to out & \" parentName=\" & pn\n        end try\n        try\n          click p\n          set out to out & \" clickedParent=yes\"\n        on error err\n          set out to out & \" clickedParent=no \" & err\n          click e\n          set out to out & \" clickedText=yes\"\n        end try\n        delay 1\n        return out\n      end if\n    end repeat\n    return \"not found\"\n  end tell\nend tell\nEOF\n"
+title: "Raise window and click 真机调试 parent"
+status: failed   
+started_at: 2026-12-30T07:21:14.429Z
+running_for_ms: 2871     
+---
+366:372: execution error: “System Events”遇到一个错误：不能获得“parent of static text "真机调试" of group 1 of group 4 of group 1 of group 2 of UI element 1 of group 1 of group 1 of group 1 of group 1 of window "JD Heals" of application process "Electron"”。 (-1728)
+
+---
+exit_code: 1
+elapsed_ms: 2870
+ended_at: 2026-12-30T07:21:17.300Z
+---

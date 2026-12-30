@@ -6,7 +6,7 @@ description: >-
   file-specific patterns, create RULE.md files, or asks about .cursor/rules/ or
   AGENTS.md.
 ---
-# Creating Cursor Rules
+# Creating Grok Build Rules
 
 Create project rules in `.cursor/rules/` to provide persistent context for the AI agent.
 

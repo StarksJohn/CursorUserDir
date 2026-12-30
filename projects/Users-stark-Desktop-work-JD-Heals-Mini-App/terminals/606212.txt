@@ -1,0 +1,37 @@
+---
+pid: 31229
+cwd: "/Users/stark/Desktop/work/JD Heals Mini App"
+command: "osascript <<'EOF'\ntell application \"System Events\"\n  tell process \"Electron\"\n    set w to window \"JD Heals\"\n    set elems to entire contents of w\n    set out to \"\"\n    set i to 0\n    repeat with e in elems\n      set i to i + 1\n      try\n        set n to name of e as text\n      on error\n        set n to \"\"\n      end try\n      try\n        set r to role of e as text\n      on error\n        set r to \"\"\n      end try\n      try\n        set v to value of e as text\n      on error\n        set v to \"\"\n      end try\n      if n contains \"二维码\" or n contains \"自动真机\" or n contains \"Android\" or n contains \"鸿蒙\" or n contains \"局域网\" or n contains \"iOS\" or r is \"AXRadioButton\" or r is \"AXCheckBox\" or n contains \"刷新\" or n contains \"过期\" or n contains \"有效\" then\n        set p to position of e\n        set out to out & i & \" \" & r & \" name=\" & n & \" value=\" & v & \" x=\" & (item 1 of p) & \" y=\" & (item 2 of p) & linefeed\n      end if\n    end repeat\n    return out\n  end tell\nend tell\nEOF\n"
+title: "Read QR debug panel control states"
+status: succeeded
+started_at: 2026-12-30T07:18:15.884Z
+running_for_ms: 68260    
+---
+286 AXCheckBox name=missing value value=0 x=184 y=62
+290 AXRadioButton name=missing value value=0 x=232 y=62
+291 AXRadioButton name=missing value value=0 x=300 y=62
+292 AXRadioButton name=missing value value=1 x=385 y=62
+293 AXRadioButton name=missing value value=0 x=471 y=62
+294 AXRadioButton name=missing value value=0 x=556 y=62
+295 AXRadioButton name=missing value value=0 x=672 y=62
+296 AXRadioButton name=missing value value=0 x=757 y=62
+297 AXRadioButton name=missing value value=0 x=846 y=62
+298 AXRadioButton name=missing value value=0 x=929 y=62
+299 AXRadioButton name=missing value value=0 x=1025 y=62
+300 AXRadioButton name=missing value value=0 x=1101 y=62
+318 AXCheckBox name=missing value value=1 x=184 y=96
+321 AXCheckBox name=missing value value=1 x=265 y=96
+322 AXCheckBox name=missing value value=0 x=300 y=96
+324 AXCheckBox name=missing value value=0 x=354 y=105
+327 AXCheckBox name=missing value value=0 x=473 y=105
+340 AXCheckBox name=missing value value=0 x=1377 y=96
+345 AXCheckBox name=missing value value=1 x=406 y=137
+362 AXCheckBox name=missing value value=0 x=1086 y=137
+366 AXCheckBox name=missing value value=0 x=1261 y=137
+
+
+---
+exit_code: 0
+elapsed_ms: 68259
+ended_at: 2026-12-30T07:19:24.143Z
+---

@@ -4,9 +4,9 @@ description: >-
   Create Grok Build Agent Skills. Use when authoring a new skill or asking about
   SKILL.md structure.
 ---
-# Creating Skills in Cursor
+# Creating Skills in Grok Build
 
-This skill guides you through creating effective Agent Skills for Cursor. Skills are markdown files that teach the agent how to perform specific tasks: reviewing PRs using team standards, generating commit messages in a preferred format, querying database schemas, or any specialized workflow.
+This skill guides you through creating effective Agent Skills for Grok Build. Skills are markdown files that teach the agent how to perform specific tasks: reviewing PRs using team standards, generating commit messages in a preferred format, querying database schemas, or any specialized workflow.
 
 ## Before You Begin: Gather Requirements
 
@@ -64,7 +64,7 @@ skill-name/
 | Personal | ~/.cursor/skills/skill-name/ | Available across all your projects |
 | Project | .cursor/skills/skill-name/ | Shared with anyone using the repository |
 
-**IMPORTANT**: Never create skills in `~/.cursor/skills-cursor/`. This directory is reserved for Cursor's internal built-in skills and is managed automatically by the system.
+**IMPORTANT**: Never create skills in `~/.cursor/skills-cursor/`. This directory is reserved for Grok Build's internal built-in skills and is managed automatically by the system.
 
 ### SKILL.md Structure
 

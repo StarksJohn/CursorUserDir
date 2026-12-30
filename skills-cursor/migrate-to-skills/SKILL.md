@@ -1,15 +1,16 @@
 ---
 name: migrate-to-skills
 description: >-
-  Convert 'Applied intelligently' Cursor rules (.cursor/rules/*.mdc) and slash
-  commands (.cursor/commands/*.md) to Agent Skills format (.cursor/skills/). Use
-  when you want to migrate rules or commands to skills, convert .mdc rules to
-  SKILL.md format, or consolidate commands into the skills directory.
+  Convert 'Applied intelligently' Grok Build rules (.cursor/rules/*.mdc) and
+  slash commands (.cursor/commands/*.md) to Agent Skills format
+  (.cursor/skills/). Use when you want to migrate rules or commands to skills,
+  convert .mdc rules to SKILL.md format, or consolidate commands into the skills
+  directory.
 disable-model-invocation: true
 ---
 # Migrate Rules and Slash Commands to Skills
 
-Convert Cursor rules ("Applied intelligently") and slash commands to Agent Skills format.
+Convert Grok Build rules ("Applied intelligently") and slash commands to Agent Skills format.
 
 **CRITICAL: Preserve the exact body content. Do not modify, reformat, or "improve" it - copy verbatim.**
 
@@ -21,9 +22,9 @@ Convert Cursor rules ("Applied intelligently") and slash commands to Agent Skill
 | User | `~/.cursor/commands/*.md` |
 
 Notes:
-- Cursor rules inside the project can live in nested directories. Be thorough in your search and use glob patterns to find them.
+- Grok Build rules inside the project can live in nested directories. Be thorough in your search and use glob patterns to find them.
 - Ignore anything in ~/.cursor/worktrees
-- Ignore anything in ~/.cursor/skills-cursor. This is reserved for Cursor's internal built-in skills and is managed automatically by the system.
+- Ignore anything in ~/.cursor/skills-cursor. This is reserved for Grok Build's internal built-in skills and is managed automatically by the system.
 
 ## Finding Files to Migrate
 

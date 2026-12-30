@@ -11,9 +11,9 @@ disabled-environments:
 ---
 # origin — set up and repair the origin CLI
 
-Cursor hosts git repositories at `origin.cursor.com`. The `origin` CLI
+Grok Build hosts git repositories at `origin.cursor.com`. The `origin` CLI
 manages them. This skill covers getting the CLI working and recovering from
-its common failure states. It does not decide *whether* to use Cursor-hosted
+its common failure states. It does not decide *whether* to use Grok Build-hosted
 repos — workflow skills and the user do that.
 
 ## Platform check first
@@ -52,7 +52,7 @@ use the absolute path for the rest of the session.
 origin auth login
 ```
 
-This opens the user's browser (the same Cursor login they already have — one
+This opens the user's browser (the same Grok Build login they already have — one
 click for most users) and configures the git credential helper for
 `origin.cursor.com`, so `git push`/`git pull` work afterwards with no extra
 setup. Wait for the command to complete.
