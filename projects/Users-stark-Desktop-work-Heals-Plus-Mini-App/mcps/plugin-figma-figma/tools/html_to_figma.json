@@ -1,0 +1,45 @@
+{
+  "name": "html_to_figma",
+  "description": "Convert an HTML document into pixel-perfect Figma layers and add them to a Figma design file. Produces plain layers only — does NOT use your Figma design system, components, or variables.\n\nWHEN TO USE:\n- HTML from the current codebase, or HTML you generated → use this tool. Ensure the document is self-contained and embeds all required CSS in <style> elements or inline style attributes.\n- A live external website → do not use this tool; instruct the user to use the Figma Chrome Extension: https://help.figma.com/hc/en-us/articles/9067379354135-Figma-Chrome-extension\n\nUse a complete self-contained HTML document without the app runtime. Prefer this tool for generated static artifacts, such as a visual style sheet derived from codebase styles or tokens, designs not in code, etc. This tool does not run or capture the current application. POST the document to the returned single-use URL with Content-Type: text/html. The POST response contains the file URL and created node IDs.\n\nIf the user wants existing components, libraries, or design tokens/variables, use use_figma with search_design_system instead. cssSelector makes each match a frame. External resource URLs are not fetched, so inline resources, including images as base64 data URIs. Maximum HTML size including images: 50MB. Only Figma design files (URL path `/design/`) are supported.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "description": "After create_session succeeds, pass its exact returned UUID here on every file-tool call for this task, even when fileKey differs.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "promptId": {
+        "description": "Generate one fresh UUID for each user prompt that imports code or design into Figma. Pass that same promptId to every html_to_figma, generate_figma_design, and send_code_to_figma call (including upload continuations) for that prompt. Never reuse it for a later user prompt. This opens one Agent chat per destination file, for the first completed import.",
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+      },
+      "fileKey": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[0-9a-zA-Z]{22,128}$",
+        "description": "The key of the Figma file to use. If the URL is provided, extract the file key from the URL. The given URL must be in the format https://figma.com/design/:fileKey/:fileName?node-id=:int1-:int2. The extracted fileKey would be `:fileKey`."
+      },
+      "nodeId": {
+        "description": "Optional. The node ID in the target file to add the generated design under. If omitted, the design is added to a new page in the file. Format: \"123:456\".",
+        "type": "string",
+        "pattern": "^\\d+[:-]\\d+$"
+      },
+      "cssSelector": {
+        "description": "Optional CSS selector (e.g. \".card\" or \"button\"). When set, only the elements matching it are captured — each matched element becomes its own frame on the canvas, sized to that element, instead of the whole page being captured as a single frame. Use this to convert individual components without wrapping them in a full-page frame: include several components in one HTML document and get an individual frame for each match. At most 20 matching elements are captured per call; refine the selector if more match.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "fileKey"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false
+  },
+  "plugin": "figma",
+  "marketplace": "cursor-public",
+  "pluginId": "657",
+  "marketplaceId": "34"
+}

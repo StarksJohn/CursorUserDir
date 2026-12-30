@@ -1,0 +1,33 @@
+{
+  "name": "list_commit_pull_requests",
+  "description": "List pull requests associated with a commit SHA in an Origin-hosted repository, returning only the first non-empty tier: open or draft pull requests with a head at the commit, then any pull request (including merged or closed) with a head at the commit, then pull requests whose merge commit is the commit. Matches in an earlier tier omit matches in later tiers. Keeps at most one pull request per head branch (the lowest-numbered match when a branch is reused), ordered by pull request number. Fails with FailedPrecondition, returned as conflict, if the commit matches more pull requests than the lookup limit allows. Each item is number, state, draft, merged, and branchName when recorded. Continuation calls must resend sha with pageToken.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "owner": {
+        "type": "string",
+        "description": "Origin namespace (owner) slug, taken from list_namespaces or an earlier Origin result. A GitHub owner or org name is not an Origin namespace unless list_namespaces returns it."
+      },
+      "name": {
+        "type": "string",
+        "description": "Origin repository name within that namespace"
+      },
+      "sha": {
+        "type": "string",
+        "description": "Full commit SHA to find pull requests for"
+      },
+      "pageSize": {
+        "type": "number"
+      },
+      "pageToken": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "owner",
+      "name",
+      "sha"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

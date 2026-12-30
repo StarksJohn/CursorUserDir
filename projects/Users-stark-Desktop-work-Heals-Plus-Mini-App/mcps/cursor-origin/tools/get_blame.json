@@ -1,0 +1,40 @@
+{
+  "name": "get_blame",
+  "description": "Read git blame for one file at a ref (commit SHA, branch, or tag) in an Origin-hosted repository. Returns resolvedSha, commits (sha, summary, and author), and ranges (commitSha, 1-based startingLine, and lineCount). Optional startLine and endLine narrow the result to an inclusive line window of at most 500 lines; ranges are clipped to that window and commits include only commits referenced by the returned ranges. Without a line range, at most 1000 ranges are returned. When a line window exceeds 500 lines with more lines remaining or the range cap is reached, truncated is set.",
+  "arguments": {
+    "type": "object",
+    "properties": {
+      "owner": {
+        "type": "string",
+        "description": "Origin namespace (owner) slug, taken from list_namespaces or an earlier Origin result. A GitHub owner or org name is not an Origin namespace unless list_namespaces returns it."
+      },
+      "name": {
+        "type": "string",
+        "description": "Origin repository name within that namespace"
+      },
+      "ref": {
+        "type": "string",
+        "description": "Commit SHA, branch, or tag whose tree is blamed"
+      },
+      "path": {
+        "type": "string",
+        "description": "Repository path of the file to blame"
+      },
+      "startLine": {
+        "description": "1-based inclusive start line; pass together with endLine",
+        "type": "number"
+      },
+      "endLine": {
+        "description": "1-based inclusive end line; pass together with startLine",
+        "type": "number"
+      }
+    },
+    "required": [
+      "owner",
+      "name",
+      "ref",
+      "path"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}
