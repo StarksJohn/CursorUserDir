@@ -1,0 +1,35 @@
+---
+pid: 88574
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "export PATH=\"/Users/stark/.nvm/versions/node/v20.20.2/bin:$PATH\"\nnode -v\npnpm -v\npnpm dev:csx:internal"
+title: "Start csx-web-react against intranet 29"
+status: running  
+started_at: 2026-12-30T14:11:18.752Z
+running_for_ms: 520257   
+---
+v20.20.2
+8.15.0
+
+> csx-web-react@1.0.1 dev:csx:internal /Users/stark/Desktop/work/csx-web-react
+> NEXT_PUBLIC_CSX_SYSTEM=csx NEXT_PUBLIC_CSX_ENV=dev CSX_LOCAL_PROXY_TARGET=http://192.168.99.29:8083 CSX_LOCAL_TENANT_ORIGIN=http://192.168.99.29:8083 node scripts/dev-with-csx-proxy.mjs
+
+(node:88674) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[csx-local-proxy] http://192.168.99.29:8083 -> http://127.0.0.1:3100
+[csx-local-proxy] Tenant origin: http://192.168.99.29:8083
+▲ Next.js 16.1.1 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.4:3000
+- Environments: .env.development.local
+
+✓ Starting...
+✓ Ready in 18s
+○ Compiling / ...
+ GET / 200 in 84ms (compile: 12ms, render: 72ms)
+ GET / 200 in 227ms (compile: 29ms, render: 199ms)
+○ Compiling /SelfServiceVerticalScreen ...
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 4.1s (compile: 3.7s, render: 465ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 2.1s (compile: 1995ms, render: 155ms)
+ GET /SelfServiceVerticalScreen/phone/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326&doctorId=33b0487e-a7a3-4325-82d1-964b21535a06 200 in 1560ms (compile: 1491ms, render: 69ms)
+ GET /SelfServiceVerticalScreen/success/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326&doctorId=33b0487e-a7a3-4325-82d1-964b21535a06&ticketId=a7e5e941-5dda-41fb-903b-e8a12c27fe48&ticketNumber=YB018&registFormId=ee6bd532-6e79-4f17-a433-990c0998672d&queueDate=2026-12-30&doctorNameZh=%E6%9E%97%E9%86%AB%E5%B8%AB&doctorNameEn=Dr.Yo 200 in 1818ms (compile: 1707ms, render: 112ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=ClinicB&deviceId=a16ca38c-492a-408d-a093-898bea043326 200 in 529ms (compile: 97ms, render: 432ms)
