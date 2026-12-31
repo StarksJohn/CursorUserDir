@@ -1,0 +1,32 @@
+---
+pid: 50714
+cwd: "/Users/stark/Desktop/work/csx-web-react"
+command: "NEXT_PUBLIC_CSX_SYSTEM=csx NEXT_PUBLIC_CSX_ENV=poc CSX_LOCAL_PROXY_TARGET=https://poc.demo.clinicsolution.hk CSX_LOCAL_TENANT_ORIGIN=https://poc.demo.clinicsolution.hk node scripts/dev-with-csx-proxy.mjs"
+title: "Start local kiosk server with POC API proxy"
+status: failed   
+started_at: 2026-12-31T06:02:17.612Z
+running_for_ms: 55340    
+---
+(node:50741) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[csx-local-proxy] https://poc.demo.clinicsolution.hk -> http://127.0.0.1:3100
+[csx-local-proxy] Tenant origin: https://poc.demo.clinicsolution.hk
+▲ Next.js 16.1.1 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://172.22.1.4:3000
+- Environments: .env.development.local
+
+✓ Starting...
+✓ Ready in 3.8s
+○ Compiling /SelfServiceVerticalScreen ...
+ GET /SelfServiceVerticalScreen/?clinicCode=TESTCLINIC&deviceId=6a6b24ef-d9e9-4adb-b3ac-9951fbc5988f 200 in 5.2s (compile: 5.0s, render: 238ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=TESTCLINIC&deviceId=6a6b24ef-d9e9-4adb-b3ac-9951fbc5988f 200 in 1139ms (compile: 1071ms, render: 68ms)
+ GET /SelfServiceVerticalScreen/doctors/?clinicCode=TESTCLINIC&deviceId=6a6b24ef-d9e9-4adb-b3ac-9951fbc5988f 200 in 37ms (compile: 8ms, render: 30ms)
+ GET /SelfServiceVerticalScreen/?clinicCode=TESTCLINIC&deviceId=6a6b24ef-d9e9-4adb-b3ac-9951fbc5988f 200 in 39ms (compile: 18ms, render: 21ms)
+[?25h
+
+---
+exit_code: unknown
+elapsed_ms: 55340
+ended_at: 2026-12-31T06:03:12.952Z
+---

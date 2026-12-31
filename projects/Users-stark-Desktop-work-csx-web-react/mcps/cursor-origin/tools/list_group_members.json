@@ -1,6 +1,6 @@
 {
   "name": "list_group_members",
-  "description": "List the direct user members of one Origin review or ownership group visible to the caller for a repository. Pass the group's grp_… id or qualified @organization/group login. Members page by stable public user_… login, with the display name the portal can show or the login as fallback.",
+  "description": "List the direct user members of one Origin review or ownership group visible to the caller for a repository. Pass the group's grp_… id or qualified @organization/group login. Members page by stable public user_… login, with the display name the portal can show or the login as fallback. membersHidden is true when the caller's role leaves out View members on the group's team, so members lists only the people they may see.",
   "arguments": {
     "type": "object",
     "properties": {
